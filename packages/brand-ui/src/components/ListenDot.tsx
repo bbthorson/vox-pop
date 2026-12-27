@@ -62,6 +62,8 @@ interface ListenDotProps {
   onProgress?: (progress: number, isPlaying: boolean, positionMs: number) => void;
   /** Fires when the clip plays to the end. */
   onEnded?: () => void;
+  /** Fires immediately after playback starts (when audio.play() resolves). */
+  onPlay?: () => void;
   /**
    * Start playing as soon as the element is ready. Only honoured when the
    * consumer has already had a user gesture (autoplay policy) — e.g. a
@@ -134,6 +136,7 @@ export function ListenDot({
   subject = 'prompt audio',
   onError,
   onProgress,
+  onPlay,
   onEnded,
   autoPlay = false,
 }: ListenDotProps) {
@@ -170,10 +173,12 @@ export function ListenDot({
   // and re-fire the effect on each one (same reasoning as ReplyDot's copy).
   const onErrorRef = useRef(onError);
   const onProgressRef = useRef(onProgress);
+  const onPlayRef = useRef(onPlay);
   const onEndedRef = useRef(onEnded);
   useEffect(() => {
     onErrorRef.current = onError;
     onProgressRef.current = onProgress;
+    onPlayRef.current = onPlay;
     onEndedRef.current = onEnded;
   });
 
@@ -225,7 +230,10 @@ export function ListenDot({
       playbackTokenRef.current = claimPlayback(pauseSelf);
       setAudioSessionType('playback');
       audio.play().then(
-        () => setIsPlaying(true),
+        () => {
+          setIsPlaying(true);
+          onPlayRef.current?.();
+        },
         (err: unknown) => {
           releasePlayback(playbackTokenRef.current);
           playbackTokenRef.current = null;
@@ -333,6 +341,7 @@ export function ListenDot({
       }
       setPlaybackError(null);
       setIsPlaying(true);
+      onPlayRef.current?.();
 
       // Claim the browser's MediaSession (lockscreen / media keys) when the
       // caller supplied metadata. Previous owners stop mirroring once their
@@ -365,6 +374,7 @@ export function ListenDot({
             () => {
               setIsPlaying(true);
               navigator.mediaSession.playbackState = 'playing';
+              onPlayRef.current?.();
             },
             (err: unknown) => {
               setIsPlaying(false);

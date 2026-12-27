@@ -8,6 +8,7 @@ export const GET: APIRoute = () => {
 Allow: /
 Disallow: /api/
 Disallow: /account
+Disallow: /private/
 
 Sitemap: ${APP_CONFIG.PUBLIC_BASE_URL}/sitemap.xml
 `;

@@ -1,11 +1,8 @@
 # Private prompts — decision record
 
-**Status:** Decision **4B** (2026-12-27). Phase 0 hardening and the API are built
-(including server-side `excludeSpaceType` filtering via `@antiphony/client` 0.6.2,
-widened ATProto responder return paths for `/private/{token}`, masked
-`openedAt`/`playedAt`/`expiresAt` for blocked senders, and deep-linked
-private-reply push notifications). Under 4B, the recipient fallback page lives
-on `apps/public` and minimal Create & Sent screens live on `apps/web` only;
+**Status:** Decision **4B** (2026-12-27). Phase 0 hardening, the API, and the
+recipient fallback page (`apps/public/src/pages/private/[token].astro`) are
+built. Minimal web-only Create & Sent screens on `apps/web` follow;
 `apps/mobile` is skipped. Personal prompts only.
 
 ## Decision (4B — minimal web-only)
