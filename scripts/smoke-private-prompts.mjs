@@ -212,7 +212,7 @@ async function runDirectMode(rawKey) {
         return fetch(`${antiphonyBase}/xrpc/${nsid}${qs}`, {
             method,
             headers,
-            body,
+            ...(body !== undefined ? { body } : {}),
             redirect: 'manual',
         });
     };
