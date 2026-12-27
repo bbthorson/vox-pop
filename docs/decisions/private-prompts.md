@@ -1,9 +1,9 @@
 # Private prompts — decision record
 
-**Status:** Decision **4B** (2026-12-27). Phase 0 hardening, the API, and the
-recipient fallback page (`apps/public/src/pages/private/[token].astro`) are
-built. Minimal web-only Create & Sent screens on `apps/web` follow;
-`apps/mobile` is skipped. Personal prompts only.
+**Status:** Decision **4B** (2026-12-27). Phase 0 hardening, the API, the
+recipient fallback page (`apps/public/src/pages/private/[token].astro`), and the
+minimal web-only Create & Sent screens on `apps/web` are built. `apps/mobile` is
+skipped. Personal prompts only.
 
 ## Decision (4B — minimal web-only)
 

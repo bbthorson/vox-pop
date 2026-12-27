@@ -7,7 +7,12 @@ import { UnifiedDashboardClient } from '@/components/features/dashboard/UnifiedD
 import { replyFeedFilterKey } from '@/hooks/reply-feed-key';
 import { peopleSortFromParam } from 'shared/types/people';
 import { parsePersonDrillIn } from '@/lib/person-drill-in';
-import { promptSortFromParam, promptStatusFromParam } from 'shared/types/prompts';
+import {
+  DEFAULT_PROMPT_SCOPE,
+  promptScopeFromParam,
+  promptSortFromParam,
+  promptStatusFromParam,
+} from 'shared/types/prompts';
 
 interface PageProps {
   searchParams?: Promise<{ [key: string]: string | string[] | undefined }>;
@@ -83,6 +88,8 @@ export default async function DashboardPage(props: PageProps) {
   const userOrgs = await serverProxy.organizations.getUserOrganizations(currentUserId);
   const requestedOrg = str(searchParams?.org);
   const currentOrg = requestedOrg && userOrgs.some((o) => o.record.id === requestedOrg) ? requestedOrg : null;
+  const promptScope = currentOrg ? DEFAULT_PROMPT_SCOPE : promptScopeFromParam(str(searchParams?.promptScope));
+  const privatePromptId = currentOrg ? undefined : str(searchParams?.privatePromptId);
 
   // Fetch prompts, people AND (conditionally) the first page of the replies
   // feed — all in parallel.
@@ -228,6 +235,8 @@ export default async function DashboardPage(props: PageProps) {
         initialPromptSort={promptSort}
         initialPromptStatus={promptStatus}
         initialPromptQuery={promptQuery}
+        initialPromptScope={promptScope}
+        initialPrivatePromptId={privatePromptId}
         initialPeopleSort={peopleSort}
         initialPeopleQuery={peopleQuery}
         initialPeopleDrillIn={peopleDrillIn}

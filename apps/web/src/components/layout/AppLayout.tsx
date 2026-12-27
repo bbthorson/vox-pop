@@ -165,6 +165,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         // Inbox a filter pinned to a brand-new prompt, so tapping Inbox showed
         // an empty feed and every real reply looked lost.
         params.delete('promptId');
+        // Private prompts are personal-only and scoped to the Prompts tab;
+        // clearing them keeps tab switches returning to a clean list state.
+        params.delete('promptScope');
+        params.delete('privatePromptId');
         // The Relationships drill-in into a person's own prompts
         // (`usePersonDrillIn`). Tab-scoped like `person`, and left behind they
         // would reopen that drill-in the next time any person is selected.

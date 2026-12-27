@@ -429,15 +429,21 @@
     - apps/vox-pop-api/migrations/0036_private_prompts.sql
     - apps/public/src/pages/private/[token].astro
     - apps/public/src/components/public/PrivatePromptView.tsx
-  status: building
+    - apps/web/src/app/(focus)/prompts/new/private/page.tsx
+    - apps/web/src/components/features/prompt/CreatePrivatePromptForm.tsx
+    - apps/web/src/components/features/dashboard/panels/PrivatePromptsPanel.tsx
+    - apps/web/src/components/features/dashboard/panels/PrivatePromptDetailPanel.tsx
+  status: shipped
   paid: false
   ties_into: [prompts.authoring, prompts.unlisted]
   note: >-
-    The API and the recipient fallback page (`/private/{token}`) are built; the
-    web-only create and sent screens follow (4B skips `apps/mobile`). A resource
-    of its own (`/private-prompts`), not a third `visibility`: every other route
-    treats one as a prompt that does not exist. Never scored; transcription can
-    be turned off per prompt. 20 a day, deleted after 30 days unopened.
+    Shipped under Decision 4B (web-only; `apps/mobile` intentionally skipped):
+    creators send from `/prompts/new/private` and manage personal sent prompts
+    under the `Prompts | Private` switch on the Prompts tab, while recipients
+    listen and reply at `/private/{token}` on `apps/public`. A resource of its
+    own (`/private-prompts`), not a third `visibility`: every other route treats
+    one as a prompt that does not exist. Never scored; transcription can be
+    turned off per prompt. 20 a day, deleted after 30 days unopened.
     Decision: `docs/decisions/private-prompts.md`.
 
 - id: prompts.live-limit

@@ -135,6 +135,18 @@ export function matchesPromptQuery(
     );
 }
 
+// ── Scope (Prompts vs Private) ───────────────────────────────────────────────
+
+export type PromptScope = 'prompts' | 'private';
+
+/** Personal-only switch inside the Prompts tab (`docs/decisions/private-prompts.md`). */
+export const PROMPT_SCOPE_OPTIONS: readonly { value: PromptScope; label: string }[] = [
+    { value: 'prompts', label: 'Prompts' },
+    { value: 'private', label: 'Private' },
+];
+
+export const DEFAULT_PROMPT_SCOPE: PromptScope = 'prompts';
+
 // ── URL params ───────────────────────────────────────────────────────────────
 
 /**
@@ -153,4 +165,9 @@ export function promptStatusFromParam(raw: string | null | undefined): PromptSta
     return PROMPT_STATUS_OPTIONS.some((o) => o.value === raw)
         ? (raw as PromptStatusFilter)
         : DEFAULT_PROMPT_STATUS;
+}
+
+/** Parse a Prompts-tab scope off a URL. Same contract as {@link promptSortFromParam}. */
+export function promptScopeFromParam(raw: string | null | undefined): PromptScope {
+    return raw === 'private' ? 'private' : DEFAULT_PROMPT_SCOPE;
 }

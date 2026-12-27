@@ -1,8 +1,9 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, it, expect } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { PromptView, ProfileView } from 'shared/types/views';
+import { ActiveOrgProvider } from './active-org';
 import { PromptsTab } from './PromptsTab';
 
 function makePrompts(): PromptView[] {
@@ -118,5 +119,32 @@ describe('PromptsTab', () => {
         // row's label) — so the callout's absence is a real assertion.
         expect(await screen.findByRole('heading', { name: 'Prompt One' })).toBeDefined();
         expect(screen.queryByTestId('prompt-published-share-callout')).toBeNull();
+    });
+
+    it('shows the Prompts | Private switch in personal context and updates ?promptScope=private', async () => {
+        window.history.replaceState(null, '', '/?tab=prompts');
+
+        render(<PromptsTab initialPrompts={makePrompts()} />, { wrapper: Wrapper });
+
+        const privateRadio = screen.getByRole('radio', { name: 'Private' });
+        fireEvent.click(privateRadio);
+
+        expect(await screen.findByRole('heading', { name: 'Private' })).toBeDefined();
+        expect(new URLSearchParams(window.location.search).get('promptScope')).toBe('private');
+    });
+
+    it('hides the Prompts | Private switch and ignores initialScope="private" inside an org context', async () => {
+        window.history.replaceState(null, '', '/?tab=prompts&org=org-1&promptScope=private');
+
+        const orgPrompts = makePrompts().map((p) => ({ ...p, viewerIsAuthor: true }));
+        render(
+            <ActiveOrgProvider orgId="org-1">
+                <PromptsTab initialPrompts={orgPrompts} initialScope="private" />
+            </ActiveOrgProvider>,
+            { wrapper: Wrapper },
+        );
+
+        expect(screen.queryByRole('radiogroup', { name: 'Prompt scope' })).toBeNull();
+        expect(await screen.findByText('Prompt One')).toBeDefined();
     });
 });
