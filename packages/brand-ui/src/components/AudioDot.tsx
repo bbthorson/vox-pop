@@ -26,6 +26,7 @@ export interface AudioDotProps {
     fallback?: React.ReactNode;
     /** See `ListenDot` — progress sink, end-of-clip hook, and autoplay. */
     onProgress?: (progress: number, isPlaying: boolean, positionMs: number) => void;
+    onPlay?: () => void;
     onEnded?: () => void;
     onPlaybackError?: (message: string | null) => void;
     autoPlay?: boolean;
@@ -63,6 +64,7 @@ export function AudioDot({
     subject,
     fallback,
     onProgress,
+    onPlay,
     onEnded,
     onPlaybackError,
     autoPlay,
@@ -108,6 +110,7 @@ export function AudioDot({
                         subject={subject}
                         onError={handleError}
                         onProgress={onProgress}
+                        onPlay={onPlay}
                         onEnded={onEnded}
                         autoPlay={autoPlay}
                     />

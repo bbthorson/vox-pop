@@ -790,4 +790,30 @@ describe('serverProxy httpImpl — BFF reads', () => {
         expect(fetchMock.mock.calls.every((c) => !String(c[0]).includes('by-author'))).toBe(true);
     });
 
+    it('privatePrompts.getSenderByToken returns sender on 200 and null on 404', async () => {
+        sessionAbsent();
+        const fetchOk = vi.fn().mockResolvedValue({
+            ok: true,
+            status: 200,
+            json: async () => ({ success: true, data: { sender: { name: 'Brad', handle: 'brad.test' } } }),
+        });
+        vi.stubGlobal('fetch', fetchOk);
+
+        expect(await httpImpl.privatePrompts.getSenderByToken('tok 1')).toEqual({
+            name: 'Brad',
+            handle: 'brad.test',
+        });
+        expect(fetchOk.mock.calls[0][0]).toBe('https://bff.example.com/api/v1/private-prompts/link/tok%201');
+
+        vi.stubGlobal(
+            'fetch',
+            vi.fn().mockResolvedValue({
+                ok: false,
+                status: 404,
+                json: async () => ({ success: false, error: { message: 'Not found' }, requestId: 'r' }),
+            }),
+        );
+        expect(await httpImpl.privatePrompts.getSenderByToken('missing')).toBeNull();
+    });
+
 });

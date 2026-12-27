@@ -1,0 +1,52 @@
+---
+export const prerender = false;
+
+import PublicShellLayout from '@/layouts/PublicShellLayout.astro';
+import { serverProxy } from '@vox-pop/bff-client/server-proxy';
+import { PrivatePromptUnavailableNotice } from '@/components/public/PrivatePromptUnavailableNotice';
+import { PrivatePromptView } from '@/components/public/PrivatePromptView';
+import type { PrivatePromptSender } from 'shared/types/private-prompts';
+
+const token = Astro.params.token ?? '';
+const isPlausibleToken = /^[A-Za-z0-9_-]{1,128}$/.test(token);
+
+// Never index, cache, or leak the private token via Referer.
+Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+Astro.response.headers.set('Cache-Control', 'no-store');
+Astro.response.headers.set('Referrer-Policy', 'no-referrer');
+
+let initialSender: PrivatePromptSender | null = null;
+let notFound = !isPlausibleToken;
+
+if (isPlausibleToken) {
+  try {
+    initialSender = await serverProxy.privatePrompts.getSenderByToken(token);
+    if (!initialSender) {
+      notFound = true;
+    }
+  } catch {
+    // Transient BFF error: let the client island load/retry rather than falsely 404ing.
+    initialSender = null;
+  }
+}
+
+if (notFound) {
+  Astro.response.status = 404;
+}
+
+// Generic OpenGraph tags always — never place sender name or prompt details in head metadata.
+const title = 'Private prompt | Vox Pop';
+const ogTitle = 'Private prompt';
+const description =
+  'Someone sent you a private voice prompt on Vox Pop. Sign in with your AT Protocol account to listen.';
+---
+
+<PublicShellLayout title={title} ogTitle={ogTitle} description={description} variant="utility">
+  <meta slot="head" name="robots" content="noindex, nofollow" />
+  <meta slot="head" name="referrer" content="no-referrer" />
+  {notFound ? (
+    <PrivatePromptUnavailableNotice />
+  ) : (
+    <PrivatePromptView token={token} initialSender={initialSender} client:load />
+  )}
+</PublicShellLayout>

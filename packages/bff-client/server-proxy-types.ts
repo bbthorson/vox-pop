@@ -22,6 +22,7 @@ import type {
     ProfileView,
     ProfileViewBasic,
 } from 'shared/types/views';
+import type { PrivatePromptSender } from 'shared/types/private-prompts';
 
 /**
  * Filters for the cross-prompt reply feed.
@@ -70,6 +71,9 @@ export interface InprocessImpl {
         ) => Promise<PromptView[]>;
         getPromptData: (promptId: string) => Promise<PromptView | null>;
         getCachedPromptData: (promptId: string) => Promise<PromptView | null>;
+    };
+    privatePrompts: {
+        getSenderByToken: (token: string) => Promise<PrivatePromptSender | null>;
     };
     replies: {
         // Caller-facing shape — the orchestrator collapses the underlying

@@ -39,6 +39,9 @@ export const serverProxy: InprocessImpl = {
         getPromptData: wrap('prompts.getPromptData', httpImpl.prompts.getPromptData),
         getCachedPromptData: wrap('prompts.getCachedPromptData', httpImpl.prompts.getCachedPromptData),
     },
+    privatePrompts: {
+        getSenderByToken: wrap('privatePrompts.getSenderByToken', httpImpl.privatePrompts.getSenderByToken),
+    },
     replies: {
         getRepliesForPrompt: wrap('replies.getRepliesForPrompt', httpImpl.replies.getRepliesForPrompt),
         getFeed: wrap('replies.getFeed', httpImpl.replies.getFeed),
