@@ -8,7 +8,7 @@ import {
     type ListPostsParams,
     type ThreadPage,
 } from '@antiphony/client';
-import { XRPC_NSID } from 'shared/nsid';
+import { SPACE_NSID, XRPC_NSID } from 'shared/nsid';
 import { MAX_POSTS_BATCH } from 'shared/types/audio';
 import { BlobRefSchema, type BlobRef } from 'shared/types/blob';
 import { SpaceKeySchema, SpaceViewSchema, type SpaceKey } from 'shared/types/spaces';
@@ -739,9 +739,6 @@ const ListPageSchema = z.object({
     cursor: z.string().nullable().optional(),
 });
 
-/** How many pages of nothing but private posts one list call reads past. */
-const MAX_HIDDEN_PAGES = 10;
-
 /** List posts over XRPC (`dev.antiphony.audio.listPosts`) via `@antiphony/client`. */
 export async function listAntiphonyPosts(
     c: Context | null,
@@ -752,25 +749,17 @@ export async function listAntiphonyPosts(
     const path = `/xrpc/${XRPC_NSID.ListPosts}`;
     try {
         const client = createVoxPopAntiphonyClient(c, { timeoutMs: opts.timeoutMs });
-        const fetchPage = async (cursor: string | undefined) => {
-            const data = await client.listPosts({ ...params, cursor }, { actor: opts.actingActor, requestId });
-            return parseAntiphonyPayload(c, ListPageSchema, data, path);
-        };
-        // A page can hold nothing but private posts. Handing that back as an
-        // empty page with a cursor reads as "no posts" to a client that only
-        // looks at the items, so look further, within reason.
-        let cursor = params.cursor;
-        for (let page = 1; ; page++) {
-            const parsed = await fetchPage(cursor);
-            if (!parsed.ok) return { ok: false, status: parsed.status, errorBody: parsed.errorBody };
-            const { posts, cursor: next } = parsed.data!;
-            const items = posts.filter((post) => !isHidden(post, opts));
-            const allHidden = items.length === 0 && posts.length > 0;
-            if (!allHidden || !next || page >= MAX_HIDDEN_PAGES) {
-                return { ok: true, status: 200, data: { items, nextCursor: next ?? null } };
-            }
-            cursor = next;
-        }
+        const queryParams: ListPostsParams =
+            opts.includePrivate === true
+                ? params
+                : { ...params, excludeSpaceType: SPACE_NSID.Private };
+        const data = await client.listPosts(queryParams, { actor: opts.actingActor, requestId });
+        const parsed = parseAntiphonyPayload(c, ListPageSchema, data, path);
+        if (!parsed.ok) return { ok: false, status: parsed.status, errorBody: parsed.errorBody };
+        const { posts, cursor: next } = parsed.data!;
+        // Keep client-side filtering as defense-in-depth alongside server-side excludeSpaceType.
+        const items = posts.filter((post) => !isHidden(post, opts));
+        return { ok: true, status: 200, data: { items, nextCursor: next ?? null } };
     } catch (err) {
         return mapClientError(c, err, path);
     }

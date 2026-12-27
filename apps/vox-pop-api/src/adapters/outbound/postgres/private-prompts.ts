@@ -218,3 +218,19 @@ export async function isPrivatePromptSenderBlocked(recipientDid: string, senderU
     `;
     return rows.length > 0;
 }
+
+const BlockedRecipientRowSchema = z.object({ recipient_did: z.string() });
+
+/** Which of `recipientDids` have blocked `senderUid`, in one batched read. */
+export async function listBlockedRecipientsForSender(
+    senderUid: string,
+    recipientDids: readonly string[],
+): Promise<Set<string>> {
+    const uniqueDids = [...new Set(recipientDids)];
+    if (uniqueDids.length === 0) return new Set();
+    const rows = await getSql()`
+        SELECT recipient_did FROM private_prompt_blocks
+        WHERE sender_uid = ${senderUid} AND recipient_did = ANY(${uniqueDids}::text[])
+    `;
+    return new Set(parseRows(BlockedRecipientRowSchema, rows).map((r) => r.recipient_did));
+}

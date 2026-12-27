@@ -34,6 +34,7 @@ import {
     deletePrivatePromptRow,
     detachPrivatePromptReply,
     insertPrivatePrompt,
+    listBlockedRecipientsForSender,
     listExpiredPrivatePrompts,
     listPrivatePromptsInvolving,
     type PrivatePrompt,
@@ -358,7 +359,7 @@ export async function notifyPrivateReply(prompt: PrivatePrompt, replier: Profile
         await pushToUser(prompt.authorUid, {
             title: `${name} replied to your private prompt`,
             body: 'Open Vox Pop to listen.',
-            url: `${(process.env.APP_BASE_URL || 'https://inbox.voxpop.audio').replace(/\/+$/, '')}/`,
+            url: `${(process.env.APP_BASE_URL || 'https://inbox.voxpop.audio').replace(/\/+$/, '')}/?tab=prompts&promptScope=private&privatePromptId=${encodeURIComponent(prompt.postId)}`,
             logTag: 'private-prompts',
         });
     } catch (err) {
@@ -487,10 +488,17 @@ export async function composeSentPrompts(
     uid: string,
     prompts: readonly PrivatePrompt[],
 ): Promise<PrivatePromptSentView[] | null> {
-    const posts = await loadPosts(c, uid, prompts);
+    const [posts, blockedDids] = await Promise.all([
+        loadPosts(c, uid, prompts),
+        listBlockedRecipientsForSender(
+            uid,
+            prompts.map((p) => p.recipientDid),
+        ),
+    ]);
     if (!posts) return null;
     return prompts.map((prompt) => {
         const post = posts.get(prompt.postId);
+        const blocked = blockedDids.has(prompt.recipientDid);
         return {
             id: prompt.postId,
             link: linkFor(prompt.linkToken),
@@ -498,9 +506,9 @@ export async function composeSentPrompts(
             recipient: { did: prompt.recipientDid, handle: prompt.recipientHandle },
             transcribe: prompt.transcribe,
             createdAt: prompt.createdAt.toISOString(),
-            expiresAt: prompt.openedAt ? null : prompt.expiresAt.toISOString(),
-            openedAt: prompt.openedAt?.toISOString() ?? null,
-            playedAt: prompt.playedAt?.toISOString() ?? null,
+            expiresAt: blocked || !prompt.openedAt ? prompt.expiresAt.toISOString() : null,
+            openedAt: blocked ? null : (prompt.openedAt?.toISOString() ?? null),
+            playedAt: blocked ? null : (prompt.playedAt?.toISOString() ?? null),
             recording: toRecording(post),
             reply: prompt.replyPostId ? toRecording(posts.get(prompt.replyPostId)) : null,
         };

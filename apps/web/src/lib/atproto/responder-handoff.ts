@@ -31,15 +31,17 @@ import { atprotoSystemBase } from './mobile-handoff';
 const SYSTEM_CALL_TIMEOUT_MS = 5_000;
 
 /**
- * Where a replier may be sent back to: a public prompt page, optionally with
- * the staged recording's `?pending=` id.
+ * Where a replier may be sent back to: a public prompt page (optionally with
+ * the staged recording's `?pending=` id) or a private prompt page
+ * (`/private/{token}`).
  *
  * A path, never a URL, and checked against this shape at both ends (authorize
  * and callback). The origin is always `APP_CONFIG.PUBLIC_BASE_URL`, so a
  * crafted `returnTo` cannot make the callback an open redirect, and a code
  * never lands anywhere but the capture surface.
  */
-const RETURN_PATH = /^\/@[A-Za-z0-9._-]{1,64}\/[A-Za-z0-9._~-]{1,128}(\?pending=[A-Za-z0-9_-]{1,128})?$/;
+const RETURN_PATH =
+    /^(?:\/@[A-Za-z0-9._-]{1,64}\/[A-Za-z0-9._~-]{1,128}(\?pending=[A-Za-z0-9_-]{1,128})?|\/private\/[A-Za-z0-9_-]{1,128})$/;
 
 export function isResponderReturnPath(value: unknown): value is string {
     return typeof value === 'string' && RETURN_PATH.test(value);

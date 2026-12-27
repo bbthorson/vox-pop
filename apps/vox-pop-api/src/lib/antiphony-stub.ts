@@ -508,6 +508,7 @@ function stubXrpc(method: string, nsid: string, q: URLSearchParams, opts: StubCa
         if (method !== 'GET') return xrpcError(400, 'InvalidRequest', `${nsid} is a query; use GET`);
         const rootAuthor = q.get('rootAuthor');
         const kind = q.get('kind');
+        const excludeSpaceType = q.get('excludeSpaceType');
         const limit = Number(q.get('limit')) || 50;
 
         let matches: StubPost[];
@@ -517,6 +518,9 @@ function stubXrpc(method: string, nsid: string, q: URLSearchParams, opts: StubCa
             matches = [...posts.values()].filter((p) => p.kind === kind && p.authorId === actingActor);
         } else {
             matches = [...posts.values()].filter((p) => p.authorId === actingActor);
+        }
+        if (excludeSpaceType) {
+            matches = matches.filter((p) => p.space?.type !== excludeSpaceType);
         }
         matches.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
         const postsPage = matches.slice(0, limit).map((p) => toPostView(p, actingActor));

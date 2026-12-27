@@ -13,6 +13,11 @@ describe('isResponderReturnPath', () => {
         expect(isResponderReturnPath('/@alice.bsky.social/p_1~2-3?pending=pend_abc-123')).toBe(true);
     });
 
+    it('accepts valid private prompt paths', () => {
+        expect(isResponderReturnPath('/private/abc123_XYZ-789')).toBe(true);
+        expect(isResponderReturnPath(`/private/${'a'.repeat(32)}`)).toBe(true);
+    });
+
     it('rejects open redirects, non-strings, traversal, and unexpected query params', () => {
         expect(isResponderReturnPath(null)).toBe(false);
         expect(isResponderReturnPath('https://evil.example/@alice/p1')).toBe(false);
@@ -20,6 +25,12 @@ describe('isResponderReturnPath', () => {
         expect(isResponderReturnPath('/dashboard')).toBe(false);
         expect(isResponderReturnPath('/@alice/p1?pending=abc&extra=1')).toBe(false);
         expect(isResponderReturnPath('/@alice/p1#frag')).toBe(false);
+        expect(isResponderReturnPath('/private/')).toBe(false);
+        expect(isResponderReturnPath('/private/a/b')).toBe(false);
+        expect(isResponderReturnPath('/private/tok?pending=1')).toBe(false);
+        expect(isResponderReturnPath('/private/tok?x=1')).toBe(false);
+        expect(isResponderReturnPath('/private/tok#frag')).toBe(false);
+        expect(isResponderReturnPath('/private/..')).toBe(false);
     });
 });
 
@@ -29,6 +40,14 @@ describe('responderRedirect', () => {
         expect(res.status).toBe(303);
         expect(res.headers.get('location')).toBe(
             `${APP_CONFIG.PUBLIC_BASE_URL}/@alice/p1?pending=abc#code=c1&status=ok`,
+        );
+    });
+
+    it('303-redirects to a private prompt return path with params in the fragment', () => {
+        const res = responderRedirect('/private/tok123', { atproto_code: 'c1' });
+        expect(res.status).toBe(303);
+        expect(res.headers.get('location')).toBe(
+            `${APP_CONFIG.PUBLIC_BASE_URL}/private/tok123#atproto_code=c1`,
         );
     });
 

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { Hono } from 'hono';
 import { decodeJwt, exportJWK, generateKeyPair } from 'jose';
+import { SPACE_NSID } from 'shared/nsid';
 import { requestId } from '../middleware/request-id.js';
 import { resetAppDidKeyForTests } from './antiphony-service-auth.js';
 import {
@@ -162,6 +163,18 @@ describe('@antiphony/client XRPC queries (getAntiphonyPost, listAntiphonyPosts, 
         expect(parsed.pathname).toBe('/xrpc/dev.antiphony.audio.listPosts');
         expect(parsed.searchParams.get('kind')).toBe('prompt');
         expect(parsed.searchParams.get('limit')).toBe('10');
+        expect(parsed.searchParams.get('excludeSpaceType')).toBe(SPACE_NSID.Private);
+    });
+
+    it('omits excludeSpaceType when includePrivate is true', async () => {
+        const fetchMock = vi.fn().mockResolvedValue(jsonUpstream({ posts: [samplePostView('p1')], cursor: null }));
+        vi.stubGlobal('fetch', fetchMock);
+
+        const res = await listAntiphonyPosts(null, { kind: 'prompt' }, { actingActor: 'u1', includePrivate: true });
+        expect(res.ok).toBe(true);
+        const [url] = fetchMock.mock.calls[0];
+        const parsed = new URL(url as string);
+        expect(parsed.searchParams.has('excludeSpaceType')).toBe(false);
     });
 
     it('calls /xrpc/dev.antiphony.audio.getThread and maps replies', async () => {
