@@ -18,9 +18,11 @@ import { composeWithoutAppState, makeAntiphonyPost, makeProfile, profileMap, wir
 
 vi.mock('../../../lib/antiphony-client.js', () => ({
     getAntiphonyPost: vi.fn(),
+    getAntiphonyPosts: vi.fn(),
     listAntiphonyPosts: vi.fn(),
     getAntiphonyThread: vi.fn(),
     putAntiphonySpace: vi.fn(),
+    fetchAntiphonyAudio: vi.fn(),
 }));
 
 vi.mock('../../../lib/antiphony-xrpc.js', () => ({
@@ -50,11 +52,14 @@ vi.mock('../../../lib/ports/bindings.js', async (orig) => ({
     getPromptEnrichmentRollups: vi.fn(),
     setPromptStatus: vi.fn(),
     setPromptUnlisted: vi.fn(),
+    setDefaultPrompt: vi.fn(async () => undefined),
     recordOrgPrompt: vi.fn(),
     getOrgPromptOwnership: vi.fn(),
     getOrgRemoteReply: vi.fn(async () => null),
     getOrgSettings: vi.fn(),
     getOrgGroup: vi.fn(async () => null),
+    getPersonalPdsPrompt: vi.fn(async () => null),
+    listPersonalPdsPromptsByAuthor: vi.fn(async () => ({ items: [], hasMore: false })),
     // Author hydration reads through here too (`lib/prompt-author.ts`). Mocked
     // at the same seam as the app-state reads rather than at `prompt-author.ts`,
     // so these tests still exercise the real PII-stripping projection.
@@ -98,9 +103,12 @@ const {
     getPromptEnrichmentRollups,
     setPromptStatus,
     setPromptUnlisted,
+    setDefaultPrompt,
     recordOrgPrompt,
     getOrgPromptOwnership,
     getOrgSettings,
+    getPersonalPdsPrompt,
+    listPersonalPdsPromptsByAuthor,
     loadUserProfiles,
     loadUserProfile,
 } = await import('../../../lib/ports/bindings.js');
@@ -130,6 +138,9 @@ beforeEach(() => {
     vi.mocked(getPromptAppState).mockResolvedValue({ replyCount: 0, status: 'live' });
     vi.mocked(getPromptAppStates).mockResolvedValue(new Map());
     vi.mocked(getPromptEnrichmentRollups).mockResolvedValue(new Map());
+    vi.mocked(getPersonalPdsPrompt).mockResolvedValue(null);
+    vi.mocked(listPersonalPdsPromptsByAuthor).mockResolvedValue({ items: [], hasMore: false });
+    vi.mocked(setDefaultPrompt).mockResolvedValue(undefined);
     // The author row every prompt fixture below belongs to. `loadUserProfiles`
     // returns the FULL profile (PII included); asserting the composed output
     // has only the basic fields is what pins the stripping.
@@ -1732,5 +1743,72 @@ describe('unlisted prompts are off the public list, and open by link', () => {
         const data = (await (await app().request('/api/v1/prompts/p1', { method: 'GET' })).json()).data;
 
         expect(data.visibility).toBe('public');
+    });
+});
+
+describe('personal PDS prompt rules', () => {
+    it('pins the default voicemail greeting when setAsGreeting is true on a personal prompt', async () => {
+        vi.mocked(callAntiphonyXrpc).mockResolvedValue(createdPost('p1'));
+
+        const res = await app().request(
+            '/api/v1/prompts',
+            jsonInit({ text: 'Leave me a voicemail', setAsGreeting: true }),
+        );
+
+        expect(res.status).toBe(200);
+        expect(setDefaultPrompt).toHaveBeenCalledWith('u-1', 'p1');
+    });
+
+    it('does not pin the personal voicemail greeting for an org prompt', async () => {
+        vi.spyOn(organizationService, 'getMemberRole').mockResolvedValue('member');
+        vi.mocked(recordOrgPrompt).mockResolvedValue(undefined);
+        vi.mocked(callAntiphonyXrpc).mockResolvedValue(createdPost('p-org'));
+
+        const res = await app().request(
+            '/api/v1/prompts',
+            jsonInit({ text: 'Org question', orgId: 'org-1', setAsGreeting: true }),
+        );
+
+        expect(res.status).toBe(200);
+        expect(setDefaultPrompt).not.toHaveBeenCalled();
+    });
+
+    it('refuses to unlist a prompt published to the author PDS', async () => {
+        vi.mocked(getOrgPromptOwnership).mockResolvedValue(null);
+        vi.mocked(getPersonalPdsPrompt).mockResolvedValue({
+            postId: 'p-pds',
+            authorUid: 'u-1',
+            authorDid: 'did:plc:alice',
+            remoteUri: 'at://did:plc:alice/dev.antiphony.audio.post/p-pds',
+            remoteCid: 'bafypds',
+            createdAt: new Date('2026-10-01T00:00:00.000Z'),
+        });
+        vi.mocked(callAntiphonyXrpc).mockResolvedValue({
+            ok: true,
+            status: 200,
+            data: {
+                uri: 'at://did:plc:alice/dev.antiphony.audio.post/p-pds',
+                cid: 'bafypds',
+                kind: 'prompt',
+                authorDid: 'did:plc:alice',
+                verified: 'fetched',
+                deletionCheck: 'sweep',
+                available: true,
+                registeredAt: '2026-10-01T00:00:00.000Z',
+                record: { text: 'PDS prompt', createdAt: new Date('2026-10-01T00:00:00.000Z') },
+            },
+        });
+
+        const res = await app().request('/api/v1/prompts/p-pds/visibility', {
+            method: 'PATCH',
+            headers: { 'content-type': 'application/json', ...asUser('u-1') },
+            body: JSON.stringify({ visibility: 'unlisted' }),
+        });
+
+        expect(res.status).toBe(400);
+        expect((await res.json()).error.message).toBe(
+            'Prompts published to your AT Protocol repository are public and cannot be unlisted',
+        );
+        expect(setPromptUnlisted).not.toHaveBeenCalled();
     });
 });

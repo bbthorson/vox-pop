@@ -396,6 +396,8 @@ describe('OpenAPI contract', () => {
             // still reaches it.
             '/api/v1/prompts/by-author/{authorId} ⟷ /api/v1/prompts/{postId}/audio',
             '/api/v1/prompts/by-author/{authorId} ⟷ /api/v1/prompts/{postId}/bluesky-post',
+            // DELETE only, against `by-author`'s GET; registered after it.
+            '/api/v1/prompts/by-author/{authorId} ⟷ /api/v1/prompts/{postId}/pds',
             '/api/v1/prompts/by-author/{authorId} ⟷ /api/v1/prompts/{postId}/replies',
             '/api/v1/prompts/by-author/{authorId} ⟷ /api/v1/prompts/{postId}/status',
             // POST, against `by-author`'s GET: Hono routes by method as well, so
@@ -403,6 +405,8 @@ describe('OpenAPI contract', () => {
             // by path alone.
             '/api/v1/prompts/by-author/{authorId} ⟷ /api/v1/prompts/{postId}/transcribe',
             '/api/v1/prompts/by-author/{authorId} ⟷ /api/v1/prompts/{postId}/visibility',
+            // POST only, and registered before `GET /{postId}`.
+            '/api/v1/prompts/register-pds ⟷ /api/v1/prompts/{postId}',
             '/api/v1/replies/feed ⟷ /api/v1/replies/{replyId}',
             // The listener's account page. `replies.ts` registers `/mine`
             // before `/{replyId}`, and `replies-deletion.test.ts` asserts a GET

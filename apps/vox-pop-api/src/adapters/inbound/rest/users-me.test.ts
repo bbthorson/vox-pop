@@ -55,6 +55,17 @@ vi.mock('../../../lib/antiphony-client.js', () => ({
     listAntiphonyPosts: vi.fn(),
 }));
 
+vi.mock('../../outbound/postgres/personal-pds-prompts.js', () => ({
+    listAllPersonalPdsPromptsByAuthor: async () => [],
+    getPersonalPdsPrompt: async () => null,
+    getPersonalPdsPrompts: async () => new Map(),
+    listPersonalPdsPromptsByAuthor: async () => ({ items: [], hasMore: false }),
+    deletePersonalPdsPrompts: async () => undefined,
+    deletePersonalPdsPromptByUri: async () => null,
+    recordPersonalPdsPrompt: async () => undefined,
+    getPersonalPdsPromptByUri: async () => null,
+}));
+
 vi.mock('../../outbound/postgres/prompt-app-state.js', async (orig) => ({
     ...(await orig<typeof import('../../outbound/postgres/prompt-app-state.js')>()),
     setPromptStatuses: vi.fn(),

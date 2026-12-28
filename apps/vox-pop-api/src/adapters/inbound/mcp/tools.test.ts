@@ -44,6 +44,10 @@ vi.mock('../../../lib/ports/bindings.js', () => ({
         getDisplayNames: (...args: unknown[]) => getDisplayNames(...args),
         getNotes: (...args: unknown[]) => getNotes(...args),
     },
+    getPersonalPdsPrompt: async () => null,
+    getPersonalPdsPrompts: async () => new Map(),
+    listPersonalPdsPromptsByAuthor: async () => ({ items: [], hasMore: false }),
+    listAllPersonalPdsPromptsByAuthor: async () => [],
 }));
 
 import {

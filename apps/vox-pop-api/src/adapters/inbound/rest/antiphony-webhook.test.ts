@@ -49,6 +49,7 @@ vi.mock('../../../lib/ports/bindings.js', async (orig) => {
         ...actual,
         deletePostAppState: vi.fn(async () => undefined),
         deleteOrgRemoteReply: vi.fn(async () => undefined),
+        deletePersonalPdsPromptByUri: vi.fn(async () => null),
         getOrgRemoteRepliesByUris: vi.fn(async () => new Map()),
         forgetReplyCounters: vi.fn(async () => undefined),
         replyAppEnrichmentService: { get: vi.fn() },
@@ -63,7 +64,7 @@ vi.mock('../../../lib/auth/session-verifier.js', () =>
 
 const { app } = await import('../../../app.js');
 const { runReplyEnrichment } = await import('../../../lib/reply-enrichment.js');
-const { deleteOrgRemoteReply, deletePostAppState, forgetReplyCounters, getOrgRemoteRepliesByUris, replyAppEnrichmentService } = await import('../../../lib/ports/bindings.js');
+const { deleteOrgRemoteReply, deletePersonalPdsPromptByUri, deletePostAppState, forgetReplyCounters, getOrgRemoteRepliesByUris, replyAppEnrichmentService } = await import('../../../lib/ports/bindings.js');
 const { runAfterResponse } = await import('../../../lib/after-response.js');
 
 const PATH = '/api/v1/webhooks/antiphony';
@@ -385,6 +386,25 @@ describe('POST /api/v1/webhooks/antiphony — remote events', () => {
 
         expect(deletePostAppState).toHaveBeenCalledWith(['r9']);
         expect(deleteOrgRemoteReply).toHaveBeenCalledWith('r9');
+        expect(forgetReplyCounters).not.toHaveBeenCalled();
+    });
+
+    it('cleans up app state when a personal PDS prompt is reported remote.gone', async () => {
+        const pdsUri = 'at://did:plc:alice/dev.antiphony.audio.post/pds-gone';
+        vi.mocked(deletePersonalPdsPromptByUri).mockResolvedValueOnce({
+            postId: 'pds-gone',
+            authorUid: 'u-alice',
+            authorDid: 'did:plc:alice',
+            remoteUri: pdsUri,
+            remoteCid: 'bafygone',
+            createdAt: new Date(),
+        });
+
+        await post(JSON.stringify({ type: 'remote.gone', uri: pdsUri, originAppId: 'vox-pop', occurredAt: now() }));
+        await afterResponseWork();
+
+        expect(deletePersonalPdsPromptByUri).toHaveBeenCalledWith(pdsUri);
+        expect(deletePostAppState).toHaveBeenCalledWith(['pds-gone']);
         expect(forgetReplyCounters).not.toHaveBeenCalled();
     });
 });

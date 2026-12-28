@@ -17,6 +17,7 @@ import { errorEnvelope } from '../../../lib/error-envelope.js';
 import { logger } from '../../../lib/logger.js';
 import {
     deleteOrgRemoteReply,
+    deletePersonalPdsPromptByUri,
     deletePostAppState,
     getOrgRemoteRepliesByUris,
     replyAppEnrichmentService,
@@ -228,9 +229,9 @@ async function onPostDeleted(event: PostDeletedWebhook, log: EventLogContext): P
 
 /**
  * Antiphony found a remote post's record gone from its host, and dropped it. For
- * a reply of ours, so do we. Counters are left alone for the reason
- * `onPostDeleted` gives. An org prompt needs nothing here: the org's prompt list
- * prunes one Antiphony no longer returns.
+ * a reply or personal PDS prompt of ours, so do we. Counters are left alone
+ * for the reason `onPostDeleted` gives. An org prompt needs nothing here: the
+ * org's prompt list prunes one Antiphony no longer returns.
  */
 async function onRemoteGone(event: RemoteGoneWebhook, log: EventLogContext): Promise<void> {
     const reply = (await getOrgRemoteRepliesByUris([event.uri])).get(event.uri);
@@ -238,7 +239,14 @@ async function onRemoteGone(event: RemoteGoneWebhook, log: EventLogContext): Pro
         await deletePostAppState([reply.postId]);
         await deleteOrgRemoteReply(reply.postId);
     }
-    logger.info({ ...log, type: event.type, uri: event.uri, postId: reply?.postId }, '[antiphony-webhook] remote post gone');
+    const pdsPrompt = await deletePersonalPdsPromptByUri(event.uri);
+    if (pdsPrompt) {
+        await deletePostAppState([pdsPrompt.postId]);
+    }
+    logger.info(
+        { ...log, type: event.type, uri: event.uri, postId: reply?.postId ?? pdsPrompt?.postId },
+        '[antiphony-webhook] remote post gone',
+    );
 }
 
 export { app as antiphonyWebhookRoute };

@@ -20,6 +20,12 @@ vi.mock('../../../lib/report-alerts.js', () => ({
 vi.mock('../../../lib/ports/bindings.js', async (orig) => ({
     ...(await orig<typeof import('../../../lib/ports/bindings.js')>()),
     createContentReport: (...args: unknown[]) => createContentReport(...args),
+    getOrgPromptOwnership: async () => null,
+    getOrgRemoteReply: async () => null,
+    getPersonalPdsPrompt: async () => null,
+    getPersonalPdsPrompts: async () => new Map(),
+    listPersonalPdsPromptsByAuthor: async () => ({ items: [], hasMore: false }),
+    listAllPersonalPdsPromptsByAuthor: async () => [],
 }));
 
 vi.mock('../../../lib/antiphony-client.js', async (orig) => ({

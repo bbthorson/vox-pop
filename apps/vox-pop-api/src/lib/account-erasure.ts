@@ -19,11 +19,13 @@ import {
     completeAdminAudit,
     deleteOAuthSessionForDid,
     deleteOrgRemoteReply,
+    deletePersonalPdsPrompts,
     deletePostAppState,
     deleteUserRows,
     detachKeptReplies,
     getLinkedDid,
     finishOrgGroupWrite,
+    listAllPersonalPdsPromptsByAuthor,
     listOrgRemoteRepliesByAuthor,
     listQueuedOrgRepliesByAuthor,
     type UserRowCounts,
@@ -207,10 +209,44 @@ export async function eraseAccount(opts: EraseAccountOptions): Promise<ErasureRe
         }
     });
 
+    // 0b. Personal public PDS prompts: unregister from Antiphony and clean up
+    // Vox Pop's index/state/reply space. The user's own PDS repo is untouched
+    // (`docs/decisions/pds-prompts.md`).
+    const pdsPrompts = await withRetry('listing personal PDS prompts', async () => {
+        try {
+            return { ok: true as const, value: await listAllPersonalPdsPromptsByAuthor(uid) };
+        } catch (err) {
+            log.warn({ err }, '[erasure] listAllPersonalPdsPromptsByAuthor failed');
+            return { ok: false as const, status: 503 };
+        }
+    });
+
     // 1–2. Erase on Antiphony, a page at a time, and the app state with it.
     const deletedUris: string[] = [];
     const erasedPrompts = new Set<string>(knownPrompts);
     let keptReplies = 0;
+    for (const row of pdsPrompts) {
+        await withRetry('unregistering personal PDS prompt', async () => {
+            const unreg = await unregisterRemotePost(null, row.remoteUri);
+            if (unreg.ok || isRemotePostAbsent(unreg)) return { ok: true as const, value: undefined };
+            return { ok: false as const, status: unreg.kind === 'invalid' ? 502 : unreg.status || 502 };
+        });
+        erasedPrompts.add(row.postId);
+        deletedUris.push(row.remoteUri);
+    }
+    if (pdsPrompts.length > 0) {
+        const pdsPostIds = pdsPrompts.map((row) => row.postId);
+        await withRetry('deleting personal PDS prompt app state', async () => {
+            try {
+                await deletePostAppState(pdsPostIds);
+                await deletePersonalPdsPrompts(pdsPostIds);
+                return { ok: true as const, value: undefined };
+            } catch (err) {
+                log.warn({ err }, '[erasure] deleting personal PDS prompt state failed');
+                return { ok: false as const, status: 503 };
+            }
+        });
+    }
     const input = { authorId: uid, replies: REPLIES_POLICY, limit: PAGE_LIMIT };
     for (let page = 0; ; page++) {
         if (page >= MAX_PAGES) fail('Antiphony erase did not complete within the page ceiling');

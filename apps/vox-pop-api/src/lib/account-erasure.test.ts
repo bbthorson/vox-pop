@@ -23,6 +23,8 @@ vi.mock('./ports/bindings.js', () => ({
     listOrgRemoteRepliesByAuthor: vi.fn(async () => []),
     listQueuedOrgRepliesByAuthor: vi.fn(async () => []),
     deleteOrgRemoteReply: vi.fn(async () => undefined),
+    listAllPersonalPdsPromptsByAuthor: vi.fn(async () => []),
+    deletePersonalPdsPrompts: vi.fn(async () => undefined),
     finishOrgGroupWrite: vi.fn(async () => true),
 }));
 vi.mock('./antiphony-remote-posts.js', () => ({ unregisterRemotePost: vi.fn() }));
@@ -236,6 +238,33 @@ describe('eraseAccount', () => {
 
             expect(bindings.finishOrgGroupWrite).toHaveBeenCalledWith('r-bad', 'reply');
             expect(queue.queueGroupReplyRemoval).not.toHaveBeenCalled();
+        });
+
+        it('unregisters personal PDS prompts and cleans index/state/reply spaces without deleting from PDS', async () => {
+            const pdsRow = {
+                postId: 'pds-1',
+                authorUid: UID,
+                authorDid: 'did:plc:erased',
+                remoteUri: 'at://did:plc:erased/dev.antiphony.audio.post/pds-1',
+                remoteCid: 'bafypds1',
+                createdAt: new Date('2026-10-01T00:00:00.000Z'),
+            };
+            vi.mocked(bindings.listAllPersonalPdsPromptsByAuthor).mockResolvedValueOnce([pdsRow]);
+            vi.mocked(unregisterRemotePost).mockResolvedValueOnce({
+                ok: true,
+                status: 200,
+                data: { uri: pdsRow.remoteUri, deleted: true },
+            });
+
+            const report = await run();
+
+            expect(unregisterRemotePost).toHaveBeenCalledWith(null, pdsRow.remoteUri);
+            expect(bindings.deletePersonalPdsPrompts).toHaveBeenCalledWith(['pds-1']);
+            expect(bindings.deletePostAppState).toHaveBeenCalledWith(['pds-1']);
+            expect(deleteReplySpace).toHaveBeenCalledWith(null, 'pds-1');
+            expect(queue.queueGroupReplyRemoval).not.toHaveBeenCalled();
+            expect(report.deletedPosts).toBe(1);
+            expect(report.deletedPrompts).toBe(3);
         });
     });
 });

@@ -1,7 +1,7 @@
 import type { AdminUserDetail, AdminUserSummary } from 'shared/api-codecs';
 import { maskPhoneNumber } from 'shared/utils/phone-mask';
 import { postIdFromUri } from './antiphony-post-view.js';
-import { listAntiphonyPosts } from './antiphony-client.js';
+import { listAuthorPrompts } from './personal-pds-prompts.js';
 import { logger } from './logger.js';
 import {
     connectorConfigService,
@@ -86,11 +86,7 @@ async function readTelephony(uid: string): Promise<AdminUserDetail['telephony']>
  * `section()` reports the block unavailable instead of rendering "no prompts".
  */
 async function readPrompts(uid: string): Promise<AdminUserDetail['prompts']> {
-    const res = await listAntiphonyPosts(
-        null,
-        { kind: 'prompt', limit: PROMPT_LIMIT },
-        { actingActor: uid },
-    );
+    const res = await listAuthorPrompts(null, uid, { limit: PROMPT_LIMIT });
     if (!res.ok) throw new Error(`Antiphony answered ${res.status}`);
 
     const prompts: NonNullable<AdminUserDetail['prompts']> = [];

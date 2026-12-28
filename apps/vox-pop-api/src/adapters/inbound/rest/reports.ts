@@ -4,7 +4,7 @@ import { rateLimit, RATE_LIMITS } from '../../../middleware/rate-limit.js';
 import { createAppRoute } from '../../../lib/openapi-route.js';
 import { jsonResponse, errorResponse, envelopeValidationHook } from '../../../lib/openapi-envelopes.js';
 import { errorEnvelope } from '../../../lib/error-envelope.js';
-import { getAntiphonyPost } from '../../../lib/antiphony-client.js';
+import { getPostById } from '../../../lib/antiphony-remote-posts.js';
 import { createContentReport } from '../../../lib/ports/bindings.js';
 import { logger } from '../../../lib/logger.js';
 import { alertOperatorsOfReport } from '../../../lib/report-alerts.js';
@@ -76,7 +76,7 @@ app.openapi(createReportRoute, async (c) => {
     const { subjectType, subjectId, reason, details } = c.req.valid('json');
 
     // Only real prompts can be reported: see the module note.
-    const post = await getAntiphonyPost(c, subjectId);
+    const post = await getPostById(c, subjectId);
     if (!post.ok && post.status !== 404 && post.status !== 401 && post.status !== 403) {
         logger.warn({ status: post.status, subjectId }, '[reports] Antiphony did not answer');
         return c.json(errorEnvelope(c, 'The report could not be sent. Please try again.'), 503);

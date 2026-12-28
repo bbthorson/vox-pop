@@ -4,9 +4,10 @@ import { XRPC_NSID } from 'shared/nsid';
 import { StrongRefSchema, type AudioEmbed, type ReplyRef, type StrongRef } from 'shared/types/audio';
 import type { AntiphonyPostView } from './antiphony-post-view.js';
 import { postIdFromUri } from './space-uri.js';
-import { getAntiphonyPost, type AntiphonyResult } from './antiphony-client.js';
+import type { AntiphonyResult } from './antiphony-client.js';
 import {
     buildRemoteAudioPostRecord,
+    getPostById,
     getRemotePost,
     registerRemotePost,
     remotePostViewToAntiphonyPostView,
@@ -116,7 +117,7 @@ export async function createReplyOrchestrated(
         });
     }
 
-    const parentResult = await getAntiphonyPost(c, parentPostId, { actingActor: authorUid });
+    const parentResult = await getPostById(c, parentPostId, { actingActor: authorUid });
     if (!parentResult.ok) {
         // Re-shape rather than return `parentResult` verbatim — its generic
         // `data` type is `AudioPostView`, not this function's `{postId}`.

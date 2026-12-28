@@ -11,12 +11,10 @@ import {
 } from '../../../lib/antiphony-post-view.js';
 import { rateLimit, RATE_LIMITS } from '../../../middleware/rate-limit.js';
 import { optionalAuth, requireAuth } from '../../../middleware/auth.js';
-import { getAntiphonyPost, listAntiphonyPosts } from '../../../lib/antiphony-client.js';
 import {
     buildRemoteAudioPostRecord,
-    getRemotePost,
+    getPostById,
     registerRemotePost,
-    remotePostViewToAntiphonyPostView,
 } from '../../../lib/antiphony-remote-posts.js';
 import { callAntiphonyXrpc } from '../../../lib/antiphony-xrpc.js';
 import {
@@ -30,11 +28,14 @@ import { ensureReplySpace } from '../../../lib/reply-space.js';
 import { actingIdentity } from '../../../lib/acting-identity.js';
 import { checkPromptManagement } from '../../../lib/reply-access.js';
 import { isPromptGoneToPublic } from '../../../lib/public-prompt.js';
+import { listAuthorPrompts } from '../../../lib/personal-pds-prompts.js';
 import {
     getOrgGroup,
+    getPersonalPdsPrompt,
     getPromptAppState,
     getPromptAppStates,
     getPromptEnrichmentRollups,
+    setDefaultPrompt,
     setPromptStatus,
     setPromptUnlisted,
     recordOrgPrompt,
@@ -57,6 +58,7 @@ import { registerPromptAudioRoute } from './prompts-audio.js';
 import { registerPromptTranscribeRoute } from './prompts-transcribe.js';
 import { registerPromptRepliesRoute } from './prompts-replies.js';
 import { registerPromptBlueskyRoute } from './prompts-bluesky.js';
+import { registerPromptPdsCreateRoute, registerPromptPdsDeleteRoute } from './prompts-pds.js';
 
 /**
  * `/api/v1/prompts` — create-prompt (Stream 4 F3, "write ops") + composed
@@ -119,6 +121,10 @@ const CreatePromptOptionsSchema = z.object({
         description:
             'Post from this organization\'s account: the org owns the prompt, and you are its author. You must be ' +
             'a member. Omit for a personal prompt.',
+    }),
+    setAsGreeting: z.boolean().optional().openapi({
+        description:
+            'When true on a personal prompt, pins this prompt as the viewer\'s default voicemail greeting.',
     }),
 });
 
@@ -183,7 +189,7 @@ const createRouteDef = createAppRoute({
 app.openapi(createRouteDef, async (c) => {
     const uid = c.get('viewerUid')!;
     const input = c.req.valid('json');
-    const { orgId, visibility: requestedVisibility, ...postInput } = input;
+    const { orgId, visibility: requestedVisibility, setAsGreeting, ...postInput } = input;
 
     if (postInput.reply) {
         return c.json(
@@ -495,6 +501,17 @@ app.openapi(createRouteDef, async (c) => {
     // logs its own failure.
     await ensureReplySpace(c, postId);
 
+    if (setAsGreeting && !orgId) {
+        try {
+            await setDefaultPrompt(uid, postId);
+        } catch (err) {
+            logger.warn(
+                { requestId: c.get('requestId'), postId, err },
+                '[prompts/createPrompt] could not pin default voicemail greeting',
+            );
+        }
+    }
+
     const responseBody = { success: true as const, data: { postId, visibility, ...(orgId ? { orgId } : {}) } };
     await saveIdempotencyResult(c, uid, responseBody);
 
@@ -559,11 +576,7 @@ app.openapi(listRoute, async (c) => {
     const { limit, cursor } = c.req.valid('query');
     const effectiveLimit = limit ?? 20;
 
-    const result = await listAntiphonyPosts(
-        c,
-        { kind: 'prompt', limit: effectiveLimit, cursor },
-        { actingActor: uid },
-    );
+    const result = await listAuthorPrompts(c, uid, { limit: effectiveLimit, cursor });
     if (!result.ok || !result.data) {
         return c.json(
             result.errorBody ?? errorEnvelope(c, 'Antiphony upstream error'),
@@ -608,6 +621,9 @@ app.openapi(listRoute, async (c) => {
     // there, archived means gone.)
     return c.json({ success: true as const, data: { items: composed, nextCursor } }, 200);
 });
+
+// Register `/register-pds` before `GET /{postId}` so the static path wins.
+registerPromptPdsCreateRoute(app);
 
 const getByIdRoute = createAppRoute({
     method: 'get',
@@ -757,30 +773,7 @@ app.openapi(getByIdRoute, async (c) => {
     const uid = c.get('viewerUid');
     const { postId } = c.req.valid('param');
 
-    const ownership = await getOrgPromptOwnership(postId);
-    let result: Awaited<ReturnType<typeof getAntiphonyPost>>;
-    if (ownership?.remoteUri) {
-        const remoteRes = await getRemotePost(c, ownership.remoteUri);
-        if (!remoteRes.ok) {
-            const upstreamStatus = remoteRes.kind === 'invalid' ? 502 : remoteRes.status || 502;
-            result = {
-                ok: false,
-                status: upstreamStatus,
-                errorBody: errorEnvelope(c, remoteRes.kind === 'xrpc' ? remoteRes.message : 'Antiphony upstream error'),
-            };
-        } else {
-            result = {
-                ok: true,
-                status: 200,
-                data: remotePostViewToAntiphonyPostView(remoteRes.data, {
-                    authorId: ownership.authorUid,
-                    viewerUid: uid ?? undefined,
-                }),
-            };
-        }
-    } else {
-        result = await getAntiphonyPost(c, postId, { actingActor: uid ?? undefined });
-    }
+    const result = await getPostById(c, postId, { actingActor: uid ?? undefined });
     if (!result.ok || !result.data) {
         const status = narrowUpstreamStatus(result.status, [401, 404, 503] as const);
         if (status >= 500) {
@@ -976,6 +969,15 @@ app.openapi(patchVisibilityRoute, async (c) => {
     // prompt whose viewer is no longer a member reads as `org: null` there; the
     // index row still exists, so ask it again rather than treat it as personal.
     if (visibility === 'unlisted') {
+        if (await getPersonalPdsPrompt(postId)) {
+            return c.json(
+                errorEnvelope(
+                    c,
+                    'Prompts published to your AT Protocol repository are public and cannot be unlisted',
+                ),
+                400,
+            );
+        }
         const orgId = owned.org?.orgId ?? (await getOrgPromptOwnership(postId))?.orgId;
         if (orgId) {
             if (!(await getOrgSettings(orgId)).allowMemberUnlisting) {
@@ -1058,13 +1060,9 @@ app.openapi(byAuthorRoute, async (c) => {
     const { limit, cursor } = c.req.valid('query');
     const effectiveLimit = limit ?? 100;
 
-    // actingActor = the requested author — Antiphony's list-by-author mechanism
-    // (see the block comment above). NOT the viewer: this is a public read.
-    const result = await listAntiphonyPosts(
-        c,
-        { kind: 'prompt', limit: effectiveLimit, cursor },
-        { actingActor: authorId },
-    );
+    // Merges hosted and personal PDS prompts; `actingActor` is the requested
+    // author on the hosted leg (see the block comment above), never the viewer.
+    const result = await listAuthorPrompts(c, authorId, { limit: effectiveLimit, cursor });
     if (!result.ok || !result.data) {
         return c.json(
             result.errorBody ?? errorEnvelope(c, 'Antiphony upstream error'),
@@ -1131,6 +1129,7 @@ registerPromptAudioRoute(app);
 registerPromptTranscribeRoute(app);
 registerPromptRepliesRoute(app);
 registerPromptBlueskyRoute(app);
+registerPromptPdsDeleteRoute(app);
 
 // Referenced only from an `x-voxpop-public-response`, which the generator
 // cannot follow, so it is registered by hand.

@@ -104,6 +104,23 @@ describe('oauth state', () => {
 
         expect((await store.readOAuthState('k1')).status).toBe('expired');
     });
+
+    it('deleteOAuthSessionForDid clears oauth, oauth-signin, and oauth-scope keys for the DID only', async () => {
+        await store.writeOAuthState('oauth:did:plc:abc', 's1', 3600);
+        await store.writeOAuthState('oauth-signin:did:plc:abc', 's2', 3600);
+        await store.writeOAuthState('oauth-scope:did:plc:abc', 'atproto blob:audio/*', 3600);
+        await store.writeOAuthState('oauth-scope:did:plc:other', 'atproto', 3600);
+
+        await store.deleteOAuthSessionForDid('did:plc:abc');
+
+        expect((await store.readOAuthState('oauth:did:plc:abc')).status).toBe('missing');
+        expect((await store.readOAuthState('oauth-signin:did:plc:abc')).status).toBe('missing');
+        expect((await store.readOAuthState('oauth-scope:did:plc:abc')).status).toBe('missing');
+        expect(await store.readOAuthState('oauth-scope:did:plc:other')).toEqual({
+            status: 'found',
+            state: 'atproto',
+        });
+    });
 });
 
 describe('handoff codes', () => {

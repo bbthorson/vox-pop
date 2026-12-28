@@ -33,6 +33,11 @@ vi.mock('../../../lib/ports/bindings.js', async (orig) => ({
     deleteOrgRemoteReply: vi.fn(async () => undefined),
     getOrgGroupWrite: vi.fn(async () => null),
     getOrgGroup: vi.fn(async () => null),
+    getOrgPromptOwnership: async () => null,
+    getPersonalPdsPrompt: async () => null,
+    getPersonalPdsPrompts: async () => new Map(),
+    listPersonalPdsPromptsByAuthor: async () => ({ items: [], hasMore: false }),
+    listAllPersonalPdsPromptsByAuthor: async () => [],
 }));
 
 vi.mock('../../../lib/auth/session-verifier.js', () =>

@@ -4,7 +4,9 @@ import { logger } from '../../../lib/logger.js';
 import { rateLimit, RATE_LIMITS } from '../../../middleware/rate-limit.js';
 import { requireAuth } from '../../../middleware/auth.js';
 import { callAntiphonyXrpc } from '../../../lib/antiphony-xrpc.js';
+import { reprocessRemotePost } from '../../../lib/antiphony-remote-posts.js';
 import { checkPromptOwnership } from '../../../lib/prompt-ownership.js';
+import { getOrgPromptOwnership, getPersonalPdsPrompt } from '../../../lib/ports/bindings.js';
 import { errorEnvelope } from '../../../lib/error-envelope.js';
 import { createAppRoute } from '../../../lib/openapi-route.js';
 import { jsonResponse, errorResponse } from '../../../lib/openapi-envelopes.js';
@@ -19,7 +21,8 @@ import { jsonResponse, errorResponse } from '../../../lib/openapi-envelopes.js';
 //
 // We only ASK. A transcript is a fact about the audio bytes, so Antiphony's
 // service produces it (CLAUDE.md § What belongs to Antiphony); this route
-// calls `dev.antiphony.audio.reprocessPost` and reports the stage's status.
+// calls `dev.antiphony.audio.reprocessPost` (or `reprocessRemotePost` for a
+// PDS / group-hosted prompt) and reports the stage's status.
 // The caller polls `GET /prompts/{postId}` (`PromptView.transcriptStatus`) for
 // the result. Free to the creator (`enrichment.transcription`), so no gate.
 //
@@ -145,17 +148,28 @@ export function registerPromptTranscribeRoute(app: OpenAPIHono): void {
             return c.json({ success: true as const, data: { transcriptStatus: current } }, 200);
         }
 
-        const result = await callAntiphonyXrpc(
-            c,
-            {
-                type: 'procedure',
-                nsid: XRPC_NSID.ReprocessPost,
-                // `transcribe` alone. See the block comment above for why never `trim`.
-                input: { id: postId, processing: { transcribe: true } },
-            },
-            ReprocessedPostSchema,
-            { actingActor: uid },
-        );
+        const [pdsPrompt, orgOwnership] = await Promise.all([
+            getPersonalPdsPrompt(postId),
+            getOrgPromptOwnership(postId),
+        ]);
+        const remoteUri = pdsPrompt?.remoteUri ?? orgOwnership?.remoteUri;
+
+        const result = remoteUri
+            ? await reprocessRemotePost(c, {
+                  uri: remoteUri,
+                  processing: { transcribe: true },
+              })
+            : await callAntiphonyXrpc(
+                  c,
+                  {
+                      type: 'procedure',
+                      nsid: XRPC_NSID.ReprocessPost,
+                      // `transcribe` alone. See the block comment above for why never `trim`.
+                      input: { id: postId, processing: { transcribe: true } },
+                  },
+                  ReprocessedPostSchema,
+                  { actingActor: uid },
+              );
 
         if (!result.ok) {
             const { status, message } = transcribeFailure(result);

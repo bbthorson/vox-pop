@@ -15,6 +15,10 @@ vi.mock('./ports/bindings.js', async (orig) => ({
     deletePostAppState,
     getOrgPromptOwnership: async () => null,
     getOrgRemoteReply: async () => null,
+    getPersonalPdsPrompt: async () => null,
+    getPersonalPdsPrompts: async () => new Map(),
+    listPersonalPdsPromptsByAuthor: async () => ({ items: [], hasMore: false }),
+    listAllPersonalPdsPromptsByAuthor: async () => [],
 }));
 vi.mock('../adapters/outbound/postgres/user-profile-read.js', () => ({
     loadUserProfile,

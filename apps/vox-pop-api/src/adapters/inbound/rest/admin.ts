@@ -38,7 +38,7 @@ import { buildAdminUserDetail, toAdminUserSummary } from '../../../lib/admin-use
 import { runEnrichmentSweep } from '../../../lib/enrichment-sweep.js';
 import { runReplyEnrichment } from '../../../lib/reply-enrichment.js';
 import { getProcessingHealth, redriveProcessing } from '../../../lib/processing-health.js';
-import { getAntiphonyPost } from '../../../lib/antiphony-client.js';
+import { getPostById } from '../../../lib/antiphony-remote-posts.js';
 import { resolvePromptAuthors } from '../../../lib/prompt-author.js';
 import {
     beginAdminAudit,
@@ -570,7 +570,7 @@ function toContentItem(row: PromptStateRow | null, postId: string) {
  * failure the caller reports as 502 rather than as "not found".
  */
 async function readPrompt(c: Context, postId: string) {
-    const res = await getAntiphonyPost(c, postId);
+    const res = await getPostById(c, postId);
     if (!res.ok) {
         return res.status === 404 || res.status === 401 || res.status === 403
             ? { ok: true as const, post: null }

@@ -55,6 +55,7 @@ import {
 } from './adapters/inbound/rest/caller-verification.js';
 import { systemVoicemailRoute } from './adapters/inbound/rest/system-voicemail.js';
 import { systemAudioUploadRoute } from './adapters/inbound/rest/system-audio-upload.js';
+import { systemAudioNormalizeRoute } from './adapters/inbound/rest/system-audio-normalize.js';
 import { systemEnrichmentRoute } from './adapters/inbound/rest/system-enrichment.js';
 import { systemTtlRoute } from './adapters/inbound/rest/system-ttl.js';
 import { voicemailConfigRoute } from './adapters/inbound/rest/voicemail-config.js';
@@ -432,6 +433,7 @@ export function app(): OpenAPIHono {
     // channel fetches the provider bytes itself and posts them here, so provider
     // credentials — and any fetch-a-URL capability — stay out of the BFF.
     a.route('/api/v1/system/audio/upload', systemAudioUploadRoute);
+    a.route('/api/v1/system/audio/normalize-mp3', systemAudioNormalizeRoute);
 
     // Reply-enrichment reconciliation sweep (#8, system-auth) — Cloud Scheduler
     // posts here to re-attempt replies stuck at `aiStatus: 'pending'`. This is

@@ -3,6 +3,7 @@ import type { Context } from 'hono';
 import { z } from 'zod';
 import { ANONYMOUS_REPLIER_UID } from 'shared/types/records';
 import { listAntiphonyPosts } from '../../../lib/antiphony-client.js';
+import { listAuthorPrompts } from '../../../lib/personal-pds-prompts.js';
 import { postIdFromUri } from '../../../lib/antiphony-post-view.js';
 import { composeRepliesForView, type ComposedReplyView } from '../../../lib/composed-reply-view.js';
 import {
@@ -136,11 +137,7 @@ export async function handleListPrompts(
     const statusFilter = input.status ?? 'all';
     const limit = Math.min(Math.max(input.limit ?? 20, 1), 50);
 
-    const result = await listAntiphonyPosts(
-        ctx.c,
-        { kind: 'prompt', limit, cursor: input.cursor },
-        { actingActor: ctx.viewerUid },
-    );
+    const result = await listAuthorPrompts(ctx.c, ctx.viewerUid, { limit, cursor: input.cursor });
     if (!result.ok || !result.data) {
         return errorToolResult('Failed to load prompts from upstream.');
     }

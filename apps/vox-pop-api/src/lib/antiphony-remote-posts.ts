@@ -12,20 +12,22 @@ import {
     type RemotePostView,
     type RemotePostsView,
     type RemoteThreadPage,
+    type ReprocessRemotePostRequest,
 } from 'shared/types/remote-posts';
 import { getAntiphonyPost, type AntiphonyResult } from './antiphony-client.js';
 import type { AntiphonyPostView } from './antiphony-post-view.js';
 import { callAntiphonyXrpc, type XrpcResult } from './antiphony-xrpc.js';
 import { errorEnvelope } from './error-envelope.js';
-import { getOrgPromptOwnership, getOrgRemoteReply } from './ports/bindings.js';
+import { getOrgPromptOwnership, getOrgRemoteReply, getPersonalPdsPrompt } from './ports/bindings.js';
 
 /**
- * Antiphony remote-post XRPC wrappers for Atmosphere Groups Phase 6 M2.
+ * Antiphony remote-post XRPC wrappers for Atmosphere Groups Phase 6 M2 and
+ * personal public PDS prompts (`docs/decisions/pds-prompts.md`).
  *
  * Remote posts live on an org's Atmosphere Group host (public repo records for
- * prompts, private space records for replies) and are push-registered with
- * Antiphony so Antiphony handles audio storage, processing, transcription, and
- * signed playback URLs.
+ * prompts, private space records for replies) or on a creator's own PDS
+ * (personal public prompts) and are registered with Antiphony so Antiphony
+ * handles audio storage, processing, transcription, and signed playback URLs.
  */
 
 export async function registerRemotePost(
@@ -38,6 +40,17 @@ export async function registerRemotePost(
         { type: 'procedure', nsid: XRPC_NSID.RegisterPost, input },
         RemotePostViewSchema,
         opts,
+    );
+}
+
+export async function reprocessRemotePost(
+    c: Context | null,
+    input: ReprocessRemotePostRequest,
+): Promise<XrpcResult<RemotePostView>> {
+    return callAntiphonyXrpc(
+        c,
+        { type: 'procedure', nsid: XRPC_NSID.ReprocessRemotePost, input },
+        RemotePostViewSchema,
     );
 }
 
@@ -214,7 +227,8 @@ function remoteErrorToAntiphonyResult<T>(
 /**
  * Remote-aware post lookup by postId (rkey).
  *
- * Checks `org_prompts` (group-hosted public prompts) and `org_remote_replies`
+ * Checks `org_prompts` (group-hosted public prompts), `personal_pds_prompts`
+ * (personal public prompts on a user's PDS), and `org_remote_replies`
  * (group-hosted private replies) first, fetching via `getRemotePost` and
  * adapting with Postgres attribution when found. Falls back to hosted
  * `getAntiphonyPost` for all other posts.
@@ -233,6 +247,21 @@ export async function getPostById(
             status: 200,
             data: remotePostViewToAntiphonyPostView(res.data, {
                 authorId: ownership.authorUid,
+                viewerUid: opts?.actingActor,
+            }),
+        };
+    }
+
+    const pdsPrompt = await getPersonalPdsPrompt(postId);
+    if (pdsPrompt) {
+        const res = await getRemotePost(c, pdsPrompt.remoteUri);
+        if (!res.ok) return remoteErrorToAntiphonyResult(c, res);
+        return {
+            ok: true,
+            status: 200,
+            data: remotePostViewToAntiphonyPostView(res.data, {
+                authorId: pdsPrompt.authorUid,
+                authorDid: pdsPrompt.authorDid,
                 viewerUid: opts?.actingActor,
             }),
         };

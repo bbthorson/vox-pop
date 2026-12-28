@@ -2,7 +2,8 @@ import type { Context } from 'hono';
 import { SPACE_NSID } from 'shared/nsid';
 import type { SpaceKey } from 'shared/types/spaces';
 import { DeleteSpaceResultSchema } from 'shared/types/deletion';
-import { deleteAntiphonySpace, getAntiphonyPost, putAntiphonySpace } from './antiphony-client.js';
+import { deleteAntiphonySpace, putAntiphonySpace } from './antiphony-client.js';
+import { getPostById } from './antiphony-remote-posts.js';
 import { postIdFromUri, type AntiphonyPostView } from './antiphony-post-view.js';
 import { replySpaceUriForGroup } from './atmosphere-groups/client.js';
 import { getOrgPromptOwnership } from './ports/bindings.js';
@@ -116,7 +117,7 @@ export async function replySpaceForParent(
     parentPostId: string,
     actingActor: string,
 ): Promise<SpaceKey | null> {
-    const parent = await getAntiphonyPost(c, parentPostId, { actingActor });
+    const parent = await getPostById(c, parentPostId, { actingActor });
     if (!parent.ok || !parent.data) {
         logger.warn(
             { status: parent.status, parentPostId, requestId: c.get('requestId') },
