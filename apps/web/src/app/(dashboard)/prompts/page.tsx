@@ -19,6 +19,12 @@ export default async function PromptsRedirect(props: PageProps) {
   if (typeof searchParams?.replyId === 'string') {
     params.set('replyId', searchParams.replyId);
   }
+  if (typeof searchParams?.promptScope === 'string') {
+    params.set('promptScope', searchParams.promptScope);
+  }
+  if (typeof searchParams?.privatePromptId === 'string') {
+    params.set('privatePromptId', searchParams.privatePromptId);
+  }
 
   redirect(`/?${params.toString()}`);
 }

@@ -108,7 +108,7 @@ describe('AppLayout', () => {
     window.history.replaceState(
       null,
       '',
-      '/?tab=relationships&replyId=r1&person=p1&promptId=q1&view=prompts&theirPromptId=t1',
+      '/?tab=relationships&replyId=r1&person=p1&promptId=q1&promptScope=private&privatePromptId=pp1&view=prompts&theirPromptId=t1',
     );
 
     render(<AppLayout><TabProbe /></AppLayout>);
@@ -127,6 +127,8 @@ describe('AppLayout', () => {
     // (`?tab=prompts&promptId=<new>&share=1`) hand the Inbox a filter pinned to
     // a prompt with no replies yet, so the feed came up empty.
     expect(window.location.search).not.toContain('promptId');
+    expect(window.location.search).not.toContain('promptScope');
+    expect(window.location.search).not.toContain('privatePromptId');
     // The Relationships drill-in into a person's own prompts is tab-scoped too.
     expect(window.location.search).not.toContain('view=');
     expect(window.location.search).not.toContain('theirPromptId');

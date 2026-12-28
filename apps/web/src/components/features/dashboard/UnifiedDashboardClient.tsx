@@ -6,7 +6,7 @@ import { PeoplePageClient } from './PeoplePageClient';
 import { RepliesTab } from './RepliesTab';
 import { PromptsTab } from './PromptsTab';
 import type { PeopleSortKey } from 'shared/types/people';
-import type { PromptSortKey, PromptStatusFilter } from 'shared/types/prompts';
+import type { PromptScope, PromptSortKey, PromptStatusFilter } from 'shared/types/prompts';
 import type { PromptView } from 'shared/types/views';
 import { useDashboardTab } from '@/contexts/DashboardTabContext';
 import type { PersonDrillIn } from '@/lib/person-drill-in';
@@ -62,6 +62,8 @@ interface UnifiedDashboardClientProps {
     initialPromptSort?: PromptSortKey;
     initialPromptStatus?: PromptStatusFilter;
     initialPromptQuery?: string;
+    initialPromptScope?: PromptScope;
+    initialPrivatePromptId?: string;
     initialPeopleSort?: PeopleSortKey;
     initialPeopleQuery?: string;
     /** The Relationships drill-in from the URL (`?view=`, `?theirPromptId=`), parsed in `page.tsx`. */
@@ -83,6 +85,8 @@ export function UnifiedDashboardClient({
     initialPromptSort,
     initialPromptStatus,
     initialPromptQuery,
+    initialPromptScope,
+    initialPrivatePromptId,
     initialPeopleSort,
     initialPeopleQuery,
     initialPeopleDrillIn,
@@ -143,6 +147,8 @@ export function UnifiedDashboardClient({
                     initialSort={initialPromptSort}
                     initialStatus={initialPromptStatus}
                     initialQuery={initialPromptQuery}
+                    initialScope={initialPromptScope}
+                    initialPrivatePromptId={initialPrivatePromptId}
                 />
             </div>
             <div className={activeTab === 'relationships' ? 'min-h-0 flex-1' : 'hidden'}>

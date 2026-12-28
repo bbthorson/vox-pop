@@ -3,27 +3,39 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import type { PromptView } from 'shared/types/views';
+import { Segment } from '@vox-pop/ui/components/ui/Segment';
 import { WorkspaceLayout } from '@/components/layout/WorkspaceLayout';
 import { useDashboardData } from '@/hooks/use-dashboard-data';
+import { usePrivatePrompts } from '@/hooks/use-private-prompts';
 import { useDashboardTab } from '@/contexts/DashboardTabContext';
 import { useUrlSyncedSelection } from '@/hooks/use-url-synced-selection';
 import { useUrlSyncedViewState } from '@/hooks/use-url-synced-view-state';
 import {
+    DEFAULT_PROMPT_SCOPE,
     DEFAULT_PROMPT_SORT,
     DEFAULT_PROMPT_STATUS,
+    PROMPT_SCOPE_OPTIONS,
+    promptScopeFromParam,
     promptSortFromParam,
     promptStatusFromParam,
+    type PromptScope,
     type PromptSortKey,
     type PromptStatusFilter,
 } from 'shared/types/prompts';
 import { DetailPaneSkeleton } from '@/components/layout/PaneSkeleton';
+import { useActiveOrgId } from './active-org';
 import { PromptListPanel } from './panels/PromptListPanel';
+import { PrivatePromptsPanel } from './panels/PrivatePromptsPanel';
 
 // Loaded on demand like the Inbox's and Relationships' detail panes, so none of
 // the three is in the dashboard's initial bundle (`docs/ux-audit-2026-07.md`
 // C12). The list pane stays static: it is what paints first.
 const PromptDetailPanel = dynamic(
     () => import('./panels/PromptDetailPanel').then((m) => m.PromptDetailPanel),
+    { loading: () => <DetailPaneSkeleton /> },
+);
+const PrivatePromptDetailPanel = dynamic(
+    () => import('./panels/PrivatePromptDetailPanel').then((m) => m.PrivatePromptDetailPanel),
     { loading: () => <DetailPaneSkeleton /> },
 );
 
@@ -37,7 +49,7 @@ interface PromptsTabProps {
     justPublished?: boolean;
     /**
      * List arrangement from the URL (`?promptSort=`, `?promptStatus=`,
-     * `?promptQ=`), validated server-side in `page.tsx`.
+     * `?promptQ=`, `?promptScope=`), validated server-side in `page.tsx`.
      *
      * Tab-scoped param names rather than the bare `sort`/`q` the Inbox uses for
      * its own: all three tabs are mounted at once (hidden with CSS, so each
@@ -48,10 +60,13 @@ interface PromptsTabProps {
     initialSort?: PromptSortKey;
     initialStatus?: PromptStatusFilter;
     initialQuery?: string;
+    initialScope?: PromptScope;
+    initialPrivatePromptId?: string | null;
 }
 
 /**
- * Prompts tab — per-prompt analytics + management.
+ * Prompts tab — per-prompt analytics + management, plus the personal-only
+ * `Prompts | Private` switch for sent one-to-one private prompts.
  *
  * **Ungated during pre-beta build-up.** Will move behind `tier === 'creator_pro'`
  * in the consolidated pre-beta gating pass — see [docs/feature-gates.md](../../../../../../docs/feature-gates.md).
@@ -71,41 +86,49 @@ export function PromptsTab({
     initialSort,
     initialStatus,
     initialQuery,
+    initialScope,
+    initialPrivatePromptId,
 }: PromptsTabProps) {
+    const orgId = useActiveOrgId();
+    const isPersonal = orgId === null;
+
     const [selectedPromptId, setSelectedPromptId, resetPromptSelection] =
         useUrlSyncedSelection('promptId', initialPromptId ?? null);
+    const [selectedPrivatePromptId, setSelectedPrivatePromptId, resetPrivateSelection] =
+        useUrlSyncedSelection('privatePromptId', isPersonal ? (initialPrivatePromptId ?? null) : null);
 
-    // Sort / status / search, mirrored to the URL so an arrangement survives a
-    // refresh and can be linked to. Safe to derive from the URL without an
-    // SSR-hydration hazard, unlike the Inbox's filters: all three act
-    // client-side over the already-hydrated `['prompts', '']` cache entry, so
-    // none of them is part of a query key.
+    // Sort / status / search / scope, mirrored to the URL so an arrangement
+    // survives a refresh and can be linked to. Safe to derive from the URL
+    // without an SSR-hydration hazard, unlike the Inbox's filters: all act
+    // client-side over already-hydrated state, or gate a client-only query.
     const [view, setView] = useUrlSyncedViewState({
-        params: { sort: 'promptSort', status: 'promptStatus', query: 'promptQ' },
+        params: { sort: 'promptSort', status: 'promptStatus', query: 'promptQ', scope: 'promptScope' },
         initial: {
             sort: initialSort ?? DEFAULT_PROMPT_SORT,
             status: initialStatus ?? DEFAULT_PROMPT_STATUS,
             query: initialQuery ?? '',
+            scope: isPersonal ? (initialScope ?? DEFAULT_PROMPT_SCOPE) : DEFAULT_PROMPT_SCOPE,
         },
-        defaults: { sort: DEFAULT_PROMPT_SORT, status: DEFAULT_PROMPT_STATUS, query: '' },
+        defaults: {
+            sort: DEFAULT_PROMPT_SORT,
+            status: DEFAULT_PROMPT_STATUS,
+            query: '',
+            scope: DEFAULT_PROMPT_SCOPE,
+        },
         parse: (sp) => ({
             sort: promptSortFromParam(sp.get('promptSort')),
             status: promptStatusFromParam(sp.get('promptStatus')),
             query: sp.get('promptQ') ?? '',
+            scope: isPersonal ? promptScopeFromParam(sp.get('promptScope')) : DEFAULT_PROMPT_SCOPE,
         }),
     });
 
+    const activeScope: PromptScope = isPersonal ? view.scope : 'prompts';
+
     // Reset-to-list on bottom-nav tab tap, mirroring RepliesTab. `switchTab`
-    // strips `?promptId=` from the URL, so without this the selection state and
-    // the URL disagree — the detail pane would stay open on a URL that no longer
-    // deep-links it. `resetPromptSelection` is the URL-silent setter, since
-    // `switchTab` already did the URL half. The mount-skip guard is what keeps a
-    // direct deep-link (`/?tab=prompts&promptId=xyz`) from being cleared on
-    // first paint — including the post-publish landing that carries the share
-    // callout.
-    //
-    // The tap also scrolls the list back to the top, as it does on the other
-    // two tabs (`docs/ux-audit-2026-07.md` C3).
+    // strips `?promptId=`, `?promptScope=`, and `?privatePromptId=` from the
+    // URL, so without this the selection/scope state and URL disagree.
+    // The mount-skip guard keeps direct deep-links intact on first paint.
     const listScrollRef = useRef<HTMLDivElement>(null);
     const { resetNonce } = useDashboardTab();
     const seenNonceRef = useRef(resetNonce);
@@ -113,8 +136,10 @@ export function PromptsTab({
         if (resetNonce === seenNonceRef.current) return;
         seenNonceRef.current = resetNonce;
         resetPromptSelection();
+        resetPrivateSelection();
+        setView({ scope: DEFAULT_PROMPT_SCOPE });
         listScrollRef.current?.scrollTo({ top: 0 });
-    }, [resetNonce, resetPromptSelection]);
+    }, [resetNonce, resetPromptSelection, resetPrivateSelection, setView]);
 
     // Which prompt (if any) should lead with the post-publish share callout.
     // Bound to an ID rather than a bare boolean so navigating to a *different*
@@ -150,15 +175,14 @@ export function PromptsTab({
         useDashboardData({ activePromptId: selectedPromptId });
     const prompts = allPrompts.length > 0 ? allPrompts : initialPrompts;
 
+    const privateData = usePrivatePrompts({
+        enabled: isPersonal && activeScope === 'private',
+        selectedId: selectedPrivatePromptId,
+    });
+
     // Fall back to the hook's deep-link fetch (`GET /prompts/:id`, fired only
     // when the id isn't in the list) when the selected prompt isn't in the list
-    // read. This tab used to drop that result on the floor — it derived the
-    // selection from the list alone, so the request went out and the pane still
-    // rendered "Select a prompt".
-    //
-    // Load-bearing for the post-publish landing: a just-created prompt can miss
-    // the list read it races, and that's precisely when the detail pane has to
-    // render — it's carrying the share callout.
+    // read.
     const selectedPrompt = useMemo(
         () => prompts.find(p => p.record.id === selectedPromptId) ?? activePrompt ?? null,
         [prompts, selectedPromptId, activePrompt],
@@ -166,36 +190,90 @@ export function PromptsTab({
 
     const handleSelectPrompt = (promptId: string) => setSelectedPromptId(promptId);
     const handleClearSelection = () => setSelectedPromptId(null);
+    const handleSelectPrivatePrompt = (id: string) => setSelectedPrivatePromptId(id);
+    const handleClearPrivateSelection = () => setSelectedPrivatePromptId(null);
+
+    const listContent =
+        activeScope === 'private' ? (
+            <PrivatePromptsPanel
+                scrollRef={listScrollRef}
+                prompts={privateData.prompts}
+                selectedPromptId={selectedPrivatePromptId}
+                onSelectPrompt={handleSelectPrivatePrompt}
+                isLoading={privateData.isLoading}
+                isError={privateData.isError}
+                onRetry={() => void privateData.refetch()}
+                hasNextPage={Boolean(privateData.hasNextPage)}
+                isFetchingNextPage={privateData.isFetchingNextPage}
+                onLoadMore={() => void privateData.fetchNextPage()}
+            />
+        ) : (
+            <PromptListPanel
+                scrollRef={listScrollRef}
+                prompts={prompts}
+                selectedPromptId={selectedPromptId}
+                onSelectPrompt={handleSelectPrompt}
+                isError={isErrorPrompts}
+                onRetry={() => refetchPrompts()}
+                query={view.query}
+                onQueryChange={(query) => setView({ query })}
+                sortKey={view.sort}
+                onSortKeyChange={(sort) => setView({ sort })}
+                statusFilter={view.status}
+                onStatusFilterChange={(status) => setView({ status })}
+            />
+        );
+
+    const hasMobileDetail =
+        activeScope === 'private' ? Boolean(selectedPrivatePromptId) : Boolean(selectedPrompt);
 
     return (
         <WorkspaceLayout
-            activeMobilePane={selectedPrompt ? 'detail' : 'list'}
-            onEscape={selectedPrompt ? handleClearSelection : undefined}
+            activeMobilePane={hasMobileDetail ? 'detail' : 'list'}
+            onEscape={
+                activeScope === 'private'
+                    ? selectedPrivatePromptId
+                        ? handleClearPrivateSelection
+                        : undefined
+                    : selectedPrompt
+                      ? handleClearSelection
+                      : undefined
+            }
             listPane={
-                <PromptListPanel
-                    scrollRef={listScrollRef}
-                    prompts={prompts}
-                    selectedPromptId={selectedPromptId}
-                    onSelectPrompt={handleSelectPrompt}
-                    isError={isErrorPrompts}
-                    onRetry={() => refetchPrompts()}
-                    query={view.query}
-                    onQueryChange={(query) => setView({ query })}
-                    sortKey={view.sort}
-                    onSortKeyChange={(sort) => setView({ sort })}
-                    statusFilter={view.status}
-                    onStatusFilterChange={(status) => setView({ status })}
-                />
+                isPersonal ? (
+                    <div className="flex h-full flex-col">
+                        <div className="shrink-0 border-b border-border/50 px-4 py-2">
+                            <Segment
+                                options={[...PROMPT_SCOPE_OPTIONS]}
+                                value={activeScope}
+                                onChange={(scope) => setView({ scope })}
+                                ariaLabel="Prompt scope"
+                            />
+                        </div>
+                        <div className="min-h-0 flex-1">{listContent}</div>
+                    </div>
+                ) : (
+                    listContent
+                )
             }
             detailPane={
-                <PromptDetailPanel
-                    prompt={selectedPrompt}
-                    replies={replies}
-                    isLoadingReplies={isLoadingReplies}
-                    onBack={handleClearSelection}
-                    justPublished={!!selectedPromptId && selectedPromptId === sharePromptId}
-                    onDismissJustPublished={dismissShareCallout}
-                />
+                activeScope === 'private' ? (
+                    <PrivatePromptDetailPanel
+                        prompt={privateData.selectedPrompt}
+                        isLoading={privateData.isLoadingSelected}
+                        onBack={handleClearPrivateSelection}
+                        onDeleted={handleClearPrivateSelection}
+                    />
+                ) : (
+                    <PromptDetailPanel
+                        prompt={selectedPrompt}
+                        replies={replies}
+                        isLoadingReplies={isLoadingReplies}
+                        onBack={handleClearSelection}
+                        justPublished={!!selectedPromptId && selectedPromptId === sharePromptId}
+                        onDismissJustPublished={dismissShareCallout}
+                    />
+                )
             }
         />
     );

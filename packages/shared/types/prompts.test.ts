@@ -1,12 +1,15 @@
 import { describe, it, expect } from 'vitest';
 import {
+    DEFAULT_PROMPT_SCOPE,
     DEFAULT_PROMPT_SORT,
     DEFAULT_PROMPT_STATUS,
+    PROMPT_SCOPE_OPTIONS,
     PROMPT_SORT_OPTIONS,
     PROMPT_STATUS_OPTIONS,
     comparePromptsBy,
     matchesPromptQuery,
     matchesPromptStatus,
+    promptScopeFromParam,
     promptSortFromParam,
     promptStatusFromParam,
 } from './prompts';
@@ -115,6 +118,7 @@ describe('URL param parsing', () => {
     it('round-trips every offered value', () => {
         for (const o of PROMPT_SORT_OPTIONS) expect(promptSortFromParam(o.value)).toBe(o.value);
         for (const o of PROMPT_STATUS_OPTIONS) expect(promptStatusFromParam(o.value)).toBe(o.value);
+        for (const o of PROMPT_SCOPE_OPTIONS) expect(promptScopeFromParam(o.value)).toBe(o.value);
     });
 
     it.each([null, undefined, '', 'deleted', '../../etc/passwd'])(
@@ -123,6 +127,7 @@ describe('URL param parsing', () => {
             // These come off a link. An unknown one is a list to render.
             expect(promptSortFromParam(raw)).toBe(DEFAULT_PROMPT_SORT);
             expect(promptStatusFromParam(raw)).toBe(DEFAULT_PROMPT_STATUS);
+            expect(promptScopeFromParam(raw)).toBe(DEFAULT_PROMPT_SCOPE);
         },
     );
 });
