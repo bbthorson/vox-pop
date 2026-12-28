@@ -128,6 +128,9 @@ describe('isSameOriginPath', () => {
         expect(isSameOriginPath('/atproto/authorize-login')).toBe(true);
         expect(isSameOriginPath('/atproto/callback')).toBe(true);
         expect(isSameOriginPath('/atproto/client-metadata.json')).toBe(true);
+        expect(isSameOriginPath('/atproto/pds-prompts')).toBe(true);
+        expect(isSameOriginPath('/atproto/pds-prompts/status')).toBe(true);
+        expect(isSameOriginPath('/atproto/pds-prompts/3l7abc')).toBe(true);
     });
 
     it('no longer carves out /atproto/consume-token — the route is gone', () => {

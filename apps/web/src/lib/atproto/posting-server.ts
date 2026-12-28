@@ -5,6 +5,13 @@ import { z } from 'zod';
 import { SESSION_COOKIE_NAME } from '@vox-pop/bff-client/constants';
 import { verifySessionCookie } from '@vox-pop/bff-client/session-verifier';
 import { bffAuthStore } from './auth';
+import { ATMOSPHERE_POST_SCOPE } from './posting-scope';
+import {
+    PDS_PROMPT_SCOPE,
+    hasGrantedScope,
+    joinUniqueScopes,
+    scopeStorageKey,
+} from './pds-prompt-scope';
 
 const BFF_TIMEOUT_MS = 10_000;
 
@@ -68,13 +75,55 @@ export async function requireViewerWithDid(req: NextRequest): Promise<ViewerWith
     };
 }
 
+/** Read the persisted granted scope string stored beside `oauth:${did}`. */
+export async function getKeptSessionScope(did: string): Promise<string | null> {
+    const value = await bffAuthStore().get(scopeStorageKey(did));
+    return typeof value === 'string' && value.trim().length > 0 ? value : null;
+}
+
 /**
  * Check whether a kept `@bbthorson/atproto-cf-auth` session exists for `did`
- * without triggering a PDS token refresh.
+ * with Atmosphere posting scope without triggering a PDS token refresh.
+ *
+ * Backwards-compatible: if `oauth:${did}` exists and `oauth-scope:${did}` is
+ * absent (sessions connected before scope persistence landed), treats posting
+ * as connected.
  */
 export async function hasKeptPostingSession(did: string): Promise<boolean> {
     const value = await bffAuthStore().get(`oauth:${did}`);
-    return typeof value === 'string' && value.length > 0;
+    if (typeof value !== 'string' || value.length === 0) return false;
+    const scope = await getKeptSessionScope(did);
+    if (scope === null) return true;
+    return hasGrantedScope(scope, ATMOSPHERE_POST_SCOPE, did);
+}
+
+/**
+ * Check whether a kept session exists for `did` with `PDS_PROMPT_SCOPE`.
+ * Strictly requires a persisted scope string covering both `repo:` and `blob:audio/*`.
+ */
+export async function hasKeptPdsPromptSession(did: string): Promise<boolean> {
+    const value = await bffAuthStore().get(`oauth:${did}`);
+    if (typeof value !== 'string' || value.length === 0) return false;
+    const scope = await getKeptSessionScope(did);
+    if (scope === null) return false;
+    return hasGrantedScope(scope, PDS_PROMPT_SCOPE, did);
+}
+
+/**
+ * Build the `extraScope` string for step-up authorization by unioning
+ * `requestedScope` with any canonical extra scopes already granted to `did`,
+ * so connecting a second capability never clobbers the first.
+ */
+export async function extraScopeWithExisting(did: string, requestedScope: string): Promise<string> {
+    const [hasPosting, hasPds] = await Promise.all([
+        hasKeptPostingSession(did),
+        hasKeptPdsPromptSession(did),
+    ]);
+    return joinUniqueScopes(
+        requestedScope,
+        hasPosting ? ATMOSPHERE_POST_SCOPE : null,
+        hasPds ? PDS_PROMPT_SCOPE : null,
+    );
 }
 
 export interface PdsXrpcError extends Error {
