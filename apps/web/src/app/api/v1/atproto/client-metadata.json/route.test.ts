@@ -30,6 +30,9 @@ describe('GET /api/v1/atproto/client-metadata.json', () => {
     const data = await res.json();
     expect(data.client_name).toBe('Vox Pop');
     expect(data.dpop_bound_access_tokens).toBe(true);
+    expect(data.scope).toContain('repo:app.bsky.feed.post?action=create&action=delete');
+    expect(data.scope).toContain('repo:dev.antiphony.audio.post?action=create&action=delete');
+    expect(data.scope).toContain('blob:audio/*');
     expect(res.headers.get('cache-control')).toContain('public');
   });
 

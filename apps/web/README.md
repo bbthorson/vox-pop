@@ -69,6 +69,11 @@ These endpoints are internal helper APIs for the Creator Dashboard BFF:
     *   `POST /api/v1/atproto/posting/prompts/{promptId}`: Uploads a rendered square or vertical video (with optional captions and alt text) and publishes the two-post thread to the creator's AT Protocol account.
     *   `DELETE /api/v1/atproto/posting/prompts/{promptId}`: Deletes the published Bluesky thread for `{promptId}` and clears its stored state.
     *   `GET /api/v1/atproto/posting/prompts/{promptId}/engagement`: Fetches advisory Bluesky engagement counts (likes, reposts, quotes, replies) for a published prompt thread.
+    *   `GET /api/v1/atproto/pds-prompts/status`: Returns whether the signed-in creator has connected optional AT Protocol PDS prompt publishing permissions.
+    *   `POST /api/v1/atproto/pds-prompts/connect`: Starts the `connect-pds-prompts` OAuth flow to request narrow `dev.antiphony.audio.post` + `blob:audio/*` publishing permissions.
+    *   `POST /api/v1/atproto/pds-prompts/disconnect`: Revokes and deletes the creator's stored AT Protocol OAuth session (reporting if Atmosphere posting was also disconnected).
+    *   `POST /api/v1/atproto/pds-prompts`: Normalizes uploaded audio to MP3 (`audio/mpeg`), uploads the blob and writes `dev.antiphony.audio.post` to the creator's PDS, and registers `{ uri, cid }` with the BFF.
+    *   `DELETE /api/v1/atproto/pds-prompts/{postId}`: Deletes a personal PDS prompt record from the creator's PDS and unregisters it from Vox Pop and Antiphony.
 *   **oEmbed**:
     *   `GET /api/oembed`: Implements the oEmbed provider specification to return iframe embed codes for voice prompts.
 *   **Observability & Diagnostics**:

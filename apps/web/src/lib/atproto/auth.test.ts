@@ -155,4 +155,69 @@ describe('onSignIn', () => {
             'https://voxpop.app/settings/account?atmosphere_posting=account_mismatch',
         );
     });
+
+    it('connects pds prompts and persists granted scope when PDS_PROMPT_SCOPE is granted', async () => {
+        const bff = fakeBff();
+        const scope = 'atproto repo:dev.antiphony.audio.post?action=create&action=delete blob:audio/*';
+        const res = await onSignIn({
+            user: { did: 'did:plc:abc', signedInAt: 't' },
+            request: new Request('https://voxpop.app/api/v1/atproto/callback'),
+            flow: {
+                callbackPath: '/callback',
+                context: { mode: 'connect-pds-prompts', did: 'did:plc:abc', returnTo: '/settings/account' },
+            },
+            keptSession: true,
+            scope,
+        });
+        expect(res.headers.get('location')).toBe(
+            'https://voxpop.app/settings/account?pds_prompts=connected',
+        );
+        const put = bff.calls.find((c) => c.method === 'PUT' && c.url.includes('oauth-scope%3Adid%3Aplc%3Aabc'));
+        expect(put?.body).toMatchObject({ state: scope });
+    });
+
+    it('reports pds_prompts=unsupported when keptSession is false or scope is partial', async () => {
+        const res1 = await onSignIn({
+            user: { did: 'did:plc:abc', signedInAt: 't' },
+            request: new Request('https://voxpop.app/api/v1/atproto/callback'),
+            flow: {
+                callbackPath: '/callback',
+                context: { mode: 'connect-pds-prompts', did: 'did:plc:abc', returnTo: '/settings/account' },
+            },
+            keptSession: false,
+        });
+        expect(res1.headers.get('location')).toBe(
+            'https://voxpop.app/settings/account?pds_prompts=unsupported',
+        );
+
+        fakeBff();
+        const res2 = await onSignIn({
+            user: { did: 'did:plc:abc', signedInAt: 't' },
+            request: new Request('https://voxpop.app/api/v1/atproto/callback'),
+            flow: {
+                callbackPath: '/callback',
+                context: { mode: 'connect-pds-prompts', did: 'did:plc:abc', returnTo: '/settings/account' },
+            },
+            keptSession: true,
+            scope: 'atproto blob:audio/*',
+        });
+        expect(res2.headers.get('location')).toBe(
+            'https://voxpop.app/settings/account?pds_prompts=unsupported',
+        );
+    });
+
+    it('rejects connect-pds-prompts on DID mismatch', async () => {
+        const res = await onSignIn({
+            user: { did: 'did:plc:other', signedInAt: 't' },
+            request: new Request('https://voxpop.app/api/v1/atproto/callback'),
+            flow: {
+                callbackPath: '/callback',
+                context: { mode: 'connect-pds-prompts', did: 'did:plc:abc', returnTo: '/settings/account' },
+            },
+            keptSession: false,
+        });
+        expect(res.headers.get('location')).toBe(
+            'https://voxpop.app/settings/account?pds_prompts=account_mismatch',
+        );
+    });
 });

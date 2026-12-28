@@ -6,7 +6,7 @@ import { verifyOrigin } from '@vox-pop/bff-client/security';
 import logger from '@vox-pop/bff-client/logger';
 import { canonicalRequest, getAtprotoAuth } from '@/lib/atproto/auth';
 import { ATMOSPHERE_POST_SCOPE, isSafeReturnPath } from '@/lib/atproto/posting-scope';
-import { requireViewerWithDid } from '@/lib/atproto/posting-server';
+import { extraScopeWithExisting, requireViewerWithDid } from '@/lib/atproto/posting-server';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,7 +17,8 @@ const BodySchema = z.object({
 /**
  * POST /api/v1/atproto/posting/connect
  *
- * Starts an opt-in OAuth consent flow asking for `ATMOSPHERE_POST_SCOPE` only.
+ * Starts an opt-in OAuth consent flow asking for `ATMOSPHERE_POST_SCOPE` (plus
+ * any already-granted extra scope so PDS prompt publishing stays connected).
  * Existing sign-ins are never re-prompted (`specs/future/bluesky-posting.md` § 2.1).
  */
 export async function POST(req: NextRequest) {
@@ -50,7 +51,7 @@ export async function POST(req: NextRequest) {
 
     const result = await getAtprotoAuth().authorize(canonicalRequest(req), {
         handle: viewer.handle || viewer.did,
-        extraScope: ATMOSPHERE_POST_SCOPE,
+        extraScope: await extraScopeWithExisting(viewer.did, ATMOSPHERE_POST_SCOPE),
         context: {
             mode: 'connect-posting',
             did: viewer.did,
