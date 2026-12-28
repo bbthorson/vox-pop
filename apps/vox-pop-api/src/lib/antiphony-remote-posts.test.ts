@@ -18,6 +18,10 @@ vi.mock('./antiphony-xrpc.js', () => ({
 vi.mock('./ports/bindings.js', () => ({
     getOrgPromptOwnership: mockGetOrgPromptOwnership,
     getOrgRemoteReply: mockGetOrgRemoteReply,
+    getPersonalPdsPrompt: async () => null,
+    getPersonalPdsPrompts: async () => new Map(),
+    listPersonalPdsPromptsByAuthor: async () => ({ items: [], hasMore: false }),
+    listAllPersonalPdsPromptsByAuthor: async () => [],
 }));
 
 const {

@@ -35,6 +35,11 @@ vi.mock('./ports/bindings.js', async (orig) => ({
     recordPersonReply: vi.fn(),
     getPromptAppState: vi.fn(),
     getOrgPromptOwnership: vi.fn(async () => null),
+    getOrgRemoteReply: async () => null,
+    getPersonalPdsPrompt: async () => null,
+    getPersonalPdsPrompts: async () => new Map(),
+    listPersonalPdsPromptsByAuthor: async () => ({ items: [], hasMore: false }),
+    listAllPersonalPdsPromptsByAuthor: async () => [],
     recordOrgPersonReply: vi.fn(),
     listOrgPromptFollowers: vi.fn(async () => []),
 }));

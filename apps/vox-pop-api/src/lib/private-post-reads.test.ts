@@ -17,6 +17,14 @@ vi.mock('@antiphony/client', async (orig) => ({
     createAntiphonyClient: () => upstream,
 }));
 
+vi.mock('./ports/bindings.js', async (orig) => ({
+    ...(await orig<typeof import('./ports/bindings.js')>()),
+    getOrgPromptOwnership: async () => null,
+    getOrgRemoteReply: async () => null,
+    getPersonalPdsPrompt: async () => null,
+    listPersonalPdsPromptsByAuthor: async () => ({ items: [], hasMore: false }),
+}));
+
 const { getAntiphonyPost, getAntiphonyPosts, getAntiphonyThread, listAntiphonyPosts } = await import('./antiphony-client.js');
 const { newestPrompt } = await import('./newest-prompt.js');
 const { isPrivatePostUri, postIdFromUri, spaceRecordUri } = await import('./space-uri.js');

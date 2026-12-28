@@ -28,6 +28,10 @@ vi.mock('../../../lib/ports/bindings.js', () => ({
     findOrCreateAuthUserByPhone,
     getOrgPromptOwnership: vi.fn(async () => null),
     getOrgRemoteReply: vi.fn(async () => null),
+    getPersonalPdsPrompt: async () => null,
+    getPersonalPdsPrompts: async () => new Map(),
+    listPersonalPdsPromptsByAuthor: async () => ({ items: [], hasMore: false }),
+    listAllPersonalPdsPromptsByAuthor: async () => [],
 }));
 
 vi.mock('../../../lib/antiphony-client.js', () => ({

@@ -1,7 +1,12 @@
 import type { Context } from 'hono';
 import { listAntiphonyPosts } from './antiphony-client.js';
 import { postIdFromUri } from './antiphony-post-view.js';
-import { deactivateUser, deleteAllPushDevices, setPromptStatuses } from './ports/bindings.js';
+import {
+    deactivateUser,
+    deleteAllPushDevices,
+    listAllPersonalPdsPromptsByAuthor,
+    setPromptStatuses,
+} from './ports/bindings.js';
 import { logger } from './logger.js';
 
 /**
@@ -57,7 +62,7 @@ export async function listOwnedPromptIds(
     c: Context | null,
     uid: string,
 ): Promise<{ ok: true; ids: string[] } | { ok: false; status: number }> {
-    const ids: string[] = [];
+    const ids = new Set<string>();
     let cursor: string | null = null;
     for (let page = 0; page < MAX_PAGES; page++) {
         const res = await listAntiphonyPosts(
@@ -67,10 +72,14 @@ export async function listOwnedPromptIds(
         );
         if (!res.ok || !res.data) return { ok: false, status: res.status };
         for (const item of res.data.items) {
-            if (item.kind === 'prompt' && item.viewer?.isAuthor === true) ids.push(postIdFromUri(item.uri));
+            if (item.kind === 'prompt' && item.viewer?.isAuthor === true) ids.add(postIdFromUri(item.uri));
         }
         cursor = res.data.nextCursor;
-        if (!cursor) return { ok: true, ids };
+        if (!cursor) {
+            const pdsRows = await listAllPersonalPdsPromptsByAuthor(uid);
+            for (const row of pdsRows) ids.add(row.postId);
+            return { ok: true, ids: [...ids] };
+        }
     }
     return { ok: false, status: 502 };
 }

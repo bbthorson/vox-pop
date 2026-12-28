@@ -1,0 +1,277 @@
+import { type OpenAPIHono, z } from '@hono/zod-openapi';
+import { requireAuth } from '../../../middleware/auth.js';
+import { rateLimit, RATE_LIMITS } from '../../../middleware/rate-limit.js';
+import { registerRemotePost, unregisterRemotePost } from '../../../lib/antiphony-remote-posts.js';
+import { isRemotePostAbsent } from '../../../lib/atmosphere-groups/queue.js';
+import { denoiseClassForUser } from '../../../lib/denoise-class.js';
+import { errorEnvelope } from '../../../lib/error-envelope.js';
+import {
+    IdempotencyInProgressError,
+    checkIdempotency,
+    failIdempotency,
+    saveIdempotencyResult,
+} from '../../../lib/idempotency.js';
+import { logger } from '../../../lib/logger.js';
+import { errorResponse, jsonResponse } from '../../../lib/openapi-envelopes.js';
+import { createAppRoute } from '../../../lib/openapi-route.js';
+import { parsePdsPromptUri } from '../../../lib/personal-pds-prompts.js';
+import {
+    deletePersonalPdsPrompts,
+    deletePostAppState,
+    getLinkedDid,
+    getPersonalPdsPrompt,
+    recordPersonalPdsPrompt,
+    setDefaultPrompt,
+} from '../../../lib/ports/bindings.js';
+import { deleteReplySpace, ensureReplySpace } from '../../../lib/reply-space.js';
+
+/**
+ * Routes for registering and removing personal public prompts stored in the
+ * creator's own AT Protocol PDS (`docs/decisions/pds-prompts.md`).
+ *
+ * Mounted on `/api/v1/prompts`:
+ *   - `POST /register-pds` — register `at://{did}/dev.antiphony.audio.post/{rkey}`
+ *     with Antiphony (`bytesFrom: 'fetch'`) and index it in `personal_pds_prompts`.
+ *   - `DELETE /{postId}/pds` — unregister from Antiphony and clean up app state
+ *     and the empty reply space after the creator deletes their PDS record.
+ */
+
+const RegisterPdsBodySchema = z.object({
+    uri: z.string().min(1).max(1024).openapi({
+        description: 'Canonical AT URI of the public prompt record: `at://{did}/dev.antiphony.audio.post/{rkey}`.',
+    }),
+    cid: z.string().min(1).max(256).openapi({
+        description: 'CID returned by `com.atproto.repo.createRecord` on the user’s PDS.',
+    }),
+    processing: z
+        .object({
+            denoise: z.boolean().optional(),
+        })
+        .optional(),
+    setAsGreeting: z.boolean().optional().openapi({
+        description: 'When true, pins this prompt as the viewer’s default voicemail greeting.',
+    }),
+});
+
+const RegisterPdsResponseSchema = z.object({
+    postId: z.string(),
+    uri: z.string(),
+    visibility: z.literal('public'),
+    storage: z.literal('pds'),
+});
+
+const registerPdsRoute = createAppRoute({
+    method: 'post',
+    path: '/register-pds',
+    tags: ['Prompts'],
+    operationId: 'registerPdsPrompt',
+    summary: 'Register a personal public prompt written to the viewer’s PDS',
+    description:
+        'Registers a flat `dev.antiphony.audio.post` record living in the signed-in creator’s linked ' +
+        'AT Protocol repository with Antiphony audio-service mode (`bytesFrom: "fetch"`), ensures its ' +
+        'private reply space in Vox Pop, and indexes it in `personal_pds_prompts`. Supports `Idempotency-Key`.',
+    middleware: [requireAuth(), rateLimit(RATE_LIMITS.write)] as const,
+    request: {
+        headers: z.object({
+            'idempotency-key': z.string().optional().openapi({
+                description: 'Optional idempotency key — repeated requests with the same key return the cached response.',
+            }),
+        }),
+        body: {
+            content: { 'application/json': { schema: RegisterPdsBodySchema } },
+        },
+    },
+    responses: {
+        200: jsonResponse(RegisterPdsResponseSchema, 'PDS prompt registered'),
+        400: errorResponse('Malformed AT URI or validation error'),
+        401: errorResponse('Not authenticated'),
+        403: errorResponse('No linked AT Protocol DID, or URI authority does not match the viewer’s linked DID'),
+        404: errorResponse('Antiphony could not find the record on the PDS'),
+        409: errorResponse('Idempotency conflict or CID mismatch'),
+        429: errorResponse('Rate limit exceeded (10 per 15 min)'),
+        500: errorResponse('Failed to index the registered prompt'),
+        502: errorResponse('Antiphony upstream error'),
+        503: errorResponse('Antiphony client not configured'),
+    },
+});
+
+const unregisterPdsRoute = createAppRoute({
+    method: 'delete',
+    path: '/{postId}/pds',
+    tags: ['Prompts'],
+    operationId: 'unregisterPdsPrompt',
+    summary: 'Unregister a personal PDS prompt and clean up its app state',
+    description:
+        'Removes the Antiphony remote-post registration, `personal_pds_prompts` index row, ' +
+        'app state, and empty reply space for a personal PDS prompt owned by the viewer. ' +
+        'Callers should delete the record from the user’s PDS first.',
+    middleware: [requireAuth(), rateLimit(RATE_LIMITS.write)] as const,
+    request: {
+        params: z.object({
+            postId: z.string().openapi({ description: 'The PDS prompt post id (rkey)' }),
+        }),
+    },
+    responses: {
+        200: jsonResponse(z.object({ deleted: z.literal(true) }), 'PDS prompt unregistered'),
+        401: errorResponse('Not authenticated'),
+        403: errorResponse('Not your prompt'),
+        404: errorResponse('PDS prompt not found'),
+        502: errorResponse('Antiphony upstream error'),
+    },
+});
+
+/** Register `POST /register-pds` BEFORE `GET /{postId}`. */
+export function registerPromptPdsCreateRoute(app: OpenAPIHono): void {
+    app.openapi(registerPdsRoute, async (c) => {
+        const uid = c.get('viewerUid')!;
+        const input = c.req.valid('json');
+
+        const parsedUri = parsePdsPromptUri(input.uri);
+        if (!parsedUri) {
+            return c.json(
+                errorEnvelope(c, 'Expected a public prompt URI: at://{did}/dev.antiphony.audio.post/{rkey}'),
+                400,
+            );
+        }
+
+        try {
+            const idem = await checkIdempotency(c, uid);
+            if (idem) {
+                return c.json(idem.cached as object, 200);
+            }
+        } catch (err) {
+            if (err instanceof IdempotencyInProgressError) {
+                return c.json(errorEnvelope(c, err.message, { code: 'conflict' }), 409);
+            }
+            throw err;
+        }
+
+        const linkedDid = await getLinkedDid(uid);
+        if (!linkedDid || linkedDid !== parsedUri.did) {
+            await failIdempotency(c, uid);
+            return c.json(
+                errorEnvelope(c, 'URI authority must match your linked AT Protocol account'),
+                403,
+            );
+        }
+
+        const wantsDenoise = input.processing?.denoise === true;
+        const denoiseClass = wantsDenoise ? await denoiseClassForUser(uid) : undefined;
+
+        const registered = await registerRemotePost(
+            c,
+            {
+                uri: input.uri,
+                cid: input.cid,
+                bytesFrom: 'fetch',
+                processing: {
+                    transcribe: true,
+                    trim: true,
+                    ...(denoiseClass ? { denoise: true, classes: { denoise: denoiseClass } } : {}),
+                },
+            },
+            { idempotencyKey: c.req.header('idempotency-key') },
+        );
+
+        if (!registered.ok) {
+            await failIdempotency(c, uid);
+            const status = (registered.kind === 'invalid' ? 502 : registered.status || 502) as
+                | 400
+                | 401
+                | 403
+                | 404
+                | 409
+                | 429
+                | 500
+                | 502
+                | 503;
+            const message = registered.kind === 'xrpc' ? registered.message : 'Antiphony upstream error';
+            return c.json(errorEnvelope(c, message), status);
+        }
+
+        const { rkey } = parsedUri;
+        const createdAtRaw = registered.data.record.createdAt;
+        const createdAt = createdAtRaw instanceof Date ? createdAtRaw : new Date(createdAtRaw);
+
+        try {
+            await recordPersonalPdsPrompt({
+                postId: rkey,
+                authorUid: uid,
+                authorDid: parsedUri.did,
+                remoteUri: input.uri,
+                remoteCid: input.cid,
+                createdAt: Number.isNaN(createdAt.getTime()) ? new Date() : createdAt,
+            });
+        } catch (err) {
+            logger.error(
+                { requestId: c.get('requestId'), postId: rkey, uri: input.uri, err },
+                '[prompts/registerPdsPrompt] personal_pds_prompts index write failed',
+            );
+            await failIdempotency(c, uid);
+            return c.json(
+                errorEnvelope(c, `The prompt was registered (${rkey}) but could not be indexed`),
+                500,
+            );
+        }
+
+        // Non-fatal: the prompt already exists on the PDS and Antiphony, and
+        // the reply path creates a missing reply space lazily.
+        await ensureReplySpace(c, rkey);
+
+        if (input.setAsGreeting) {
+            try {
+                await setDefaultPrompt(uid, rkey);
+            } catch (err) {
+                logger.warn(
+                    { requestId: c.get('requestId'), postId: rkey, err },
+                    '[prompts/registerPdsPrompt] could not pin default voicemail greeting',
+                );
+            }
+        }
+
+        const responseBody = {
+            success: true as const,
+            data: {
+                postId: rkey,
+                uri: input.uri,
+                visibility: 'public' as const,
+                storage: 'pds' as const,
+            },
+        };
+        await saveIdempotencyResult(c, uid, responseBody);
+        return c.json(responseBody, 200);
+    });
+}
+
+/** Register `DELETE /{postId}/pds`. */
+export function registerPromptPdsDeleteRoute(app: OpenAPIHono): void {
+    app.openapi(unregisterPdsRoute, async (c) => {
+        const uid = c.get('viewerUid')!;
+        const { postId } = c.req.valid('param');
+
+        const row = await getPersonalPdsPrompt(postId);
+        if (!row) {
+            return c.json(errorEnvelope(c, 'PDS prompt not found'), 404);
+        }
+        if (row.authorUid !== uid) {
+            return c.json(errorEnvelope(c, 'You can only remove your own prompts'), 403);
+        }
+
+        const unregistered = await unregisterRemotePost(c, row.remoteUri);
+        if (!unregistered.ok && !isRemotePostAbsent(unregistered)) {
+            const message = unregistered.kind === 'xrpc' ? unregistered.message : 'Antiphony upstream error';
+            return c.json(errorEnvelope(c, message), 502);
+        }
+
+        await deletePersonalPdsPrompts([postId]);
+        await deletePostAppState([postId]);
+        await deleteReplySpace(null, postId).catch((err: unknown) =>
+            logger.warn(
+                { requestId: c.get('requestId'), postId, err },
+                '[prompts/unregisterPdsPrompt] reply space cleanup failed',
+            ),
+        );
+
+        return c.json({ success: true as const, data: { deleted: true as const } }, 200);
+    });
+}

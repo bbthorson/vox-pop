@@ -180,14 +180,15 @@ export async function consumeOAuthState(key: string): Promise<OAuthStateLookup> 
  * Remove any kept `@bbthorson/atproto-cf-auth` OAuth session for a DID.
  *
  * The library keeps extra-scope sessions under `oauth:${did}` (and temporary
- * identity-mode sign-ins under `oauth-signin:${did}`). Called when a user
+ * identity-mode sign-ins under `oauth-signin:${did}`). `apps/web` stores the
+ * granted scope string beside it under `oauth-scope:${did}`. Called when a user
  * disconnects their AT Proto identity or during account erasure.
  */
 export async function deleteOAuthSessionForDid(did: string): Promise<void> {
     if (!did) return;
     await getSql()`
         DELETE FROM atproto_oauth_states
-        WHERE key = ANY(${[`oauth:${did}`, `oauth-signin:${did}`]}::text[])
+        WHERE key = ANY(${[`oauth:${did}`, `oauth-signin:${did}`, `oauth-scope:${did}`]}::text[])
     `;
 }
 

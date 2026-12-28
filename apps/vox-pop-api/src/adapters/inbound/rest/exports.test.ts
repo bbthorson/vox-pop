@@ -38,6 +38,11 @@ const { app } = await import('../../../app.js');
 const { readInboxPage } = await import('../../../lib/reply-feed.js');
 const { resolveReplierIdentities } = await import('../../../lib/reply-identity.js');
 const { isRenditionReady } = await import('../../../lib/audio-rendition.js');
+vi.mock('../../../lib/ports/bindings.js', async (orig) => ({
+    ...(await orig<typeof import('../../../lib/ports/bindings.js')>()),
+    getPersonalPdsPrompts: async () => new Map(),
+}));
+
 const { getAntiphonyPosts, fetchAntiphonyAudio } = await import('../../../lib/antiphony-client.js');
 const { verifyMediaToken, MEDIA_TOKEN_TTL_SECONDS } = await import('../../../lib/media-token.js');
 

@@ -4,8 +4,16 @@ import { ComposedReplyViewSchema, composeRepliesForView } from '../../../lib/com
 import { rateLimit, RATE_LIMITS } from '../../../middleware/rate-limit.js';
 import { requireAuth } from '../../../middleware/auth.js';
 import { getAntiphonyPost, getAntiphonyThread } from '../../../lib/antiphony-client.js';
-import { getRemoteThread, remotePostViewToAntiphonyPostView } from '../../../lib/antiphony-remote-posts.js';
-import { getOrgPromptOwnership, getOrgRemoteRepliesByUris } from '../../../lib/ports/bindings.js';
+import {
+    getRemotePost,
+    getRemoteThread,
+    remotePostViewToAntiphonyPostView,
+} from '../../../lib/antiphony-remote-posts.js';
+import {
+    getOrgPromptOwnership,
+    getOrgRemoteRepliesByUris,
+    getPersonalPdsPrompt,
+} from '../../../lib/ports/bindings.js';
 import { errorEnvelope, narrowUpstreamStatus } from '../../../lib/error-envelope.js';
 import { createAppRoute } from '../../../lib/openapi-route.js';
 import { canHearReplies, orgMemberAccess } from '../../../lib/reply-access.js';
@@ -91,12 +99,22 @@ export function registerPromptRepliesRoute(app: OpenAPIHono): void {
             return c.json({ success: true as const, data: { items, nextCursor: remoteRes.data.cursor ?? null } }, 200);
         }
 
+        const pdsPrompt = await getPersonalPdsPrompt(postId);
         const result = await getAntiphonyThread(
             c,
             { id: postId, limit: effectiveLimit, cursor },
             { actingActor: uid },
         );
         if (!result.ok || !result.data) {
+            // Until Antiphony 0.12.11 accepts remote `parentUri` on `getThread`,
+            // confirm the PDS prompt still exists and answer an empty page rather
+            // than 404ing a valid prompt's replies tab.
+            if (pdsPrompt && result.status === 404) {
+                const remoteCheck = await getRemotePost(c, pdsPrompt.remoteUri);
+                if (remoteCheck.ok) {
+                    return c.json({ success: true as const, data: { items: [], nextCursor: null } }, 200);
+                }
+            }
             return c.json(
                 result.errorBody ?? errorEnvelope(c, 'Antiphony upstream error'),
                 narrowUpstreamStatus(result.status, [401, 404, 503] as const),
@@ -114,7 +132,10 @@ export function registerPromptRepliesRoute(app: OpenAPIHono): void {
         let isRootAuthor = false;
         let rootPromptId: string | null = null;
         const rootUri = replies[0]?.record.reply?.root?.uri;
-        if (parent?.kind === 'prompt' && (!rootUri || postIdFromUri(rootUri) === postIdFromUri(parent.uri))) {
+        if (pdsPrompt) {
+            isRootAuthor = pdsPrompt.authorUid === uid;
+            rootPromptId = pdsPrompt.postId;
+        } else if (parent?.kind === 'prompt' && (!rootUri || postIdFromUri(rootUri) === postIdFromUri(parent.uri))) {
             isRootAuthor = parent.viewer?.isAuthor === true;
             rootPromptId = postIdFromUri(parent.uri);
         } else if (rootUri) {

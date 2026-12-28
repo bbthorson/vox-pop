@@ -163,6 +163,7 @@ describe('the DDL', () => {
                 'pending_uploads',
                 'people',
                 'person_enrichments',
+                'personal_pds_prompts',
                 'private_prompt_blocks',
                 'private_prompts',
                 'prompt_app_state',
@@ -209,8 +210,8 @@ describe('the DDL', () => {
                  ORDER BY c.conname`,
             );
             // `api_keys` (0012), `push_tokens` (0013), `push_receipts` (0014),
-            // `atproto_responder_handoffs` (0017), `inbound_webhooks` (0021), and the private prompt tables (0036)
-            // declare their constraint inline, being newer than the backfill
+            // `atproto_responder_handoffs` (0017), `inbound_webhooks` (0021), the private prompt tables (0036),
+            // and `personal_pds_prompts` (0037) declare their constraint inline, being newer than the backfill
             // that made the others deferred.
             expect(rows.map((r) => r.conname)).toEqual([
                 'api_keys_uid_fkey',
@@ -221,6 +222,7 @@ describe('the DDL', () => {
                 'organization_members_uid_fkey',
                 'people_owner_uid_fkey',
                 'person_enrichments_viewer_uid_fkey',
+                'personal_pds_prompts_author_uid_fkey',
                 'private_prompt_blocks_sender_uid_fkey',
                 'private_prompts_author_uid_fkey',
                 'push_receipts_uid_fkey',

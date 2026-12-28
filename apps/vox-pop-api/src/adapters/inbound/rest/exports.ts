@@ -4,8 +4,8 @@ import { httpsUrl } from 'shared/types/records';
 import { slugifyFilenamePart } from 'shared/utils';
 import { rateLimit, RATE_LIMITS } from '../../../middleware/rate-limit.js';
 import { requireAuth } from '../../../middleware/auth.js';
-import { getAntiphonyPosts } from '../../../lib/antiphony-client.js';
 import { postIdFromUri } from '../../../lib/antiphony-post-view.js';
+import { getPromptTitlesByIds } from '../../../lib/personal-pds-prompts.js';
 import type { ComposedReplyView } from '../../../lib/composed-reply-view.js';
 import { ReplyFilterQuerySchema, readInboxPage, toReplyFilterParams } from '../../../lib/reply-feed.js';
 import { resolveReplierIdentities } from '../../../lib/reply-identity.js';
@@ -235,20 +235,12 @@ function promptIdOf(r: ComposedReplyView): string {
 }
 
 /**
- * Titles for the prompts on this page via one batched `getAntiphonyPosts` call.
+ * Titles for the prompts on this page across hosted and personal PDS prompts.
  * A failed read degrades to an untitled filename rather than failing the page:
  * the audio is what the caller came for.
  */
 async function readPromptTitles(c: Context, uid: string, promptIds: string[]): Promise<Map<string, string>> {
-    if (promptIds.length === 0) return new Map();
-    const res = await getAntiphonyPosts(c, promptIds, { actingActor: uid });
-    if (!res.ok || !res.data) return new Map();
-    const titles = new Map<string, string>();
-    for (const post of res.data.posts) {
-        const title = post.record.title ?? post.record.text;
-        if (title) titles.set(postIdFromUri(post.uri), title);
-    }
-    return titles;
+    return getPromptTitlesByIds(c, promptIds, { actingActor: uid });
 }
 
 /**

@@ -2,7 +2,7 @@ import type { Context } from 'hono';
 import { XRPC_NSID } from 'shared/nsid';
 import { DeletePostResultSchema, type DeletedPostRef } from 'shared/types/deletion';
 import { getAntiphonyPost, postNotFoundBody } from './antiphony-client.js';
-import { unregisterRemotePost } from './antiphony-remote-posts.js';
+import { getPostById, unregisterRemotePost } from './antiphony-remote-posts.js';
 import { callAntiphonyXrpc } from './antiphony-xrpc.js';
 import { isPrivatePostUri, postIdFromUri } from './space-uri.js';
 import { replySpaceUriForGroup } from './atmosphere-groups/client.js';
@@ -230,7 +230,7 @@ async function forgetCountersBestEffort(
         const ownerUid =
             knownOwnerUid !== undefined
                 ? knownOwnerUid
-                : await getAntiphonyPost(c, rootPostId, { actingActor: uid }).then((root) =>
+                : await getPostById(c, rootPostId, { actingActor: uid }).then((root) =>
                       root.ok ? root.data?.authorId : undefined,
                   );
         await forgetReplyCounters({

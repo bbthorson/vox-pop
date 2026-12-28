@@ -28,6 +28,10 @@ vi.mock('../../../lib/ports/bindings.js', async (orig) => ({
     getOrgPromptOwnerships: vi.fn(),
     getOrgPromptOwnership: async () => null,
     getOrgRemoteReply: async () => null,
+    getPersonalPdsPrompt: async () => null,
+    getPersonalPdsPrompts: async () => new Map(),
+    listPersonalPdsPromptsByAuthor: async () => ({ items: [], hasMore: false }),
+    listAllPersonalPdsPromptsByAuthor: async () => [],
 }));
 
 vi.mock('../../../lib/auth/session-verifier.js', () =>

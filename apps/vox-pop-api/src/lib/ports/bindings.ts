@@ -458,3 +458,16 @@ export {
     type GraphCacheReadResult,
     type StaleGraphEntries,
 } from '../../adapters/outbound/postgres/atproto-graph-cache.js';
+
+// --- Personal public PDS prompts (Bridge 2, migration 0037) ---
+export {
+    deletePersonalPdsPromptByUri,
+    deletePersonalPdsPrompts,
+    getPersonalPdsPrompt,
+    getPersonalPdsPromptByUri,
+    getPersonalPdsPrompts,
+    listAllPersonalPdsPromptsByAuthor,
+    listPersonalPdsPromptsByAuthor,
+    recordPersonalPdsPrompt,
+    type PersonalPdsPromptRecord,
+} from '../../adapters/outbound/postgres/personal-pds-prompts.js';

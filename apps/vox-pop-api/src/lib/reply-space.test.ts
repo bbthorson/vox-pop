@@ -9,6 +9,14 @@ vi.mock('./antiphony-client.js', () => ({
     getAntiphonyPost: vi.fn(),
 }));
 
+vi.mock('./ports/bindings.js', async (orig) => ({
+    ...(await orig<typeof import('./ports/bindings.js')>()),
+    getOrgPromptOwnership: async () => null,
+    getOrgRemoteReply: async () => null,
+    getPersonalPdsPrompt: async () => null,
+    listPersonalPdsPromptsByAuthor: async () => ({ items: [], hasMore: false }),
+}));
+
 const { putAntiphonySpace, deleteAntiphonySpace, getAntiphonyPost } = await import('./antiphony-client.js');
 const {
     deleteReplySpace,
