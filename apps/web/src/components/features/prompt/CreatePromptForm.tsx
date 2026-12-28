@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { usePromptCreation } from "@/hooks/use-prompt-creation";
 import { useViewerTier } from "@/hooks/use-viewer-tier";
@@ -48,7 +49,37 @@ export default function CreatePromptForm({
   onRecordingStatusChange,
   onNavigateAway,
 }: CreatePromptFormProps = {}) {
-  const { state, actions } = usePromptCreation({ onNavigateAway });
+  const authenticatedApi = useAuthenticatedApi();
+  const [pdsStatus, setPdsStatus] = React.useState<{ connected: boolean; hasDid: boolean }>({
+    connected: false,
+    hasDid: false,
+  });
+  React.useEffect(() => {
+    let live = true;
+    Promise.resolve(
+      authenticatedApi.getData<{ connected?: boolean; did?: string | null }>("/atproto/pds-prompts/status"),
+    )
+      .then((data) => {
+        if (live && data) {
+          const nextConnected = Boolean(data.connected);
+          const nextHasDid = Boolean(data.did);
+          setPdsStatus((prev) =>
+            prev.connected === nextConnected && prev.hasDid === nextHasDid
+              ? prev
+              : { connected: nextConnected, hasDid: nextHasDid },
+          );
+        }
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [authenticatedApi]);
+
+  const { state, actions } = usePromptCreation({
+    onNavigateAway,
+    pdsPromptsConnected: pdsStatus.connected,
+  });
   const [permissionError, setPermissionError] = React.useState<string | null>(null);
   // Why the recorder ended a take on its own (screen locked, mic lost). Not an
   // error: the take is still in review.
@@ -64,6 +95,7 @@ export default function CreatePromptForm({
     denoise,
     listed,
     orgId,
+    setAsGreeting,
   } = state;
   const {
     setAudioBlob,
@@ -72,13 +104,13 @@ export default function CreatePromptForm({
     setDenoise,
     setListed,
     setOrgId,
+    setAsGreeting: setUseAsGreeting,
     handleSubmitPrompt,
   } = actions;
 
   // "Post as": the viewer's organizations. Defaults to the org named by
   // `?org=` (set by the new-prompt links in an org's dashboard), honoured only
   // for an org the viewer belongs to. The BFF checks membership again on create.
-  const authenticatedApi = useAuthenticatedApi();
   const { data: orgs = [] } = useAuthedQuery({
     queryKey: ["my-organizations"],
     queryFn: async () =>
@@ -490,25 +522,61 @@ export default function CreatePromptForm({
                 Listed on the organization&apos;s profile. This organization doesn&apos;t allow unlisting prompts.
               </p>
             ) : (
-            <label className="flex cursor-pointer items-start gap-3">
-              <input
-                type="checkbox"
-                checked={listed}
-                onChange={(e) => setListed(e.target.checked)}
-                className="mt-1 h-4 w-4 rounded border-input accent-primary"
-                data-testid="prompt-listed-input"
-              />
-              <div>
-                <p className="text-sm font-medium text-foreground">
-                  {orgId ? "Show on the organization's profile" : "Show on my profile"}
+            <div className="space-y-1">
+              <label className="flex cursor-pointer items-start gap-3">
+                <input
+                  type="checkbox"
+                  checked={listed}
+                  onChange={(e) => setListed(e.target.checked)}
+                  className="mt-1 h-4 w-4 rounded border-input accent-primary"
+                  data-testid="prompt-listed-input"
+                />
+                <div>
+                  <p className="text-sm font-medium text-foreground">
+                    {orgId ? "Show on the organization's profile" : "Show on my profile"}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {listed
+                      ? `Listed on ${orgId ? "the organization's" : "your"} public profile. Untick to keep it off the profile and share it only by link.`
+                      : `Unlisted: off ${orgId ? "the organization's" : "your"} profile, but anyone you send the link to can open it and reply.`}
+                  </p>
+                </div>
+              </label>
+              {!orgId && listed && pdsStatus.connected && (
+                <p className="pl-7 text-xs text-muted-foreground" data-testid="prompt-pds-note">
+                  Will also publish to your AT Protocol repository.
                 </p>
-                <p className="text-xs text-muted-foreground">
-                  {listed
-                    ? `Listed on ${orgId ? "the organization's" : "your"} public profile. Untick to keep it off the profile and share it only by link.`
-                    : `Unlisted: off ${orgId ? "the organization's" : "your"} profile, but anyone you send the link to can open it and reply.`}
+              )}
+              {!orgId && listed && !pdsStatus.connected && pdsStatus.hasDid && (
+                <p className="pl-7 text-xs text-muted-foreground" data-testid="prompt-pds-connect-link">
+                  Want other apps to discover this?{" "}
+                  <Link href="/settings/account" className="underline underline-offset-2 text-foreground">
+                    Connect AT Protocol prompts in Account settings.
+                  </Link>
                 </p>
-              </div>
-            </label>
+              )}
+            </div>
+            )}
+
+            {/* Personal voicemail greeting (hidden for org prompts). */}
+            {!orgId && (
+              <label className="flex cursor-pointer items-start gap-3">
+                <input
+                  type="checkbox"
+                  checked={setAsGreeting}
+                  onChange={(e) => setUseAsGreeting(e.target.checked)}
+                  className="mt-1 h-4 w-4 rounded border-input accent-primary"
+                  data-testid="prompt-greeting-input"
+                />
+                <div>
+                  <p className="text-sm font-medium text-foreground">Use as my voicemail greeting</p>
+                  <p className="text-xs text-muted-foreground">
+                    {listed && pdsStatus.connected
+                      ? "Play this prompt when callers reach your voicemail. Because it is public, it also publishes to your AT Protocol repository."
+                      : "Play this prompt when callers reach your voicemail."}
+                  </p>
+                </div>
+              </label>
             )}
 
             {/* Noise removal, on every plan (`audio.noise-removal`). Creator Pro's

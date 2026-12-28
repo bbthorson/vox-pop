@@ -1,10 +1,12 @@
 # Personal public prompts on the user's PDS — decision record
 
-**Status:** Bridge 2 (2026-12-28). PR 1 (this change) adds the schema, index,
-MP3 normalization endpoint, PDS prompt registration endpoints, unified BFF
-reads, visibility guard, archive/delete/erasure handling, and `remote.gone`
-cleanup. The opt-in OAuth connection flow and `apps/web` write/UI surfaces
-follow in PR 2 and PR 3.
+**Status:** Bridge 2 (2026-12-28). Implemented across three stacked PRs:
+PR 1 (BFF schema, index, MP3 normalization, registration routes, unified reads,
+visibility guard, archive/delete/erasure, `remote.gone` cleanup), PR 2 (narrow
+opt-in OAuth scope with coexistence and `apps/web` PDS write/delete routes),
+and PR 3 (Account settings connection row, composer routing with fallback,
+voicemail greeting checkbox, unlist guard, feature catalog entry, and smoke
+script).
 
 ## Decision
 
@@ -138,6 +140,8 @@ instead of `404` when `getThread` answers `404` for a personal PDS prompt.
   repo intact.
 
 ## Live mainnet Bluesky PDS smoke-test checklist
+
+Run the automated end-to-end check with `VOXPOP_SESSION_TOKEN=... node scripts/smoke-pds-prompts.mjs` (pass `--keep` to inspect the record afterwards), then verify the remaining browser and cross-app items:
 
 1. Connect PDS prompts from an opted-in Bluesky mainnet account.
 2. Inspect `/api/v1/atproto/client-metadata.json` and verify the PDS consent

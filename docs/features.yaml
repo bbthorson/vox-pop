@@ -446,6 +446,28 @@
     turned off per prompt. 20 a day, deleted after 30 days unopened.
     Decision: `docs/decisions/private-prompts.md`.
 
+- id: prompts.pds-publishing
+  name: Personal PDS prompt publishing
+  description: Opt-in publishing of personal public prompts and voicemail greetings to the creator's own AT Protocol repository for cross-app discovery.
+  layer: hosted
+  surfaces:
+    - apps/vox-pop-api/src/adapters/inbound/rest/prompts-pds.ts
+    - apps/vox-pop-api/src/adapters/inbound/rest/system-audio-normalize.ts
+    - apps/vox-pop-api/migrations/0037_personal_pds_prompts.sql
+    - apps/web/src/app/api/v1/atproto/pds-prompts/route.ts
+    - apps/web/src/components/features/user/settings/AccountSettings.tsx
+    - apps/web/src/components/features/prompt/CreatePromptForm.tsx
+  status: shipped
+  paid: false
+  ties_into: [prompts.authoring, prompts.unlisted]
+  note: >-
+    Public personal prompts and opted-in voicemail greetings only — unlisted,
+    private, and org prompts stay off flat user repos. Uses a separate narrow
+    OAuth scope (`PDS_PROMPT_SCOPE`), normalizes audio to MP3 (`audio/mpeg`)
+    before PDS `uploadBlob`, and registers `{ uri, cid }` with Antiphony
+    (`bytesFrom: 'fetch'`). Expired or unconnected sessions fall back
+    automatically to Vox Pop's hosted path with a warning toast.
+
 - id: prompts.live-limit
   name: One live prompt on free
   description: Would have capped free accounts at a single live prompt at a time.

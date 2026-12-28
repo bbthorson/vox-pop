@@ -62,8 +62,10 @@ const mockOrgSettings = vi.hoisted(() => vi.fn((): { allowMemberUnlisting: boole
 vi.mock('@/hooks/use-org-settings', () => ({
   useOrgSettings: () => ({ data: mockOrgSettings() }),
 }));
+const mockGetData = vi.hoisted(() => vi.fn());
+const mockAuthenticatedApi = vi.hoisted(() => ({ getData: mockGetData }));
 vi.mock('@vox-pop/web-auth/components/auth/use-authenticated-api', () => ({
-  useAuthenticatedApi: () => ({ getData: vi.fn() }),
+  useAuthenticatedApi: () => mockAuthenticatedApi,
 }));
 
 vi.mock('idb-keyval', () => ({
@@ -370,6 +372,64 @@ describe('CreatePromptForm', () => {
       tick(30);
       endTake();
       expect(screen.queryByTestId('prompt-limit-notice')).toBeNull();
+    });
+  });
+
+  describe('PDS prompt status and voicemail greeting', () => {
+    const withDetails = {
+      ...baseMockState,
+      audioBlob: new Blob(['audio'], { type: 'audio/webm' }),
+      title: 'Hello callers',
+    };
+
+    it('shows the voicemail greeting checkbox and PDS confirmation when connected', async () => {
+      mockGetData.mockResolvedValue({ connected: true, did: 'did:plc:alice' });
+      vi.mocked(usePromptCreation).mockReturnValue({
+        state: withDetails,
+        actions: baseMockActions,
+      });
+
+      await act(async () => {
+        render(<CreatePromptForm />);
+      });
+
+      expect(screen.getByTestId('prompt-greeting-input')).toBeDefined();
+      expect(await screen.findByTestId('prompt-pds-note')).toBeDefined();
+      expect(screen.queryByTestId('prompt-pds-connect-link')).toBeNull();
+
+      fireEvent.click(screen.getByTestId('prompt-greeting-input'));
+      expect(baseMockActions.setAsGreeting).toHaveBeenCalledWith(true);
+    });
+
+    it('shows the non-blocking settings link when DID is linked but PDS prompts are disconnected', async () => {
+      mockGetData.mockResolvedValue({ connected: false, did: 'did:plc:alice' });
+      vi.mocked(usePromptCreation).mockReturnValue({
+        state: withDetails,
+        actions: baseMockActions,
+      });
+
+      await act(async () => {
+        render(<CreatePromptForm />);
+      });
+
+      expect(await screen.findByTestId('prompt-pds-connect-link')).toBeDefined();
+      expect(screen.queryByTestId('prompt-pds-note')).toBeNull();
+    });
+
+    it('hides the personal voicemail greeting checkbox and PDS hints for org prompts', async () => {
+      mockGetData.mockResolvedValue({ connected: true, did: 'did:plc:alice' });
+      vi.mocked(usePromptCreation).mockReturnValue({
+        state: { ...withDetails, orgId: 'org-1' },
+        actions: baseMockActions,
+      });
+
+      await act(async () => {
+        render(<CreatePromptForm />);
+      });
+
+      expect(screen.queryByTestId('prompt-greeting-input')).toBeNull();
+      expect(screen.queryByTestId('prompt-pds-note')).toBeNull();
+      expect(screen.queryByTestId('prompt-pds-connect-link')).toBeNull();
     });
   });
 });

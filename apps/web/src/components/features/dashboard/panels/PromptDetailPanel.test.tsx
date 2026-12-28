@@ -418,4 +418,26 @@ describe('PromptDetailPanel — org prompts (specs/organizations.md § 3)', () =
 
         expect(screen.getByRole('button', { name: 'Show prompt on your profile' })).toBeDefined();
     });
+
+    it('disables unlisting and shows AT Proto badge for personal PDS prompts', () => {
+        mockPatchData.mockClear();
+        render(
+            <PromptDetailPanel
+                prompt={{
+                    ...makePrompt(),
+                    uri: 'at://did:plc:alice/dev.antiphony.audio.post/p-1',
+                }}
+                replies={[]}
+                isLoadingReplies={false}
+                onBack={vi.fn()}
+            />,
+            { wrapper: Wrapper },
+        );
+
+        expect(screen.getByText('AT Proto')).toBeDefined();
+        const btn = screen.getByRole('button', { name: 'Prompt on your PDS cannot be unlisted' });
+        expect(btn.hasAttribute('disabled')).toBe(true);
+        fireEvent.click(btn);
+        expect(mockPatchData).not.toHaveBeenCalled();
+    });
 });

@@ -120,6 +120,8 @@ apps/web/public/sw.js
 !/scripts/run-workspaces.mjs
 # One-time live api.antiphony.dev privacy smoke check for private prompts (cited in docs/decisions/private-prompts.md).
 !/scripts/smoke-private-prompts.mjs
+# Live Bluesky/ATProto PDS smoke check for personal public prompts (cited in docs/decisions/pds-prompts.md).
+!/scripts/smoke-pds-prompts.mjs
 
 # log files
 *.log

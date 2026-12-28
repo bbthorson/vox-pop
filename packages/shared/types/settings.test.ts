@@ -111,6 +111,7 @@ describe('settings descriptors', () => {
             'identity',
             'phone-number',
             'atmosphere-posting',
+            'pds-prompts',
             'delete-account',
         ]);
         expect(getSettingsSection('web-capture').items.map((i) => i.id)).toEqual([
