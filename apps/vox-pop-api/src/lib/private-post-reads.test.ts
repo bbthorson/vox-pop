@@ -63,11 +63,19 @@ describe('reads of Antiphony posts', () => {
         expect((await getAntiphonyPosts(null, wanted, { includePrivate: true })).data?.missing).toEqual([]);
     });
 
-    it('listAntiphonyPosts leaves them out', async () => {
+    it('listAntiphonyPosts excludes private spaces server-side and filters as defense-in-depth', async () => {
         const res = await listAntiphonyPosts(null, { kind: 'prompt' });
+        expect(upstream.listPosts).toHaveBeenCalledWith(
+            { kind: 'prompt', excludeSpaceType: SPACE_NSID.Private },
+            expect.objectContaining({ actor: undefined }),
+        );
         expect(ids(res.data?.items)).toEqual(['public']);
         expect(res.data?.nextCursor).toBe('more');
-        expect(ids((await listAntiphonyPosts(null, {}, { includePrivate: true })).data?.items)).toHaveLength(2);
+
+        upstream.listPosts.mockClear();
+        const withPrivate = await listAntiphonyPosts(null, {}, { includePrivate: true });
+        expect(upstream.listPosts).toHaveBeenCalledWith({}, expect.objectContaining({ actor: undefined }));
+        expect(ids(withPrivate.data?.items)).toHaveLength(2);
     });
 
     it('getAntiphonyThread hides a private parent and private replies', async () => {
@@ -76,21 +84,11 @@ describe('reads of Antiphony posts', () => {
         expect((await getAntiphonyThread(null, { id: 'private' })).status).toBe(404);
     });
 
-    it('reads past a page that is all private, so it never looks like the end', async () => {
-        upstream.listPosts
-            .mockResolvedValueOnce({ posts: [privatePost], cursor: 'two' })
-            .mockResolvedValueOnce({ posts: [publicPost], cursor: null });
+    it('makes a single upstream listPosts call even when a page comes back empty', async () => {
+        upstream.listPosts.mockResolvedValue({ posts: [], cursor: 'more' });
         const res = await listAntiphonyPosts(null, { kind: 'prompt', limit: 1 });
-        expect(ids(res.data?.items)).toEqual(['public']);
-        expect(res.data?.nextCursor).toBeNull();
-        expect(upstream.listPosts.mock.calls[1][0]).toMatchObject({ cursor: 'two', kind: 'prompt' });
-    });
-
-    it('gives up looking after a bounded number of pages', async () => {
-        upstream.listPosts.mockResolvedValue({ posts: [privatePost], cursor: 'again' });
-        const res = await listAntiphonyPosts(null, { kind: 'prompt' });
-        expect(res.data).toEqual({ items: [], nextCursor: 'again' });
-        expect(upstream.listPosts).toHaveBeenCalledTimes(10);
+        expect(res.data).toEqual({ items: [], nextCursor: 'more' });
+        expect(upstream.listPosts).toHaveBeenCalledTimes(1);
     });
 
     it('newestPrompt skips a private one, so a caller still hears the greeting', async () => {

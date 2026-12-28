@@ -183,11 +183,19 @@ describe('sending and answering', () => {
     });
 
     it('notifies the author and sets off nothing else', async () => {
-        const { token } = await sent();
+        const { id, token } = await sent();
         await replied(token);
 
         await vi.waitFor(() => expect(pushToUser).toHaveBeenCalledTimes(1));
-        expect(pushToUser).toHaveBeenCalledWith('brad', expect.objectContaining({ title: 'Sara replied to your private prompt' }));
+        expect(pushToUser).toHaveBeenCalledWith(
+            'brad',
+            expect.objectContaining({
+                title: 'Sara replied to your private prompt',
+                url: expect.stringMatching(
+                    new RegExp(`/\\?tab=prompts&promptScope=private&privatePromptId=${encodeURIComponent(id)}$`),
+                ),
+            }),
+        );
         expect(enqueueReplyEnrichment).not.toHaveBeenCalled();
         expect(await rowCount('reply_enrichments')).toBe(0);
         expect(await rowCount('people')).toBe(0);
@@ -301,6 +309,32 @@ describe('who can see it', () => {
         expect(await readAsAuthor(id)).toEqual({ ...before, recording: expect.anything() });
         expect((await readAsAuthor(view.id)).openedAt).toBeNull();
         expect((await send()).status).toBe(200);
+    });
+
+    it('masks openedAt, playedAt, and expiresAt after a recipient opens, plays, and then blocks', async () => {
+        const { id, token } = await sent();
+        expect((await open(token)).status).toBe(200);
+        expect((await api(`${BASE}/link/${token}/played`, { method: 'POST', headers: asUser('sara') })).status).toBe(200);
+
+        const beforeBlock = await readAsAuthor(id);
+        expect(beforeBlock.openedAt).not.toBeNull();
+        expect(beforeBlock.playedAt).not.toBeNull();
+        expect(beforeBlock.expiresAt).toBeNull();
+
+        expect((await api(`${BASE}/link/${token}/block`, { method: 'POST', headers: asUser('sara') })).status).toBe(200);
+
+        const single = await readAsAuthor(id);
+        expect(single.openedAt).toBeNull();
+        expect(single.playedAt).toBeNull();
+        expect(single.expiresAt).not.toBeNull();
+
+        const listRes = await api(BASE, { headers: asUser('brad') });
+        expect(listRes.status).toBe(200);
+        const listed = ((await listRes.json()) as { data: { items: PrivatePromptSentView[] } }).data.items.find(
+            (p) => p.id === id,
+        );
+        expect(listed).toMatchObject({ openedAt: null, playedAt: null });
+        expect(listed?.expiresAt).not.toBeNull();
     });
 
     it('stops opening once the author’s account is disabled', async () => {

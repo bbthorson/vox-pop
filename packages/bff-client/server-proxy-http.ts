@@ -27,6 +27,7 @@ import {
     ReplyViewPublicSchema,
 } from 'shared/types/views';
 import type { OrgProfileData, PromptView, UserProfileData } from 'shared/types/views';
+import { PrivatePromptSenderSchema } from 'shared/types/private-prompts';
 import {
     OrgPromptSummaryWireSchema,
     PromptSummaryWireSchema,
@@ -529,6 +530,16 @@ export const httpImpl = {
                 allowNull: true,
                 nullStatuses: ADMIN_NULL_STATUSES,
             });
+        },
+    },
+    privatePrompts: {
+        getSenderByToken: async (token: string) => {
+            const res = await getJson(
+                `/api/v1/private-prompts/link/${encodeURIComponent(token)}`,
+                z.object({ sender: PrivatePromptSenderSchema }).nullable(),
+                { allowNull: true },
+            );
+            return res?.sender ?? null;
         },
     },
 } satisfies PartialHttpImpl;

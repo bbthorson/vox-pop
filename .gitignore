@@ -118,6 +118,8 @@ apps/web/public/sw.js
 !/scripts/generate-icons.mjs
 # Bounded-concurrency workspace script runner used by root `lint` and `typecheck`.
 !/scripts/run-workspaces.mjs
+# One-time live api.antiphony.dev privacy smoke check for private prompts (cited in docs/decisions/private-prompts.md).
+!/scripts/smoke-private-prompts.mjs
 
 # log files
 *.log

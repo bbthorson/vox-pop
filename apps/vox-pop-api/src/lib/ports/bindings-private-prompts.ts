@@ -11,6 +11,7 @@ export {
     getPrivatePromptByToken,
     insertPrivatePrompt,
     isPrivatePromptSenderBlocked,
+    listBlockedRecipientsForSender,
     listExpiredPrivatePrompts,
     listPrivatePromptsByAuthor,
     listPrivatePromptsInvolving,

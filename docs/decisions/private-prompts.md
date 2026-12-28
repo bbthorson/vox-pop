@@ -1,18 +1,28 @@
 # Private prompts — decision record
 
-**Status:** API built 2026-12-26. The recipient's page and the create screens are
-not built, so nobody can use it from the product yet. Personal prompts only.
+**Status:** Decision **4B** (2026-12-27). Phase 0 hardening, the API, and the
+recipient fallback page (`apps/public/src/pages/private/[token].astro`) are
+built. Minimal web-only Create & Sent screens on `apps/web` follow;
+`apps/mobile` is skipped. Personal prompts only.
 
-## Decision
+## Decision (4B — minimal web-only)
 
 A creator can address a prompt to **one AT Protocol account**. Only the two of
 them can play it or the reply. Holding the link is not enough.
+
+- **Recipient experience (`apps/public`):** recipients open `/private/{token}`
+  in the browser (no app install required), sign in with AT Protocol only, hear
+  the prompt, and record one reply (or delete and re-record it).
+- **Author experience (`apps/web`):** creators send private prompts from a
+  dedicated `/prompts/new/private` screen and manage personal sent prompts under
+  the `Prompts | Private` switch on the Prompts tab.
+- **No mobile work in 4B:** `apps/mobile` is intentionally skipped for now.
 
 | Question | Rule |
 |---|---|
 | Does the conversation continue? | One reply per prompt. The recipient can delete it and record another. To go on, either sends a new private prompt. |
 | Sent to the wrong person? | The author takes it back at any time, which deletes the prompt and any reply for good. Unopened prompts are deleted after 30 days. |
-| Unwanted? | The recipient can block the sender or report the prompt. The sender is not told: to them it looks unopened. |
+| Unwanted? | The recipient can block the sender or report the prompt. The sender is not told: to them it looks unopened (`openedAt`, `playedAt` masked; `expiresAt` retained). |
 | Price | Free, 20 a day per author. Vox Pop never contacts the recipient; the author shares the link. |
 | Who sees the sender's name? | Anyone with the link, before signing in. Its token is random. Nothing else is shown. |
 
@@ -24,9 +34,12 @@ account, though not a Vox Pop one.
 - **Hidden at the lowest layer.** The prompt and its reply live in an
   `audio.voxpop.space.private` space, so the post's own URI says it is private.
   The four post reads in `apps/vox-pop-api/src/lib/antiphony-client.ts` treat such
-  a post as missing unless the caller passes `includePrivate`. That covers the
-  prompt page, profile, sitemap, OG, oEmbed, embed, exports, MCP, voicemail and
-  scoring at once, and any route added later.
+  a post as missing unless the caller passes `includePrivate`. `listAntiphonyPosts`
+  also passes `excludeSpaceType: SPACE_NSID.Private` server-side when
+  `includePrivate !== true`, eliminating the pagination ceiling while keeping
+  client-side filtering as defense-in-depth. That covers the prompt page,
+  profile, sitemap, OG, oEmbed, embed, exports, MCP, voicemail and scoring at
+  once, and any route added later.
   `apps/vox-pop-api/src/lib/private-post-reads.test.ts` lists the only files
   allowed to pass it.
 - **A resource of its own**, `/api/v1/private-prompts`, not a third `visibility`.
@@ -53,4 +66,5 @@ account, though not a Vox Pop one.
   private prompts.
 - Local tests run against a stand-in for Antiphony. That an anonymous `getPost`
   and an unsigned audio URL both fail has been read in its source, not yet checked
-  live.
+  live. Run `scripts/smoke-private-prompts.mjs` with `VOXPOP_SESSION_TOKEN` +
+  `RECIPIENT` or `APP_DID_SIGNING_KEY` to verify against `api.antiphony.dev`.

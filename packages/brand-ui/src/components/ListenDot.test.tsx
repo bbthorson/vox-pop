@@ -34,6 +34,16 @@ describe('ListenDot', () => {
         expect(await screen.findByRole('button', { name: 'Pause prompt audio' })).toBeInTheDocument();
     });
 
+    it('calls onPlay once audio.play resolves', async () => {
+        const onPlay = vi.fn();
+        const user = userEvent.setup();
+        render(<ListenDot audioUrl={AUDIO} onPlay={onPlay} />);
+
+        await user.click(screen.getByRole('button', { name: 'Play prompt audio' }));
+
+        await waitFor(() => expect(onPlay).toHaveBeenCalledTimes(1));
+    });
+
     it('surfaces a blocked play as a retryable message instead of a dead button', async () => {
         vi.spyOn(window.HTMLMediaElement.prototype, 'play').mockRejectedValue(
             new DOMException('blocked', 'NotAllowedError'),
