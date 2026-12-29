@@ -247,3 +247,35 @@ describe('composeReplyViews — viewerDisplayName', () => {
         expect(view.viewerDisplayName).toBeUndefined();
     });
 });
+
+describe('composeReplyViews — callerProvenance (owner-gated)', () => {
+    const provEnr = new Map<string, ReplyAppEnrichmentRecord>([
+        [
+            'reply9',
+            {
+                id: 'reply9',
+                callerProvenance: {
+                    channel: 'phone',
+                    confidence: 'carrier_attested',
+                    stirAttestation: 'passed_a',
+                    forwarded: false,
+                },
+            },
+        ],
+    ]);
+
+    it('exposes callerProvenance to the root author', () => {
+        const [view] = composeReplyViews([post()], ctx({ enrichments: provEnr, isRootAuthor: true }));
+        expect(view.callerProvenance).toEqual({
+            channel: 'phone',
+            confidence: 'carrier_attested',
+            stirAttestation: 'passed_a',
+            forwarded: false,
+        });
+    });
+
+    it('withholds callerProvenance from non-owner viewers', () => {
+        const [view] = composeReplyViews([post()], ctx({ enrichments: provEnr, isRootAuthor: false }));
+        expect(view.callerProvenance).toBeUndefined();
+    });
+});

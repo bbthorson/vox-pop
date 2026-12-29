@@ -387,10 +387,10 @@ const openRoute = createAppRoute({
 });
 
 app.openapi(openRoute, async (c) => {
-    const uid = c.get('viewerUid')!;
-    const found = await findReceivedPrompt(uid, c.req.valid('param').token);
+    const session = c.get('viewerSession')!;
+    const found = await findReceivedPrompt(session, c.req.valid('param').token);
     if (!found) return c.json(notFound(c), 404);
-    const view = await composeReceivedPrompt(c, uid, found);
+    const view = await composeReceivedPrompt(c, session.uid, found);
     if (!view) return c.json(unavailable(c), 502);
     if (!(await markPrivatePromptOpened(found.prompt.postId))) return c.json(notFound(c), 404);
     return c.json({ success: true as const, data: view }, 200);
@@ -411,7 +411,7 @@ const playedRoute = createAppRoute({
 });
 
 app.openapi(playedRoute, async (c) => {
-    const found = await findReceivedPrompt(c.get('viewerUid')!, c.req.valid('param').token);
+    const found = await findReceivedPrompt(c.get('viewerSession')!, c.req.valid('param').token);
     if (!found) return c.json(notFound(c), 404);
     await markPrivatePromptPlayed(found.prompt.postId);
     return c.json({ success: true as const, data: { done: true as const } }, 200);
@@ -437,9 +437,9 @@ const replyRoute = createAppRoute({
 });
 
 app.openapi(replyRoute, async (c) => {
-    const uid = c.get('viewerUid')!;
+    const session = c.get('viewerSession')!;
     // Before the body: a refused caller should not get to upload 25 MB first.
-    const found = await findReceivedPrompt(uid, c.req.valid('param').token);
+    const found = await findReceivedPrompt(session, c.req.valid('param').token);
     if (!found) return c.json(notFound(c), 404);
     const form = await readRecording(c, ReplyFields);
     if (!form.ok) return c.json(errorEnvelope(c, form.message), 400);
@@ -447,12 +447,12 @@ app.openapi(replyRoute, async (c) => {
     const { prompt } = found;
     const replied = await replyToPrivatePrompt(c, {
         prompt,
-        uid,
+        uid: session.uid,
         recording: { file: form.file, mimeType: form.mimeType, durationMs: form.fields.durationMs },
     });
     if (!replied.ok) return c.json(errorEnvelope(c, replied.message, { code: replied.code }), replied.status);
 
-    runAfterResponse(c, loadUserProfile(uid).then((replier) => notifyPrivateReply(prompt, replier)));
+    runAfterResponse(c, loadUserProfile(session.uid).then((replier) => notifyPrivateReply(prompt, replier)));
     return c.json({ success: true as const, data: { id: replied.id } }, 200);
 });
 
@@ -471,7 +471,7 @@ const blockRoute = createAppRoute({
 });
 
 app.openapi(blockRoute, async (c) => {
-    const found = await findReceivedPrompt(c.get('viewerUid')!, c.req.valid('param').token);
+    const found = await findReceivedPrompt(c.get('viewerSession')!, c.req.valid('param').token);
     if (!found) return c.json(notFound(c), 404);
     await blockPrivatePromptSender(found.prompt.recipientDid, found.prompt.authorUid);
     return c.json({ success: true as const, data: { done: true as const } }, 200);
@@ -504,7 +504,7 @@ const reportRoute = createAppRoute({
 });
 
 app.openapi(reportRoute, async (c) => {
-    const found = await findReceivedPrompt(c.get('viewerUid')!, c.req.valid('param').token);
+    const found = await findReceivedPrompt(c.get('viewerSession')!, c.req.valid('param').token);
     if (!found) return c.json(notFound(c), 404);
     const { reason, details } = c.req.valid('json');
     const { postId, authorUid } = found.prompt;

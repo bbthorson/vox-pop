@@ -3,7 +3,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SPACE_NSID } from 'shared/nsid';
 import type { PrivatePromptReceivedView, PrivatePromptSentView } from 'shared/types/private-prompts';
 import { createPgHarness } from '../../outbound/postgres/testing/harness.js';
-import { asResponder, asUser, jsonRequest } from '../../../testing/requests.js';
+import { asAtprotoResponder, asResponder, asUser, jsonRequest } from '../../../testing/requests.js';
 
 /**
  * Private prompts end to end: the real routes, access rule and SQL, over the
@@ -152,10 +152,16 @@ describe('sending and answering', () => {
         expect(after.reply?.audioUrl).toContain('sig=');
     });
 
-    it('works for a recipient signed in with a reply session', async () => {
+    it('works for a recipient signed in with an AT Protocol reply session', async () => {
         const { token } = await sent();
-        expect((await open(token, asResponder('sara'))).status).toBe(200);
-        expect((await reply(token, asResponder('sara'))).status).toBe(200);
+        expect((await open(token, asAtprotoResponder('sara', SARA_DID))).status).toBe(200);
+        expect((await reply(token, asAtprotoResponder('sara', SARA_DID))).status).toBe(200);
+    });
+
+    it('refuses an SMS-verified reply session even when the account has a linked DID', async () => {
+        const { token } = await sent();
+        expect((await open(token, asResponder('sara'))).status).toBe(404);
+        expect((await reply(token, asResponder('sara'))).status).toBe(404);
     });
 
     it('takes one reply, and another once the first is deleted', async () => {

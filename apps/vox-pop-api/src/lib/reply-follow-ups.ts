@@ -1,3 +1,4 @@
+import type { ReplyCallerProvenance } from 'shared/types/off-protocol-identity';
 import { notifyNewReply } from '../adapters/outbound/push/reply-notifications.js';
 import { enqueueReplyEnrichment } from './enrichment-queue.js';
 import { logger } from './logger.js';
@@ -8,6 +9,7 @@ import {
     loadUserProfile,
     recordOrgPersonReply,
     recordPersonReply,
+    replyAppEnrichmentService,
     setReplyRootPostId,
 } from './ports/bindings.js';
 
@@ -33,6 +35,7 @@ interface ReplyFollowUpInput {
     /** Who recorded the reply. */
     authorUid: string;
     requestId?: string;
+    callerProvenance?: ReplyCallerProvenance;
 }
 
 /**
@@ -41,7 +44,15 @@ interface ReplyFollowUpInput {
  * it to `runAfterResponse`, so the Worker isn't torn down under it.
  */
 export async function runReplyFollowUps(input: ReplyFollowUpInput): Promise<void> {
-    const { postId, promptPostId, promptUri, promptAuthorUid, authorUid, requestId } = input;
+    const {
+        postId,
+        promptPostId,
+        promptUri,
+        promptAuthorUid,
+        authorUid,
+        requestId,
+        callerProvenance,
+    } = input;
     const step = (name: string, work: Promise<unknown>): Promise<unknown> =>
         work.catch((err) => {
             logger.error({ err, requestId, postId, promptPostId }, `[reply-follow-ups] ${name} failed`);
@@ -58,6 +69,14 @@ export async function runReplyFollowUps(input: ReplyFollowUpInput): Promise<void
         // rollup (avg engagement, sentiment) can group by it. A miss is repaired by
         // `scripts/backfill-reply-roots.ts`.
         step('reply root write', setReplyRootPostId(postId, promptPostId)),
+        ...(callerProvenance
+            ? [
+                  step(
+                      'caller provenance write',
+                      replyAppEnrichmentService.update(postId, { callerProvenance }),
+                  ),
+              ]
+            : []),
         // People projection (F5): the audience rollup, at the one place every
         // reply passes through exactly once.
         step('people projection', recordAudienceReply(promptPostId, promptAuthorUid, authorUid)),

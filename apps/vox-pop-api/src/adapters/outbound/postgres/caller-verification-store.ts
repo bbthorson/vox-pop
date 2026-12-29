@@ -4,6 +4,7 @@ import { getSql } from '../../../lib/neon.js';
 import { blindIndex } from '../../../lib/pii-crypto.js';
 import { parseRows, sqlDate } from '../../../lib/sql-rows.js';
 import { promoteOrMergeByPhoneHash } from './user-auth.js';
+import { upgradeReplyProvenanceToSmsVerified } from './reply-app-enrichment.js';
 
 /**
  * Storage for post-call caller-ID verification tokens and SMS opt-outs
@@ -17,6 +18,7 @@ const TokenRowSchema = z.object({
     phone_hash: z.string(),
     unverified_uid: z.string(),
     prompt_post_id: z.string(),
+    reply_post_id: z.string().nullable(),
     creator_handle: z.string().nullable(),
     expires_at: sqlDate,
     verified_at: sqlDate.nullable(),
@@ -47,6 +49,7 @@ export async function startCallerVerification(input: {
     phoneNumber: string;
     unverifiedUid: string;
     promptPostId: string;
+    replyPostId?: string;
     creatorHandle?: string;
 }): Promise<{ optedOut: true } | { optedOut: false; token: string }> {
     const phoneHash = await blindIndex('users.phone', input.phoneNumber);
@@ -59,13 +62,14 @@ export async function startCallerVerification(input: {
     const expiresAt = new Date(Date.now() + TOKEN_TTL_MS).toISOString();
     await getSql()`
         INSERT INTO caller_verifications (
-            token, phone_hash, unverified_uid, prompt_post_id, creator_handle, expires_at
+            token, phone_hash, unverified_uid, prompt_post_id, reply_post_id, creator_handle, expires_at
         )
         VALUES (
             ${token},
             ${phoneHash},
             ${input.unverifiedUid},
             ${input.promptPostId},
+            ${input.replyPostId ?? null},
             ${input.creatorHandle ?? null},
             ${expiresAt}::timestamptz
         )
@@ -80,7 +84,7 @@ export type VerificationStatus = {
 
 export async function getCallerVerification(token: string): Promise<VerificationStatus | null> {
     const rows = parseRows(TokenRowSchema, await getSql()`
-        SELECT token, phone_hash, unverified_uid, prompt_post_id, creator_handle, expires_at, verified_at
+        SELECT token, phone_hash, unverified_uid, prompt_post_id, reply_post_id, creator_handle, expires_at, verified_at
         FROM caller_verifications
         WHERE token = ${token}
     `);
@@ -97,7 +101,7 @@ export async function confirmCallerVerificationToken(
     token: string,
 ): Promise<{ status: 'verified' | 'expired' | 'not_found' }> {
     const rows = parseRows(TokenRowSchema, await getSql()`
-        SELECT token, phone_hash, unverified_uid, prompt_post_id, creator_handle, expires_at, verified_at
+        SELECT token, phone_hash, unverified_uid, prompt_post_id, reply_post_id, creator_handle, expires_at, verified_at
         FROM caller_verifications
         WHERE token = ${token}
     `);
@@ -106,12 +110,15 @@ export async function confirmCallerVerificationToken(
     if (row.verified_at) return { status: 'verified' };
     if (Date.now() > row.expires_at.getTime()) return { status: 'expired' };
 
-    await promoteOrMergeByPhoneHash(row.phone_hash);
+    await promoteOrMergeByPhoneHash(row.phone_hash, { method: 'sms_confirmation' });
     await getSql()`
         UPDATE caller_verifications
             SET verified_at = now()
         WHERE token = ${token} AND verified_at IS NULL
     `;
+    if (row.reply_post_id) {
+        await upgradeReplyProvenanceToSmsVerified([row.reply_post_id]);
+    }
     return { status: 'verified' };
 }
 
@@ -119,23 +126,30 @@ export async function confirmLatestCallerVerificationByPhone(
     phoneNumber: string,
 ): Promise<boolean> {
     const phoneHash = await blindIndex('users.phone', phoneNumber);
-    const rows = parseRows(TokenRowSchema, await getSql()`
-        SELECT token, phone_hash, unverified_uid, prompt_post_id, creator_handle, expires_at, verified_at
-        FROM caller_verifications
-        WHERE phone_hash = ${phoneHash}
-          AND verified_at IS NULL
-          AND expires_at > now()
-        ORDER BY created_at DESC
-        LIMIT 1
-    `);
-    const row = rows[0];
-    if (!row) return false;
+    const pending = parseRows(
+        z.object({ token: z.string(), reply_post_id: z.string().nullable() }),
+        await getSql()`
+            SELECT token, reply_post_id
+            FROM caller_verifications
+            WHERE phone_hash = ${phoneHash}
+              AND verified_at IS NULL
+              AND expires_at > now()
+            ORDER BY created_at DESC
+        `,
+    );
+    if (pending.length === 0) return false;
 
-    await promoteOrMergeByPhoneHash(phoneHash);
+    await promoteOrMergeByPhoneHash(phoneHash, { method: 'sms_confirmation' });
     await getSql()`
         UPDATE caller_verifications
             SET verified_at = now()
         WHERE phone_hash = ${phoneHash} AND verified_at IS NULL
     `;
+    const replyPostIds = pending
+        .map((r) => r.reply_post_id)
+        .filter((id): id is string => typeof id === 'string' && id.length > 0);
+    if (replyPostIds.length > 0) {
+        await upgradeReplyProvenanceToSmsVerified(replyPostIds);
+    }
     return true;
 }

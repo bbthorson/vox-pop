@@ -63,6 +63,21 @@ function routeApi(overrides: Record<string, unknown> = {}) {
         if (path.startsWith('/api/v1/system/voicemail/routing')) {
             return { success: true, data: { default: DEFAULT_TARGET, options: [EXT_TARGET] } };
         }
+        if (path.startsWith('/api/v1/system/identity/resolve')) {
+            return {
+                success: true,
+                data: {
+                    uid: 'uid_from_phone',
+                    confidence: 'carrier_attested',
+                    stirAttestation: 'passed_a',
+                    stale: false,
+                    created: true,
+                },
+            };
+        }
+        if (path.startsWith('/api/v1/system/caller-verification/start')) {
+            return { success: true, data: { optedOut: false, token: 'tok_123' } };
+        }
         if (path.startsWith('/api/v1/system/users/by-phone')) {
             // `isNewUser: true` — the default fixture is a first-time caller,
             // which is the only case that gets an invite SMS.
@@ -435,11 +450,20 @@ describe('handleRecordingComplete', () => {
         callerPhoneNumber: '+15551234567',
     };
 
-    it("writes the voicemail as a reply post authored by the caller's phone-derived uid", async () => {
-        const actions = await ivr.handleRecordingComplete(ctx);
+    it("writes the voicemail as a reply post authored by the caller's phone-derived uid with provenance", async () => {
+        const actions = await ivr.handleRecordingComplete({
+            ...ctx,
+            stirVerstat: 'TN-Validation-Passed-A',
+            forwarded: false,
+        });
 
-        expect(callTo('/api/v1/system/users/by-phone').options).toMatchObject({
-            body: { phoneNumber: '+15551234567' },
+        expect(callTo('/api/v1/system/identity/resolve').options).toMatchObject({
+            body: {
+                channel: 'phone',
+                identifier: '+15551234567',
+                evidence: { stirVerstat: 'TN-Validation-Passed-A', forwarded: false },
+                createUnverified: true,
+            },
         });
 
         const reply = callTo('/api/v1/system/replies');
@@ -448,10 +472,119 @@ describe('handleRecordingComplete', () => {
                 authorUid: 'uid_from_phone',
                 parentPostId: 'post_ext',
                 embed: { $type: 'dev.antiphony.embed.audio', audio: BLOB },
+                provenance: {
+                    channel: 'phone',
+                    confidence: 'carrier_attested',
+                    stirAttestation: 'passed_a',
+                    forwarded: false,
+                },
             },
         });
 
         expect(actions).toContainEqual({ type: 'hangup' });
+    });
+
+    it('suppresses post-call confirmation SMS when STIR/SHAKEN attestation explicitly failed', async () => {
+        routeApi({
+            '/api/v1/system/identity/resolve': {
+                success: true,
+                data: {
+                    uid: 'uid_unverified',
+                    confidence: 'unverified',
+                    stirAttestation: 'failed',
+                    stale: false,
+                    created: true,
+                },
+            },
+        });
+        const deferred: Promise<unknown>[] = [];
+
+        await ivr.handleRecordingComplete({
+            ...ctx,
+            stirVerstat: 'TN-Validation-Failed',
+            defer: (p) => deferred.push(p),
+        });
+        await Promise.all(deferred);
+
+        expect(
+            vi.mocked(apiRequest).mock.calls.some(([p]) =>
+                p.startsWith('/api/v1/system/caller-verification/start'),
+            ),
+        ).toBe(false);
+        expect(callTo('/api/v1/system/replies').options).toMatchObject({
+            body: {
+                authorUid: 'uid_unverified',
+                provenance: {
+                    channel: 'phone',
+                    confidence: 'unverified',
+                    stirAttestation: 'failed',
+                },
+            },
+        });
+    });
+
+    it('sends post-call confirmation SMS with replyPostId on forwarded calls with stripped STIR', async () => {
+        routeApi({
+            '/api/v1/system/identity/resolve': {
+                success: true,
+                data: {
+                    uid: 'uid_unverified',
+                    confidence: 'unverified',
+                    stirAttestation: 'none',
+                    forwarded: true,
+                    stale: false,
+                    created: true,
+                },
+            },
+        });
+        const deferred: Promise<unknown>[] = [];
+
+        await ivr.handleRecordingComplete({
+            ...ctx,
+            forwarded: true,
+            defer: (p) => deferred.push(p),
+        });
+        await Promise.all(deferred);
+
+        expect(callTo('/api/v1/system/caller-verification/start').options).toMatchObject({
+            body: {
+                phoneNumber: '+15551234567',
+                unverifiedUid: 'uid_unverified',
+                promptPostId: 'post_ext',
+                replyPostId: 'post_reply',
+            },
+        });
+    });
+
+    it('propagates forwarded=1 and hangs up when screening returns block', async () => {
+        routeApi({
+            '/api/v1/system/voicemail/routing': {
+                success: true,
+                data: {
+                    default: DEFAULT_TARGET,
+                    options: [EXT_TARGET],
+                    screening: { action: 'block', matchedRuleId: 'r-1', reason: 'blocklist_stir_failed' },
+                },
+            },
+        });
+        const blocked = await ivr.handleIncomingCall({
+            toAddress: 'sip:alice@voxpop',
+            forwardedFrom: '+15550001111',
+            callerPhoneNumber: '+15551234567',
+            stirVerstat: 'TN-Validation-Failed',
+        });
+        expect(blocked).toEqual([{ type: 'hangup' }]);
+
+        routeApi();
+        const allowed = await ivr.handleIncomingCall({
+            toAddress: 'sip:alice@voxpop',
+            forwardedFrom: '+15550001111',
+            callerPhoneNumber: '+15551234567',
+        });
+        const gather = allowed.find((a) => a.type === 'gather');
+        const record = allowed.find((a) => a.type === 'record');
+        expect(gather?.type === 'gather' && gather.actionUrl).toContain('forwarded=1');
+        expect(record?.type === 'record' && record.actionUrl).toContain('forwarded=1');
     });
 
     it('uploads the recording bytes with the caller as the acting author', async () => {
@@ -482,7 +615,7 @@ describe('handleRecordingComplete', () => {
         await ivr.handleRecordingComplete({ ...ctx, callerPhoneNumber: undefined, callerAddress: '' });
 
         expect(
-            vi.mocked(apiRequest).mock.calls.some(([p]) => p.startsWith('/api/v1/system/users/by-phone')),
+            vi.mocked(apiRequest).mock.calls.some(([p]) => p.startsWith('/api/v1/system/identity/resolve')),
         ).toBe(false);
         expect(callTo('/api/v1/system/replies').options).toMatchObject({
             body: { authorUid: 'guest_sip' },
@@ -490,7 +623,7 @@ describe('handleRecordingComplete', () => {
     });
 
     it('still saves the voicemail when identity resolution fails — an unattributed message beats a lost one', async () => {
-        routeApi({ '/api/v1/system/users/by-phone': Promise.reject(new Error('database down')) });
+        routeApi({ '/api/v1/system/identity/resolve': Promise.reject(new Error('database down')) });
 
         await ivr.handleRecordingComplete(ctx);
 
@@ -520,19 +653,20 @@ describe('handleRecordingComplete', () => {
         expect(vi.mocked(apiRequest)).not.toHaveBeenCalled();
     });
 
-    it('writes the reply without sending any invite SMS', async () => {
-        routeApi({
-            '/api/v1/system/users/by-phone': {
-                success: true,
-                data: { uid: 'uid_from_phone', isNewUser: true },
-            },
+    it('writes the reply without sending any invite SMS for carrier-attested callers', async () => {
+        const actions = await ivr.handleRecordingComplete({
+            ...ctx,
+            stirVerstat: 'TN-Validation-Passed-A',
         });
-
-        const actions = await ivr.handleRecordingComplete(ctx);
 
         expect(callTo('/api/v1/system/replies').options).toMatchObject({
             body: { authorUid: 'uid_from_phone' },
         });
+        expect(
+            vi.mocked(apiRequest).mock.calls.some(([p]) =>
+                p.startsWith('/api/v1/system/caller-verification/start'),
+            ),
+        ).toBe(false);
         expect(actions).toContainEqual({ type: 'hangup' });
     });
 

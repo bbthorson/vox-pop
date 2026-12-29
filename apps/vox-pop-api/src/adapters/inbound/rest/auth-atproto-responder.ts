@@ -12,6 +12,7 @@ import { createAppRoute } from '../../../lib/openapi-route.js';
 import { jsonResponse, errorResponse, envelopeValidationHook } from '../../../lib/openapi-envelopes.js';
 import {
     consumeResponderHandoff,
+    getLinkedDid,
     loadUserProfile,
     writeOAuthState,
 } from '../../../lib/ports/bindings.js';
@@ -50,8 +51,10 @@ import { VerifyOtpDataSchema } from './auth-otp.js';
  * the sign-in in step 2. The reply is still kept by the prompt's authority —
  * the replier is answering a publisher, not posting to their own repo.
  *
- * The session itself carries no `did` claim: responders never get one
- * (`system-auth-mint.ts`), so this door can never satisfy an admin gate.
+ * Unlike SMS responder sessions (`confidence: 'sms_verified'`), this door stamps
+ * the stored `did` and `confidence: 'did_authenticated'` so DID-addressed
+ * private prompts can tell cryptographic OAuth apart from SMS OTP. It can still
+ * never reach `/admin/*`, because `requireAdmin()` enforces `audience === 'creator'`.
  *
  * Unauthenticated by design, like `/auth/otp/verify`: the code and the verifier
  * are the authentication. A wrong verifier, a used code and an expired one are
@@ -109,16 +112,26 @@ authAtprotoResponderRouter.openapi(
         }
         const { uid } = entry;
 
+        const linkedDid = await getLinkedDid(uid);
+        if (!linkedDid) {
+            return c.json(
+                errorEnvelope(c, 'Invalid or expired sign-in code', { code: 'INVALID_ATPROTO_CODE' }),
+                400,
+            );
+        }
+
         let session;
         try {
-            session = await issueSession(uid, 'responder');
+            session = await issueSession(uid, 'responder', {
+                claims: { did: linkedDid, confidence: 'did_authenticated' },
+            });
         } catch (err) {
             if (!(err instanceof AccountUnavailableError)) throw err;
             return c.json(errorEnvelope(c, err.message, { code: err.code }), 403);
         }
 
         const profile = await loadUserProfile(uid);
-        logger.info({ uid, hasDid: !!profile?.bluesky?.did }, '[auth-atproto-responder] responder signed in');
+        logger.info({ uid, hasDid: true }, '[auth-atproto-responder] responder signed in');
 
         return c.json(
             {

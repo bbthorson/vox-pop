@@ -152,6 +152,14 @@ export const requireAdmin = (): MiddlewareHandler => {
             return notFound();
         }
 
+        if (session.audience !== 'creator') {
+            logger.info(
+                { requestId, uid: session.uid, audience: session.audience },
+                '[admin-auth] session audience is not creator; refusing',
+            );
+            return notFound();
+        }
+
         // `VerifiedSession` carries claims as an index signature, so `did` is
         // `unknown` here. Narrowed rather than cast: the claim arrives from a
         // token, and "it verified" says nothing about the shape of a custom

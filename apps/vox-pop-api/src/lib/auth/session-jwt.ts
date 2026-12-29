@@ -18,6 +18,7 @@ import {
     type SessionAudience,
 } from '@vox-pop/shared';
 import { logger } from '../logger.js';
+import type { IdentityConfidence } from 'shared/types/off-protocol-identity';
 import type { VerifiedSession } from '../identity/ports.js';
 
 /**
@@ -308,6 +309,11 @@ interface SessionJwtClaims {
      * is meaningful — never default it.
      */
     did?: string;
+    /**
+     * Explicit identity confidence tier established by the authentication door
+     * (`did_authenticated` for AT Protocol OAuth, `sms_verified` for SMS OTP).
+     */
+    confidence?: IdentityConfidence;
 }
 
 interface MintedSessionJwt {
@@ -348,6 +354,7 @@ export async function mintSessionJwt(
     // `did` would read as "verified to have no DID", and the whole value of the
     // claim is that its presence is proof of the OAuth path.
     if (claims.did !== undefined) payload.did = claims.did;
+    if (claims.confidence !== undefined) payload.confidence = claims.confidence;
 
     const token = await new SignJWT(payload)
         .setProtectedHeader({ alg: SESSION_JWT_ALG, kid: active.kid, typ: 'JWT' })

@@ -171,11 +171,14 @@ service trusts its own ingress and drives the canonical write through the BFF.
 
 - **Rate limit:** `write`
 - **Caller:** `telephony` only.
-- **Body:** `{ authorUid: string, parentPostId: string, text?: string, embed?: AudioEmbed }`
+- **Body:** `{ authorUid: string, parentPostId: string, text?: string, embed?: AudioEmbed, provenance?: ReplyCallerProvenance }`
   — text or an audio embed is required; `embed` carries the `BlobRef` from
   `POST /api/v1/system/audio/upload`.
   — `authorUid` is the resolved uid the reply is attributed to, **not** the
   caller's identity.
+  — `provenance` (optional) records honest off-protocol caller verification
+  provenance (`{ channel, confidence, stirAttestation?, forwarded?, verifiedAt? }`)
+  in `reply_enrichments` (`docs/decisions/off-protocol-identity.md`).
 - **Response:** the hydrated reply view — identical shape to user-auth
   `POST /api/v1/replies`.
 
@@ -211,6 +214,15 @@ Nothing in the payload is Twilio-shaped.
     entry, never the whole voicemail.
 - **Latency note:** one Antiphony read per addressable prompt, issued in
   parallel — the caller is on the phone.
+
+#### `POST /api/v1/system/voicemail/routing`
+Preferred inbound-call routing endpoint (keeps caller phone PII out of URL query
+strings) and evaluates the recipient's active screening rules against
+STIR/SHAKEN attestation, forwarding status, and binding freshness.
+
+- **Caller:** `telephony` only.
+- **Body:** `{ uid: string, callerPhoneNumber?: string, stirVerstat?: string, forwarded?: boolean }`
+- **Response:** `{ default: Target | null, options: [{ extension, ...Target }], screening: ScreeningDecision }`
 
 Owner-facing counterpart: `GET|PUT /api/v1/users/me/voicemail*`, which IS in the
 app-facing OpenAPI document.
@@ -283,11 +295,30 @@ capability a handle lookup does not grant. So the uid lookup lives here, behind
 system-auth.
 
 #### `POST /api/v1/system/users/by-phone`
-Find-or-create the identity behind a phone number. **Rate limit:** `write` (it
-mints).
+Find-or-create the identity behind a phone number. Delegates to Job 2
+(`POST /api/v1/system/identity/resolve`) for STIR/SHAKEN attestation and
+freshness handling.
 
-- **Body:** `{ phoneNumber: string }` — **E.164 only**, e.g. `+15551234567`.
-- **Response:** `{ uid: string }`
+- **Body:** `{ phoneNumber: string, trustLevel?: 'verified' | 'attested' | 'unverified', stirVerstat?: string, forwarded?: boolean }` — **E.164 only**, e.g. `+15551234567`.
+- **Response:** `{ uid: string, isNewUser: boolean, phoneVerified: boolean, confidence: IdentityConfidence, stirAttestation?: StirAttestation, stale: boolean, verifiedAt?: string }`
+
+#### `POST /api/v1/system/identity/resolve`
+Job 2 off-protocol identity resolution endpoint (`docs/decisions/off-protocol-identity.md`).
+Never collapses identity to a boolean: returns explicit confidence tier,
+normalized STIR/SHAKEN attestation, forwarding flag, and binding freshness.
+
+- **Caller:** `telephony` only.
+- **Body:** `{ channel: 'phone' | 'email', identifier: string, evidence?: { stirVerstat?: string, forwarded?: boolean, smsVerifiedAt?: string }, createUnverified?: boolean }`
+- **Response:** `{ uid?: string, did?: string, confidence: IdentityConfidence, stirAttestation?: StirAttestation, forwarded?: boolean, verifiedAt?: string, verificationMethod?: PhoneVerificationMethod, stale: boolean, created?: boolean }`
+
+#### `POST /api/v1/system/caller-verification/start`
+Issue a single-use post-call confirmation token for an unverified caller (unless
+opted out via STOP). Suppressed by `apps/telephony` when STIR/SHAKEN explicitly
+failed (`TN-Validation-Failed*`).
+
+- **Caller:** `telephony` only.
+- **Body:** `{ phoneNumber: string, unverifiedUid: string, promptPostId: string, replyPostId?: string, creatorHandle?: string }` — when `replyPostId` is supplied, confirming via SMS `YES` or `/c/:token` upgrades that reply's `reply_enrichments.caller_confidence` from `unverified` to `sms_verified` (never for `caller_stir_attestation = 'failed'`).
+- **Response:** `{ optedOut: true } | { optedOut: false, token: string }`
 
 **This is the identity seam for voicemail.** The uid returned is the *same one*
 the web OTP gate mints for that number, which is what makes a voicemail and an
@@ -634,10 +665,12 @@ creates it.
 | Method(s) | Path | Rate limit | Caller |
 | --- | --- | --- | --- |
 | `POST` | `/api/v1/system/replies` | `write` | apps/telephony |
-| `GET` | `/api/v1/system/voicemail/routing` | `read` | apps/telephony, future Android app |
+| `GET·POST` | `/api/v1/system/voicemail/routing` | `read` | apps/telephony, future Android app |
 | `POST` | `/api/v1/system/audio/upload` | `write` | apps/telephony, future Android app |
 | `GET` | `/api/v1/system/users/:uid` | `read` | apps/telephony |
 | `POST` | `/api/v1/system/users/by-phone` | `write` | apps/telephony |
+| `POST` | `/api/v1/system/identity/resolve` | — | apps/telephony |
+| `POST` | `/api/v1/system/caller-verification/start` | — | apps/telephony |
 | `GET` | `/api/v1/call-forwarding/by-phone`, `/by-dedicated` | `read` | apps/telephony |
 | `GET` | `/api/v1/system/connectors/:connectorType/config` | `read` | connector services |
 | `PUT` | `/api/v1/system/connectors/:connectorType/routing` | `write` | connector services |

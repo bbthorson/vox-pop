@@ -24,8 +24,9 @@ import type { ReplyAppEnrichmentRecord } from 'shared/types/records';
  * read back correctly (the schema admits it), but leaves the doc carrying dead
  * keys forever.
  */
-export type ReplyAppEnrichmentUpdate = Partial<Omit<ReplyAppEnrichmentRecord, 'id' | 'aiError'>> & {
+export type ReplyAppEnrichmentUpdate = Partial<Omit<ReplyAppEnrichmentRecord, 'id' | 'aiError' | 'callerProvenance'>> & {
     aiError?: string | null;
+    callerProvenance?: ReplyAppEnrichmentRecord['callerProvenance'] | null;
 };
 
 /**

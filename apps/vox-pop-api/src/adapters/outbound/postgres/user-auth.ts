@@ -1,7 +1,11 @@
 import { randomBytes } from 'node:crypto';
 import { getSql } from '../../../lib/neon.js';
 import { z } from 'zod';
-import { parseRows, UidRowSchema } from '../../../lib/sql-rows.js';
+import {
+    PhoneVerificationMethodSchema,
+    type PhoneVerificationMethod,
+} from 'shared/types/off-protocol-identity';
+import { parseRows, sqlDate, UidRowSchema } from '../../../lib/sql-rows.js';
 import { blindIndex, sealPii } from '../../../lib/pii-crypto.js';
 
 /**
@@ -143,9 +147,71 @@ export async function ensureAuthUser(
  * shipped with until 2026-08-06. That is structural here: a failed `SELECT`
  * throws rather than returning no rows.
  */
+export interface PhoneBindingRecord {
+    uid: string;
+    did: string | null;
+    phoneVerified: boolean;
+    phoneVerifiedAt: Date | null;
+    phoneVerificationMethod: PhoneVerificationMethod | null;
+    status: string;
+}
+
+const PhoneBindingRowSchema = z.object({
+    uid: z.string(),
+    bluesky_did: z.string().nullable(),
+    phone_verified: z.boolean(),
+    phone_verified_at: sqlDate.nullable(),
+    phone_verification_method: z.string().nullable(),
+    status: z.string(),
+});
+
+function toPhoneBindingRecord(row: z.infer<typeof PhoneBindingRowSchema>): PhoneBindingRecord {
+    const parsedMethod = row.phone_verification_method
+        ? PhoneVerificationMethodSchema.safeParse(row.phone_verification_method)
+        : undefined;
+    return {
+        uid: row.uid,
+        did: row.bluesky_did,
+        phoneVerified: row.phone_verified,
+        phoneVerifiedAt: row.phone_verified_at,
+        phoneVerificationMethod: parsedMethod?.success ? parsedMethod.data : null,
+        status: row.status,
+    };
+}
+
+/**
+ * Look up both the verified and unverified `users` rows associated with a
+ * phone number's blind index. Returns nulls when absent.
+ */
+export async function findPhoneBindingsByPhone(phoneNumber: string): Promise<{
+    verified: PhoneBindingRecord | null;
+    unverified: PhoneBindingRecord | null;
+}> {
+    const phoneHash = await blindIndex('users.phone', phoneNumber);
+    const rows = parseRows(PhoneBindingRowSchema, await getSql()`
+        SELECT uid, bluesky_did, phone_verified, phone_verified_at, phone_verification_method, status
+        FROM users
+        WHERE phone_hash = ${phoneHash}
+    `);
+    let verified: PhoneBindingRecord | null = null;
+    let unverified: PhoneBindingRecord | null = null;
+    for (const row of rows) {
+        const record = toPhoneBindingRecord(row);
+        if (record.phoneVerified) {
+            verified = record;
+        } else {
+            unverified = record;
+        }
+    }
+    return { verified, unverified };
+}
+
 export async function findOrCreateAuthUserByPhone(
     phoneNumber: string,
+    opts?: { method?: PhoneVerificationMethod },
 ): Promise<{ uid: string; created: boolean }> {
+    const method: PhoneVerificationMethod = opts?.method ?? 'sms_otp';
+    const isSmsMethod = method === 'sms_otp' || method === 'sms_confirmation';
     const sql = getSql();
     const phoneHash = await blindIndex('users.phone', phoneNumber);
 
@@ -160,13 +226,27 @@ export async function findOrCreateAuthUserByPhone(
         if (unverified[0]) {
             await mergeUnverifiedCallerIntoVerified(unverified[0].uid, verified[0].uid);
         }
+        // Only SMS verification refreshes/upgrades an existing verified binding's
+        // timestamp and method; carrier STIR A must never downgrade an SMS-verified row.
+        if (isSmsMethod) {
+            await sql`
+                UPDATE users
+                    SET phone_verified_at = now(),
+                        phone_verification_method = ${method},
+                        updated_at = now()
+                WHERE uid = ${verified[0].uid}
+            `;
+        }
         return { uid: verified[0].uid, created: false };
     }
 
     if (unverified[0]) {
         await sql`
             UPDATE users
-                SET phone_verified = true, updated_at = now()
+                SET phone_verified = true,
+                    phone_verified_at = now(),
+                    phone_verification_method = ${method},
+                    updated_at = now()
             WHERE uid = ${unverified[0].uid}
         `;
         return { uid: unverified[0].uid, created: false };
@@ -176,8 +256,11 @@ export async function findOrCreateAuthUserByPhone(
     const phone = await sealPii('users.phone', uid, phoneNumber);
     try {
         await sql`
-            INSERT INTO users (uid, phone_hash, phone_ciphertext, phone_verified)
-            VALUES (${uid}, ${phone.hash}, ${phone.ciphertext}, true)
+            INSERT INTO users (
+                uid, phone_hash, phone_ciphertext, phone_verified,
+                phone_verified_at, phone_verification_method
+            )
+            VALUES (${uid}, ${phone.hash}, ${phone.ciphertext}, true, now(), ${method})
         `;
         return { uid, created: true };
     } catch (err) {
@@ -267,6 +350,8 @@ export async function mergeUnverifiedCallerIntoVerified(
             SET merged_into_uid  = ${verifiedUid},
                 phone_hash       = NULL,
                 phone_ciphertext = NULL,
+                phone_verified_at = NULL,
+                phone_verification_method = NULL,
                 updated_at       = now()
         WHERE uid = ${unverifiedUid}
     `;
@@ -278,7 +363,9 @@ export async function mergeUnverifiedCallerIntoVerified(
  */
 export async function promoteOrMergeByPhoneHash(
     phoneHash: string,
+    opts?: { method?: PhoneVerificationMethod },
 ): Promise<{ uid: string | null }> {
+    const method: PhoneVerificationMethod = opts?.method ?? 'sms_confirmation';
     const sql = getSql();
     const verified = parseRows(UidRowSchema, await sql`
         SELECT uid FROM users WHERE phone_hash = ${phoneHash} AND phone_verified = true
@@ -291,12 +378,22 @@ export async function promoteOrMergeByPhoneHash(
         if (unverified[0]) {
             await mergeUnverifiedCallerIntoVerified(unverified[0].uid, verified[0].uid);
         }
+        await sql`
+            UPDATE users
+                SET phone_verified_at = now(),
+                    phone_verification_method = ${method},
+                    updated_at = now()
+            WHERE uid = ${verified[0].uid}
+        `;
         return { uid: verified[0].uid };
     }
     if (unverified[0]) {
         await sql`
             UPDATE users
-                SET phone_verified = true, updated_at = now()
+                SET phone_verified = true,
+                    phone_verified_at = now(),
+                    phone_verification_method = ${method},
+                    updated_at = now()
             WHERE uid = ${unverified[0].uid}
         `;
         return { uid: unverified[0].uid };
@@ -322,13 +419,14 @@ export async function promoteOrMergeByPhoneHash(
  * Two ways to reach it — the read finds the number on a different uid, or the
  * read finds nothing and another request claims it before this write lands —
  * and both mean the same thing to the caller, so they collapse to one reason.
- * A number the caller already holds is a no-op success: a double-submit must not
- * error.
+ * A number the caller already holds refreshes `phone_verified_at` and succeeds.
  */
 export async function bindPhoneToAuthUser(
     uid: string,
     phoneNumber: string,
+    opts?: { method?: PhoneVerificationMethod },
 ): Promise<{ ok: true } | { ok: false; reason: 'in-use' }> {
+    const method: PhoneVerificationMethod = opts?.method ?? 'sms_otp';
     const sql = getSql();
     const phone = await sealPii('users.phone', uid, phoneNumber);
 
@@ -336,7 +434,15 @@ export async function bindPhoneToAuthUser(
         SELECT uid FROM users WHERE phone_hash = ${phone.hash} AND phone_verified = true
     `);
     if (existing[0]) {
-        return existing[0].uid === uid ? { ok: true } : { ok: false, reason: 'in-use' };
+        if (existing[0].uid !== uid) return { ok: false, reason: 'in-use' };
+        await sql`
+            UPDATE users
+                SET phone_verified_at = now(),
+                    phone_verification_method = ${method},
+                    updated_at = now()
+            WHERE uid = ${uid}
+        `;
+        return { ok: true };
     }
 
     try {
@@ -345,6 +451,8 @@ export async function bindPhoneToAuthUser(
                 SET phone_hash = ${phone.hash},
                     phone_ciphertext = ${phone.ciphertext},
                     phone_verified = true,
+                    phone_verified_at = now(),
+                    phone_verification_method = ${method},
                     updated_at = now()
             WHERE uid = ${uid}
             RETURNING uid
@@ -381,7 +489,12 @@ export async function bindPhoneToAuthUser(
  */
 export async function unbindPhoneFromAuthUser(uid: string): Promise<{ cleared: boolean }> {
     const cleared = parseRows(UidRowSchema, await getSql()`
-        UPDATE users SET phone_hash = NULL, phone_ciphertext = NULL, updated_at = now()
+        UPDATE users
+            SET phone_hash = NULL,
+                phone_ciphertext = NULL,
+                phone_verified_at = NULL,
+                phone_verification_method = NULL,
+                updated_at = now()
         WHERE uid = ${uid} AND phone_hash IS NOT NULL
         RETURNING uid
     `);

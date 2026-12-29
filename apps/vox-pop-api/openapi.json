@@ -1913,6 +1913,48 @@
                   "skipped_too_short",
                   "gated"
                 ]
+              },
+              "callerProvenance": {
+                "type": "object",
+                "properties": {
+                  "channel": {
+                    "type": "string",
+                    "enum": [
+                      "phone",
+                      "email"
+                    ]
+                  },
+                  "confidence": {
+                    "type": "string",
+                    "enum": [
+                      "unverified",
+                      "carrier_attested",
+                      "sms_verified",
+                      "did_authenticated"
+                    ]
+                  },
+                  "stirAttestation": {
+                    "type": "string",
+                    "enum": [
+                      "passed_a",
+                      "passed_b",
+                      "passed_c",
+                      "failed",
+                      "none"
+                    ]
+                  },
+                  "forwarded": {
+                    "type": "boolean"
+                  },
+                  "verifiedAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": [
+                  "channel",
+                  "confidence"
+                ]
               }
             },
             "required": [

@@ -19,6 +19,10 @@ vi.mock('../../outbound/postgres/user-identity-write.js', () => ({
     setUserTier: vi.fn(),
 }));
 
+vi.mock('../../../lib/off-protocol-identity.js', () => ({
+    resolveOffProtocolIdentity: vi.fn(),
+}));
+
 vi.mock('../../../lib/auth/session-verifier.js', () =>
     import('../../../testing/session.js').then((m) => m.sessionVerifierModule()),
 );
@@ -26,9 +30,10 @@ vi.mock('../../../lib/auth/session-verifier.js', () =>
 
 const { app } = await import('../../../app.js');
 const { loadUserProfile } = await import('../../outbound/postgres/user-profile-read.js');
-const { ensureUserForPhone, ensureUnverifiedCallerForPhone, setUserTier } = await import(
+const { ensureUserForPhone, setUserTier } = await import(
     '../../outbound/postgres/user-identity-write.js'
 );
+const { resolveOffProtocolIdentity } = await import('../../../lib/off-protocol-identity.js');
 
 let sysAuth: Record<string, string>;
 
@@ -68,43 +73,86 @@ describe('POST /system/users/by-phone', () => {
     it('401s without system-auth — this MINTS an identity', async () => {
         const res = await byPhone({ phoneNumber: '+15551234567' }, {});
         expect(res.status).toBe(401);
-        expect(ensureUserForPhone).not.toHaveBeenCalled();
+        expect(resolveOffProtocolIdentity).not.toHaveBeenCalled();
     });
 
-    it('returns the uid behind a phone number', async () => {
-        vi.mocked(ensureUserForPhone).mockResolvedValue({ uid: 'uid_phone', created: false });
+    it('returns the uid behind a phone number with confidence metadata', async () => {
+        vi.mocked(resolveOffProtocolIdentity).mockResolvedValue({
+            uid: 'uid_phone',
+            confidence: 'carrier_attested',
+            stirAttestation: 'passed_a',
+            stale: false,
+            created: false,
+        });
 
         const res = await byPhone({ phoneNumber: '+15551234567' });
         const body = await res.json();
 
         expect(res.status).toBe(200);
-        expect(body.data).toEqual({ uid: 'uid_phone', isNewUser: false, phoneVerified: true });
-        expect(ensureUserForPhone).toHaveBeenCalledWith('+15551234567');
+        expect(body.data).toEqual({
+            uid: 'uid_phone',
+            isNewUser: false,
+            phoneVerified: true,
+            confidence: 'carrier_attested',
+            stirAttestation: 'passed_a',
+            stale: false,
+        });
+        expect(resolveOffProtocolIdentity).toHaveBeenCalledWith({
+            channel: 'phone',
+            identifier: '+15551234567',
+            evidence: { stirVerstat: 'TN-Validation-Passed-A' },
+            createUnverified: true,
+        });
     });
 
-    it('routes unverified callers to ensureUnverifiedCallerForPhone', async () => {
-        vi.mocked(ensureUnverifiedCallerForPhone).mockResolvedValue({ uid: 'uid_unverified', created: true });
+    it('routes unverified callers without STIR A to unverified resolution', async () => {
+        vi.mocked(resolveOffProtocolIdentity).mockResolvedValue({
+            uid: 'uid_unverified',
+            confidence: 'unverified',
+            stirAttestation: 'none',
+            stale: false,
+            created: true,
+        });
 
         const res = await byPhone({ phoneNumber: '+15551234567', trustLevel: 'unverified' });
         const body = await res.json();
 
         expect(res.status).toBe(200);
-        expect(body.data).toEqual({ uid: 'uid_unverified', isNewUser: true, phoneVerified: false });
-        expect(ensureUnverifiedCallerForPhone).toHaveBeenCalledWith('+15551234567');
-        expect(ensureUserForPhone).not.toHaveBeenCalled();
+        expect(body.data).toEqual({
+            uid: 'uid_unverified',
+            isNewUser: true,
+            phoneVerified: false,
+            confidence: 'unverified',
+            stirAttestation: 'none',
+            stale: false,
+        });
+        expect(resolveOffProtocolIdentity).toHaveBeenCalledWith({
+            channel: 'phone',
+            identifier: '+15551234567',
+            evidence: {},
+            createUnverified: true,
+        });
     });
 
     it('reports the first sight of a number, which is what gates the SMS invite', async () => {
-        // Telephony sends an invite SMS only when this says the caller is new.
-        // Answered here because this is the only place that knows: the row is
-        // created by the same statement that reports it. Guessing on the
-        // telephony side is what produced an invite on *every* voicemail from
-        // an unregistered caller.
-        vi.mocked(ensureUserForPhone).mockResolvedValue({ uid: 'uid_new', created: true });
+        vi.mocked(resolveOffProtocolIdentity).mockResolvedValue({
+            uid: 'uid_new',
+            confidence: 'carrier_attested',
+            stirAttestation: 'passed_a',
+            stale: false,
+            created: true,
+        });
 
         const res = await byPhone({ phoneNumber: '+15551234567' });
 
-        expect((await res.json()).data).toEqual({ uid: 'uid_new', isNewUser: true, phoneVerified: true });
+        expect((await res.json()).data).toEqual({
+            uid: 'uid_new',
+            isNewUser: true,
+            phoneVerified: true,
+            confidence: 'carrier_attested',
+            stirAttestation: 'passed_a',
+            stale: false,
+        });
     });
 
     // Normalizing a malformed number could resolve it to a DIFFERENT person's

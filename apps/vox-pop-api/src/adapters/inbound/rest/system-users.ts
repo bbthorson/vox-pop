@@ -5,11 +5,10 @@ import { rateLimit, RATE_LIMITS } from '../../../middleware/rate-limit.js';
 import { errorEnvelope } from '../../../lib/error-envelope.js';
 import { logger } from '../../../lib/logger.js';
 import {
-    ensureUnverifiedCallerForPhone,
-    ensureUserForPhone,
     loadUserProfile,
     setUserTier,
 } from '../../../lib/ports/bindings.js';
+import { resolveOffProtocolIdentity } from '../../../lib/off-protocol-identity.js';
 
 /**
  * System-auth user reads/mints for sibling services, mounted under
@@ -31,10 +30,10 @@ import {
  *
  * ## `POST /by-phone`
  *
- * The identity seam for voicemail. See `ensureUserForPhone` — the uid it
- * returns is the same one the web OTP gate mints for that number, which is what
- * lets a voicemail and an on-domain reply from the same person be one person.
- * A mint, so: system-auth + the write rate-limit.
+ * The identity seam for voicemail. Delegates to Job 2
+ * (`lib/off-protocol-identity.ts`) so callers sharing the phone number follow
+ * the exact same STIR/SHAKEN attestation and freshness rules as
+ * `POST /api/v1/system/identity/resolve`.
  *
  * ## `PUT /:uid/tier` — the manual-grant path
  *
@@ -65,7 +64,9 @@ const PhoneSchema = z.string().regex(/^\+[1-9]\d{6,14}$/, 'phoneNumber must be E
 
 const ByPhoneBodySchema = z.object({
     phoneNumber: PhoneSchema,
-    trustLevel: z.enum(['verified', 'attested', 'unverified']).optional().default('verified'),
+    trustLevel: z.enum(['verified', 'attested', 'unverified']).optional(),
+    stirVerstat: z.string().optional(),
+    forwarded: z.boolean().optional(),
 });
 
 const app = new Hono();
@@ -88,12 +89,38 @@ app.post('/by-phone', requireSystemAuth({ callers: ['telephony'] }), async (c) =
         return c.json(errorEnvelope(c, 'Invalid request body', { issues: parsed.error.issues }), 400);
     }
 
-    const phoneVerified = parsed.data.trustLevel === 'verified';
-    const { uid, created } = phoneVerified
-        ? await ensureUserForPhone(parsed.data.phoneNumber)
-        : await ensureUnverifiedCallerForPhone(parsed.data.phoneNumber);
+    // Legacy `trustLevel: 'verified'` (or omitted, matching previous default)
+    // maps to STIR A when explicit `stirVerstat` is absent.
+    const stirVerstat =
+        parsed.data.stirVerstat ??
+        ((parsed.data.trustLevel ?? 'verified') === 'verified'
+            ? 'TN-Validation-Passed-A'
+            : undefined);
+
+    const resolution = await resolveOffProtocolIdentity({
+        channel: 'phone',
+        identifier: parsed.data.phoneNumber,
+        evidence: {
+            ...(stirVerstat !== undefined ? { stirVerstat } : {}),
+            ...(parsed.data.forwarded !== undefined ? { forwarded: parsed.data.forwarded } : {}),
+        },
+        createUnverified: true,
+    });
+
+    const phoneVerified = resolution.confidence !== 'unverified';
     return c.json(
-        { success: true as const, data: { uid, isNewUser: created, phoneVerified } },
+        {
+            success: true as const,
+            data: {
+                uid: resolution.uid!,
+                isNewUser: resolution.created ?? false,
+                phoneVerified,
+                confidence: resolution.confidence,
+                stirAttestation: resolution.stirAttestation,
+                stale: resolution.stale,
+                ...(resolution.verifiedAt ? { verifiedAt: resolution.verifiedAt } : {}),
+            },
+        },
         200,
     );
 });

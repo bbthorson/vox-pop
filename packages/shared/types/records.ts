@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { BlobRefSchema } from './blob';
+import { ReplyCallerProvenanceSchema } from './off-protocol-identity';
 
 // #region URL Helpers
 // =================================================================================================
@@ -337,6 +338,8 @@ export const ReplyAppEnrichmentRecordSchema = z.object({
      *  Nullable+optional (like `displayName`): un-archiving / marking unread may
      *  merge-write `null` rather than omit, and Zod `.optional()` rejects null. */
     readAt: TimestampSchema.nullable().optional(),
+    /** Off-protocol caller verification provenance for phone-originated replies. */
+    callerProvenance: ReplyCallerProvenanceSchema.optional(),
 });
 export type ReplyAppEnrichmentRecord = z.infer<typeof ReplyAppEnrichmentRecordSchema>;
 

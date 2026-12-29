@@ -173,3 +173,58 @@ describe('GET /system/voicemail/routing', () => {
         expect(body.data.options[0].extension).toBe('101');
     });
 });
+
+describe('POST /system/voicemail/routing', () => {
+    it('evaluates active screening rules for the caller and returns screening decision', async () => {
+        const { screeningService } = await import('../../../lib/ports/bindings.js');
+        vi.spyOn(screeningService, 'getActiveRules').mockResolvedValue([
+            {
+                id: 'rule-mom',
+                ownerId: 'owner',
+                e164: '+15551234567',
+                label: 'Mom',
+                action: 'allow',
+                source: 'manual',
+                expiresAt: null,
+                createdAt: new Date('2026-01-01T00:00:00.000Z'),
+            },
+        ]);
+        vi.mocked(getVoicemailRouting).mockResolvedValue({
+            defaultPromptId: 'p_default',
+            extensions: {},
+        });
+        vi.mocked(getAntiphonyPost).mockResolvedValue(antiphonyOk(post('p_default')));
+
+        const postRouting = (body: unknown) =>
+            app().request('/api/v1/system/voicemail/routing', {
+                method: 'POST',
+                headers: { ...sysAuth, 'content-type': 'application/json' },
+                body: JSON.stringify(body),
+            });
+
+        const failedRes = await postRouting({
+            uid: 'owner',
+            callerPhoneNumber: '+15551234567',
+            stirVerstat: 'TN-Validation-Failed',
+        });
+        expect(failedRes.status).toBe(200);
+        const failedJson = await failedRes.json();
+        expect(failedJson.data.default.postId).toBe('p_default');
+        expect(failedJson.data.screening).toEqual({
+            action: 'voicemail_only',
+            matchedRuleId: 'rule-mom',
+            reason: 'allowlist_stir_failed',
+        });
+
+        const forwardedRes = await postRouting({
+            uid: 'owner',
+            callerPhoneNumber: '+15551234567',
+            forwarded: true,
+        });
+        expect((await forwardedRes.json()).data.screening).toEqual({
+            action: 'voicemail_only',
+            matchedRuleId: 'rule-mom',
+            reason: 'allowlist_forwarded_stripped',
+        });
+    });
+});

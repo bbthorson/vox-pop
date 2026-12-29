@@ -52,16 +52,25 @@ export const ensureUserStub = (uid: string): Promise<boolean> =>
 
 export const ensureUserForPhone = (
     phoneNumber: string,
+    opts?: Parameters<typeof postgresIdentityWrite.ensureUserForPhone>[1],
 ): Promise<{ uid: string; created: boolean }> =>
-    postgresIdentityWrite.ensureUserForPhone(phoneNumber);
+    opts === undefined
+        ? postgresIdentityWrite.ensureUserForPhone(phoneNumber)
+        : postgresIdentityWrite.ensureUserForPhone(phoneNumber, opts);
 
 export const ensureUnverifiedCallerForPhone = (
     phoneNumber: string,
 ): Promise<{ uid: string; created: boolean }> =>
     postgresIdentityWrite.ensureUnverifiedCallerForPhone(phoneNumber);
 
-export const linkPhoneToUser = (uid: string, phoneNumber: string): Promise<void> =>
-    postgresIdentityWrite.linkPhoneToUser(uid, phoneNumber);
+export const linkPhoneToUser = (
+    uid: string,
+    phoneNumber: string,
+    opts?: Parameters<typeof postgresIdentityWrite.linkPhoneToUser>[2],
+): Promise<void> =>
+    opts === undefined
+        ? postgresIdentityWrite.linkPhoneToUser(uid, phoneNumber)
+        : postgresIdentityWrite.linkPhoneToUser(uid, phoneNumber, opts);
 
 export const purgeOrphanedUser = (uid: string): Promise<void> =>
     postgresIdentityWrite.purgeOrphanedUser(uid);
@@ -115,16 +124,27 @@ export const ensureAuthUser = (
     profile?: { phoneNumber?: string; displayName?: string },
 ): Promise<boolean> => postgresUserAuth.ensureAuthUser(uid, profile);
 
+export type { PhoneBindingRecord } from '../../adapters/outbound/postgres/user-auth.js';
+
+export const findPhoneBindingsByPhone = (
+    phoneNumber: string,
+): Promise<{
+    verified: postgresUserAuth.PhoneBindingRecord | null;
+    unverified: postgresUserAuth.PhoneBindingRecord | null;
+}> => postgresUserAuth.findPhoneBindingsByPhone(phoneNumber);
+
 export const findOrCreateAuthUserByPhone = (
     phoneNumber: string,
+    opts?: Parameters<typeof postgresUserAuth.findOrCreateAuthUserByPhone>[1],
 ): Promise<{ uid: string; created: boolean }> =>
-    postgresUserAuth.findOrCreateAuthUserByPhone(phoneNumber);
+    postgresUserAuth.findOrCreateAuthUserByPhone(phoneNumber, opts);
 
 export const bindPhoneToAuthUser = (
     uid: string,
     phoneNumber: string,
+    opts?: Parameters<typeof postgresUserAuth.bindPhoneToAuthUser>[2],
 ): ReturnType<typeof postgresUserAuth.bindPhoneToAuthUser> =>
-    postgresUserAuth.bindPhoneToAuthUser(uid, phoneNumber);
+    postgresUserAuth.bindPhoneToAuthUser(uid, phoneNumber, opts);
 
 export const unbindPhoneFromAuthUser = (
     uid: string,

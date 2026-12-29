@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { toProfileViewBasic, type ProfileView } from 'shared/types/views';
 import { ReplierForOwner as ReplierForOwnerComponent } from './openapi-components.js';
 import type { ReplyAppEnrichmentRecord } from 'shared/types/records';
+import { ReplyCallerProvenanceSchema } from 'shared/types/off-protocol-identity';
 import { AntiphonyPostViewSchema, postIdFromUri, type AntiphonyPostView } from './antiphony-post-view.js';
 import { resolveReplierIdentities } from './reply-identity.js';
 import { personEnrichmentsService, replyAppEnrichmentService } from './ports/bindings.js';
@@ -49,6 +50,8 @@ export const ComposedReplyViewSchema = AntiphonyPostViewSchema.extend({
     aiSummary: z.string().optional(),
     aiLabels: z.array(z.string()).optional(),
     aiStatus: z.enum(['pending', 'complete', 'error', 'skipped_too_short', 'gated']).optional(),
+    /** Off-protocol caller verification provenance (owner-only). */
+    callerProvenance: ReplyCallerProvenanceSchema.optional(),
 }).openapi('ComposedReplyView');
 export type ComposedReplyView = z.infer<typeof ComposedReplyViewSchema>;
 
@@ -101,6 +104,7 @@ export function composeReplyViews(posts: AntiphonyPostView[], ctx: ComposeContex
             aiSummary: enr?.aiSummary,
             aiLabels: enr?.aiLabels,
             aiStatus: enr?.aiStatus,
+            ...(enr?.callerProvenance ? { callerProvenance: enr.callerProvenance } : {}),
         };
     });
 }

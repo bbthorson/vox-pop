@@ -118,4 +118,66 @@ describe('caller-ID verification & unverified callers', () => {
         });
         expect((await startOptIn.json() as { data: { action: string } }).data.action).toBe('opted_in');
     });
+
+    it('upgrades unverified reply provenance to sms_verified on confirm, never when STIR failed', async () => {
+        const unverified = await findOrCreateUnverifiedCallerByPhone('+15552223333');
+        await harness.db.query(
+            `INSERT INTO reply_enrichments (post_id, caller_channel, caller_confidence, caller_stir_attestation)
+             VALUES ('reply-forwarded', 'phone', 'unverified', 'none'),
+                    ('reply-failed', 'phone', 'unverified', 'failed')`,
+        );
+
+        await app().request('/api/v1/system/caller-verification/start', {
+            method: 'POST',
+            headers: { ...sys, 'content-type': 'application/json' },
+            body: JSON.stringify({
+                phoneNumber: '+15552223333',
+                unverifiedUid: unverified.uid,
+                promptPostId: 'p-1',
+                replyPostId: 'reply-forwarded',
+            }),
+        });
+        await app().request('/api/v1/system/caller-verification/start', {
+            method: 'POST',
+            headers: { ...sys, 'content-type': 'application/json' },
+            body: JSON.stringify({
+                phoneNumber: '+15552223333',
+                unverifiedUid: unverified.uid,
+                promptPostId: 'p-1',
+                replyPostId: 'reply-failed',
+            }),
+        });
+
+        const confirm = await app().request('/api/v1/system/caller-verification/sms-reply', {
+            method: 'POST',
+            headers: { ...sys, 'content-type': 'application/json' },
+            body: JSON.stringify({ phoneNumber: '+15552223333', body: 'YES' }),
+        });
+        expect(confirm.status).toBe(200);
+        expect(((await confirm.json()) as { data: { action: string } }).data.action).toBe('verified');
+
+        const { rows } = await harness.db.query<{
+            post_id: string;
+            caller_confidence: string;
+            caller_stir_attestation: string;
+            caller_verified_at: Date | null;
+        }>(
+            `SELECT post_id, caller_confidence, caller_stir_attestation, caller_verified_at
+             FROM reply_enrichments
+             WHERE post_id IN ('reply-forwarded', 'reply-failed')
+             ORDER BY post_id`,
+        );
+        expect(rows[0]).toMatchObject({
+            post_id: 'reply-failed',
+            caller_confidence: 'unverified',
+            caller_stir_attestation: 'failed',
+            caller_verified_at: null,
+        });
+        expect(rows[1]).toMatchObject({
+            post_id: 'reply-forwarded',
+            caller_confidence: 'sms_verified',
+            caller_stir_attestation: 'none',
+        });
+        expect(rows[1]?.caller_verified_at).toBeInstanceOf(Date);
+    });
 });
