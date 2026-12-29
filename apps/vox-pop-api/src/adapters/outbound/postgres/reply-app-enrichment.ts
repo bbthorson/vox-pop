@@ -1,4 +1,9 @@
 import { ReplyAppEnrichmentRecordSchema, type ReplyAppEnrichmentRecord } from 'shared/types/records';
+import {
+    IdentityConfidenceSchema,
+    OffProtocolChannelSchema,
+    StirAttestationSchema,
+} from 'shared/types/off-protocol-identity';
 import type {
     PipelineCountWindow,
     ReplyAppEnrichmentDependencies,
@@ -39,6 +44,11 @@ const EnrichmentRowSchema = z.object({
     engagement_score: sqlNumber.nullable(),
     status: z.string().nullable(),
     read_at: sqlDate.nullable(),
+    caller_channel: z.string().nullable(),
+    caller_confidence: z.string().nullable(),
+    caller_stir_attestation: z.string().nullable(),
+    caller_forwarded: z.boolean().nullable(),
+    caller_verified_at: sqlDate.nullable(),
 });
 type EnrichmentRow = z.infer<typeof EnrichmentRowSchema>;
 
@@ -53,6 +63,23 @@ const PipelineCountRowSchema = z.object({
     gated: sqlNumber,
     total: sqlNumber,
 });
+
+function buildCallerProvenance(row: EnrichmentRow): unknown {
+    if (!row.caller_channel || !row.caller_confidence) return undefined;
+    const channel = OffProtocolChannelSchema.safeParse(row.caller_channel);
+    const confidence = IdentityConfidenceSchema.safeParse(row.caller_confidence);
+    if (!channel.success || !confidence.success) return undefined;
+    const stir = row.caller_stir_attestation
+        ? StirAttestationSchema.safeParse(row.caller_stir_attestation)
+        : undefined;
+    return {
+        channel: channel.data,
+        confidence: confidence.data,
+        ...(stir?.success ? { stirAttestation: stir.data } : {}),
+        ...(row.caller_forwarded !== null ? { forwarded: row.caller_forwarded } : {}),
+        ...(row.caller_verified_at ? { verifiedAt: row.caller_verified_at.toISOString() } : {}),
+    };
+}
 
 /**
  * Row → record, dropping NULLs rather than passing them through.
@@ -78,6 +105,7 @@ function rowToRecord(row: EnrichmentRow): unknown {
         engagementScore: row.engagement_score ?? undefined,
         status: row.status ?? undefined,
         readAt: row.read_at ?? undefined,
+        callerProvenance: buildCallerProvenance(row),
     };
 }
 
@@ -121,7 +149,8 @@ async function fetchEnrichments(postIds: string[]): Promise<Map<string, ReplyApp
     const rows: unknown[] = await getSql()`
         SELECT post_id, notes, ai_status, ai_error, ai_attempted_at, ai_summary,
                ai_labels, transcription, sentiment, energy_level, engagement_score,
-               status, read_at
+               status, read_at, caller_channel, caller_confidence,
+               caller_stir_attestation, caller_forwarded, caller_verified_at
         FROM reply_enrichments
         WHERE post_id = ANY(${uniqueIds}::text[])
     `;
@@ -200,7 +229,8 @@ export const postgresReplyAppEnrichmentDependencies: ReplyAppEnrichmentDependenc
             INSERT INTO reply_enrichments (
                 post_id, notes, ai_status, ai_error, ai_attempted_at, ai_summary,
                 ai_labels, transcription, sentiment, energy_level, engagement_score,
-                status, read_at
+                status, read_at, caller_channel, caller_confidence,
+                caller_stir_attestation, caller_forwarded, caller_verified_at
             )
             SELECT ${postId},
                    patch ->> 'notes',
@@ -221,22 +251,32 @@ export const postgresReplyAppEnrichmentDependencies: ReplyAppEnrichmentDependenc
                    patch ->> 'energyLevel',
                    (patch ->> 'engagementScore')::double precision,
                    patch ->> 'status',
-                   (patch ->> 'readAt')::timestamptz
+                   (patch ->> 'readAt')::timestamptz,
+                   patch -> 'callerProvenance' ->> 'channel',
+                   patch -> 'callerProvenance' ->> 'confidence',
+                   patch -> 'callerProvenance' ->> 'stirAttestation',
+                   (patch -> 'callerProvenance' ->> 'forwarded')::boolean,
+                   (patch -> 'callerProvenance' ->> 'verifiedAt')::timestamptz
             FROM p
             ON CONFLICT (post_id) DO UPDATE SET
-                notes            = CASE WHEN (SELECT patch FROM p) ? 'notes'            THEN EXCLUDED.notes            ELSE reply_enrichments.notes            END,
-                ai_status        = CASE WHEN (SELECT patch FROM p) ? 'aiStatus'         THEN EXCLUDED.ai_status        ELSE reply_enrichments.ai_status        END,
-                ai_error         = CASE WHEN (SELECT patch FROM p) ? 'aiError'          THEN EXCLUDED.ai_error         ELSE reply_enrichments.ai_error         END,
-                ai_attempted_at  = CASE WHEN (SELECT patch FROM p) ? 'aiAttemptedAt'    THEN EXCLUDED.ai_attempted_at  ELSE reply_enrichments.ai_attempted_at  END,
-                ai_summary       = CASE WHEN (SELECT patch FROM p) ? 'aiSummary'        THEN EXCLUDED.ai_summary       ELSE reply_enrichments.ai_summary       END,
-                ai_labels        = CASE WHEN (SELECT patch FROM p) ? 'aiLabels'         THEN EXCLUDED.ai_labels        ELSE reply_enrichments.ai_labels        END,
-                transcription    = CASE WHEN (SELECT patch FROM p) ? 'transcription'    THEN EXCLUDED.transcription    ELSE reply_enrichments.transcription    END,
-                sentiment        = CASE WHEN (SELECT patch FROM p) ? 'sentiment'        THEN EXCLUDED.sentiment        ELSE reply_enrichments.sentiment        END,
-                energy_level     = CASE WHEN (SELECT patch FROM p) ? 'energyLevel'      THEN EXCLUDED.energy_level     ELSE reply_enrichments.energy_level     END,
-                engagement_score = CASE WHEN (SELECT patch FROM p) ? 'engagementScore'  THEN EXCLUDED.engagement_score ELSE reply_enrichments.engagement_score END,
-                status           = CASE WHEN (SELECT patch FROM p) ? 'status'           THEN EXCLUDED.status           ELSE reply_enrichments.status           END,
-                read_at          = CASE WHEN (SELECT patch FROM p) ? 'readAt'           THEN EXCLUDED.read_at          ELSE reply_enrichments.read_at          END,
-                updated_at       = now()
+                notes                   = CASE WHEN (SELECT patch FROM p) ? 'notes'            THEN EXCLUDED.notes                   ELSE reply_enrichments.notes                   END,
+                ai_status               = CASE WHEN (SELECT patch FROM p) ? 'aiStatus'         THEN EXCLUDED.ai_status               ELSE reply_enrichments.ai_status               END,
+                ai_error                = CASE WHEN (SELECT patch FROM p) ? 'aiError'          THEN EXCLUDED.ai_error                ELSE reply_enrichments.ai_error                END,
+                ai_attempted_at         = CASE WHEN (SELECT patch FROM p) ? 'aiAttemptedAt'    THEN EXCLUDED.ai_attempted_at         ELSE reply_enrichments.ai_attempted_at         END,
+                ai_summary              = CASE WHEN (SELECT patch FROM p) ? 'aiSummary'        THEN EXCLUDED.ai_summary              ELSE reply_enrichments.ai_summary              END,
+                ai_labels               = CASE WHEN (SELECT patch FROM p) ? 'aiLabels'         THEN EXCLUDED.ai_labels               ELSE reply_enrichments.ai_labels               END,
+                transcription           = CASE WHEN (SELECT patch FROM p) ? 'transcription'    THEN EXCLUDED.transcription           ELSE reply_enrichments.transcription           END,
+                sentiment               = CASE WHEN (SELECT patch FROM p) ? 'sentiment'        THEN EXCLUDED.sentiment               ELSE reply_enrichments.sentiment               END,
+                energy_level            = CASE WHEN (SELECT patch FROM p) ? 'energyLevel'      THEN EXCLUDED.energy_level            ELSE reply_enrichments.energy_level            END,
+                engagement_score        = CASE WHEN (SELECT patch FROM p) ? 'engagementScore'  THEN EXCLUDED.engagement_score        ELSE reply_enrichments.engagement_score        END,
+                status                  = CASE WHEN (SELECT patch FROM p) ? 'status'           THEN EXCLUDED.status                  ELSE reply_enrichments.status                  END,
+                read_at                 = CASE WHEN (SELECT patch FROM p) ? 'readAt'           THEN EXCLUDED.read_at                 ELSE reply_enrichments.read_at                 END,
+                caller_channel          = CASE WHEN (SELECT patch FROM p) ? 'callerProvenance' THEN EXCLUDED.caller_channel          ELSE reply_enrichments.caller_channel          END,
+                caller_confidence       = CASE WHEN (SELECT patch FROM p) ? 'callerProvenance' THEN EXCLUDED.caller_confidence       ELSE reply_enrichments.caller_confidence       END,
+                caller_stir_attestation = CASE WHEN (SELECT patch FROM p) ? 'callerProvenance' THEN EXCLUDED.caller_stir_attestation ELSE reply_enrichments.caller_stir_attestation END,
+                caller_forwarded        = CASE WHEN (SELECT patch FROM p) ? 'callerProvenance' THEN EXCLUDED.caller_forwarded        ELSE reply_enrichments.caller_forwarded        END,
+                caller_verified_at      = CASE WHEN (SELECT patch FROM p) ? 'callerProvenance' THEN EXCLUDED.caller_verified_at      ELSE reply_enrichments.caller_verified_at      END,
+                updated_at              = now()
         `;
     },
 
@@ -272,7 +312,8 @@ export const postgresReplyAppEnrichmentDependencies: ReplyAppEnrichmentDependenc
         const rows: unknown[] = await getSql()`
             SELECT post_id, notes, ai_status, ai_error, ai_attempted_at, ai_summary,
                    ai_labels, transcription, sentiment, energy_level, engagement_score,
-                   status, read_at
+                   status, read_at, caller_channel, caller_confidence,
+                   caller_stir_attestation, caller_forwarded, caller_verified_at
             FROM reply_enrichments
             WHERE ai_status = ${aiStatus}
             ORDER BY ai_attempted_at ASC NULLS FIRST
@@ -457,4 +498,30 @@ export async function readReplyEnrichmentCreatedAt(postId: string): Promise<Date
     `;
     const [row] = parseRows(CreatedAtRowSchema, rows);
     return row ? row.created_at : null;
+}
+
+/**
+ * Upgrade unverified phone-originated reply provenance to `sms_verified` once
+ * the caller confirms via SMS `YES` or `/c/:token`. Never upgrades replies
+ * whose STIR/SHAKEN attestation explicitly failed, and never overwrites
+ * `carrier_attested` or `did_authenticated` rows.
+ */
+export async function upgradeReplyProvenanceToSmsVerified(postIds: string[]): Promise<number> {
+    const uniqueIds = Array.from(new Set(postIds.filter((id) => id && id.trim())));
+    if (uniqueIds.length === 0) return 0;
+
+    const rows = parseRows(
+        z.object({ post_id: z.string() }),
+        await getSql()`
+            UPDATE reply_enrichments
+               SET caller_confidence  = 'sms_verified',
+                   caller_verified_at = now(),
+                   updated_at         = now()
+             WHERE post_id = ANY(${uniqueIds}::text[])
+               AND caller_confidence = 'unverified'
+               AND caller_stir_attestation IS DISTINCT FROM 'failed'
+            RETURNING post_id
+        `,
+    );
+    return rows.length;
 }

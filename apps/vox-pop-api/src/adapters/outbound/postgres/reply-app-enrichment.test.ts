@@ -298,3 +298,55 @@ describe('countPipeline', () => {
         expect((await deps.getEnrichment('p'))?.aiError).toBeUndefined();
     });
 });
+
+describe('callerProvenance & upgradeReplyProvenanceToSmsVerified', () => {
+    it('round-trips callerProvenance and upgrades only non-failed unverified replies', async () => {
+        const { upgradeReplyProvenanceToSmsVerified } = await import('./reply-app-enrichment.js');
+        const verifiedAt = '2026-12-29T10:00:00.000Z';
+
+        await deps.setEnrichment('r-none', {
+            callerProvenance: {
+                channel: 'phone',
+                confidence: 'unverified',
+                stirAttestation: 'none',
+                forwarded: true,
+            },
+        });
+        await deps.setEnrichment('r-failed', {
+            callerProvenance: {
+                channel: 'phone',
+                confidence: 'unverified',
+                stirAttestation: 'failed',
+            },
+        });
+        await deps.setEnrichment('r-carrier', {
+            callerProvenance: {
+                channel: 'phone',
+                confidence: 'carrier_attested',
+                stirAttestation: 'passed_a',
+                verifiedAt,
+            },
+        });
+
+        expect((await deps.getEnrichment('r-none'))?.callerProvenance).toEqual({
+            channel: 'phone',
+            confidence: 'unverified',
+            stirAttestation: 'none',
+            forwarded: true,
+        });
+        expect((await deps.getEnrichment('r-carrier'))?.callerProvenance).toEqual({
+            channel: 'phone',
+            confidence: 'carrier_attested',
+            stirAttestation: 'passed_a',
+            verifiedAt,
+        });
+
+        const upgraded = await upgradeReplyProvenanceToSmsVerified(['r-none', 'r-failed', 'r-carrier']);
+        expect(upgraded).toBe(1);
+
+        expect((await deps.getEnrichment('r-none'))?.callerProvenance?.confidence).toBe('sms_verified');
+        expect((await deps.getEnrichment('r-none'))?.callerProvenance?.verifiedAt).toBeDefined();
+        expect((await deps.getEnrichment('r-failed'))?.callerProvenance?.confidence).toBe('unverified');
+        expect((await deps.getEnrichment('r-carrier'))?.callerProvenance?.confidence).toBe('carrier_attested');
+    });
+});

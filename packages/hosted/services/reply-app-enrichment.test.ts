@@ -41,11 +41,13 @@ function fakeDeps(initial: ReplyAppEnrichmentRecord[] = []) {
         },
         async setEnrichment(postId, update) {
             setCalls.push({ postId, update });
-            // `aiError: null` is the port's "clear it"; the record type has no null.
-            const { aiError, ...rest } = update;
+            // `aiError: null` and `callerProvenance: null` are the port's "clear it"; the record type has no null.
+            const { aiError, callerProvenance, ...rest } = update;
             const next: ReplyAppEnrichmentRecord = { ...(store.get(postId) ?? { id: postId }), ...rest };
             if (aiError === null) delete next.aiError;
             else if (aiError !== undefined) next.aiError = aiError;
+            if (callerProvenance === null) delete next.callerProvenance;
+            else if (callerProvenance !== undefined) next.callerProvenance = callerProvenance;
             store.set(postId, next);
         },
         async listByAiStatus(aiStatus, limit) {

@@ -1,4 +1,7 @@
+import { parseStirVerstat, type StirAttestation } from 'shared/types/off-protocol-identity';
 import type { Defer } from './after-response.js';
+
+export { parseStirVerstat, type StirAttestation };
 
 /**
  * Provider-agnostic IVR instruction types.
@@ -55,18 +58,17 @@ export type IvrAction =
 
 export type IvrResponse = IvrAction[];
 
+/** @deprecated Use `parseStirVerstat` and `StirAttestation` from `shared/types/off-protocol-identity`. */
 export type CallerTrustLevel = 'verified' | 'attested' | 'unverified';
 
 /**
- * Map Twilio's STIR/SHAKEN `StirVerstat` header to our three trust tiers
- * (`specs/future/atproto-first-replies.md` § 3.2–3.3).
+ * @deprecated Map Twilio's STIR/SHAKEN `StirVerstat` header to legacy three-tier
+ * labels. Prefer `parseStirVerstat` from `shared/types/off-protocol-identity`.
  */
 export function trustLevelFromStirVerstat(stirVerstat?: string): CallerTrustLevel {
-    if (!stirVerstat) return 'unverified';
-    if (stirVerstat === 'TN-Validation-Passed-A') return 'verified';
-    if (stirVerstat === 'TN-Validation-Passed-B' || stirVerstat === 'TN-Validation-Passed-C') {
-        return 'attested';
-    }
+    const attestation = parseStirVerstat(stirVerstat);
+    if (attestation === 'passed_a') return 'verified';
+    if (attestation === 'passed_b' || attestation === 'passed_c') return 'attested';
     return 'unverified';
 }
 
@@ -93,6 +95,8 @@ export interface DigitInputContext {
     digits: string;
     /** STIR/SHAKEN attestation carried from the incoming call. */
     stirVerstat?: string;
+    /** Whether the incoming call arrived via call forwarding (`ForwardedFrom`). */
+    forwarded?: boolean;
     /**
      * Registers best-effort work that must outlive the response (the rendition
      * cache warm). Optional so tests and callers without a runtime context can
@@ -121,6 +125,8 @@ export interface RecordingCompleteContext {
     callerPhoneNumber?: string; // E.164 phone number if available (for SMS invite)
     /** Twilio's STIR/SHAKEN attestation string (`StirVerstat`). */
     stirVerstat?: string;
+    /** Whether the incoming call arrived via call forwarding (`ForwardedFrom`). */
+    forwarded?: boolean;
     /**
      * Registers best-effort work that must outlive the response (the caller
      * invite SMS). See `lib/after-response.ts`.

@@ -8,40 +8,23 @@ import {
     getOrgPromptOwnerships,
     getVoicemailRouting,
     organizationService,
+    screeningService,
 } from '../../../lib/ports/bindings.js';
+import { evaluateCallScreening } from '../../../lib/off-protocol-identity.js';
 import { errorEnvelope } from '../../../lib/error-envelope.js';
 import { logger } from '../../../lib/logger.js';
 
 /**
- * `GET /api/v1/system/voicemail/routing?uid=<uid>` — everything an inbound
- * channel needs to answer a call, in one request (Stream 4 F7 C).
+ * `GET /api/v1/system/voicemail/routing?uid=<uid>` and
+ * `POST /api/v1/system/voicemail/routing` — everything an inbound channel needs
+ * to answer a call, in one request (Stream 4 F7 C + Bridge 3 screening).
  *
- *   { default: Target | null, options: [{ extension, ...Target }] }
+ *   { default: Target | null, options: [{ extension, ...Target }], screening?: ScreeningDecision }
  *   Target = { postId, title, audioUrl?, orgName? }
  *
- * **This is the contract, not the IVR.** apps/telephony is the first caller;
- * the planned Android voicemail app is the second, and a future "configure
- * voicemail" screen reads the same shape. So the route answers the channel-
- * agnostic question — *"which of this user's prompts can a caller reach, and
- * which one do they get by default?"* — and leaves every word the caller
- * actually hears to the channel. Nothing in here is Twilio-shaped.
- *
- * ## Resolution
- *
- * `default` is the owner's configured `defaultPromptId`; if that's unset **or
- * no longer resolves** (they deleted the prompt), it falls back to their newest
- * live prompt. The fallback is what lets voicemail work for someone who has
- * never opened a settings screen — which is everyone today, since the config UI
- * doesn't exist yet. `null` means the user has no prompts at all; the channel
- * decides what to say about that.
- *
- * `options` are the owner's `digits → prompt` extension map, hydrated. A
- * mapping whose post has since been deleted is dropped silently rather than
- * failing the call — a stale extension should cost that one menu entry, never
- * the whole voicemail.
- *
- * System-auth: the acting party is a service, and the "user" here is the
- * *recipient*, resolved out-of-band from the dialed number.
+ * `POST /routing` keeps caller phone PII out of URL query strings and evaluates
+ * the user's active screening rules against STIR/SHAKEN attestation, forwarding
+ * status, and binding freshness (`docs/decisions/off-protocol-identity.md`).
  */
 
 /**
@@ -79,15 +62,10 @@ async function fetchPost(c: Context, postId: string, uid: string): Promise<Antip
     return res.ok ? (res.data ?? null) : null;
 }
 
-// No IP-keyed rateLimit here: server-to-server calls from apps/telephony share
-// one Worker egress IP.
-app.get('/routing', requireSystemAuth({ callers: ['telephony'] }), async (c) => {
-    const parsed = z.object({ uid: z.string().min(1).max(128) }).safeParse({ uid: c.req.query('uid') });
-    if (!parsed.success) {
-        return c.json(errorEnvelope(c, 'Missing or invalid uid query param'), 400);
-    }
-    const { uid } = parsed.data;
-
+async function resolveVoicemailTargets(
+    c: Context,
+    uid: string,
+): Promise<{ default: VoicemailTarget | null; options: Array<{ extension: string } & VoicemailTarget> }> {
     const routing = await getVoicemailRouting(uid);
     const extensionEntries = Object.entries(routing.extensions);
 
@@ -140,7 +118,54 @@ app.get('/routing', requireSystemAuth({ callers: ['telephony'] }), async (c) => 
         })
         .filter((o): o is { extension: string } & VoicemailTarget => o !== null);
 
-    return c.json({ success: true as const, data: { default: defaultTarget, options } }, 200);
+    return { default: defaultTarget, options };
+}
+
+const PostRoutingBodySchema = z.object({
+    uid: z.string().min(1).max(128),
+    callerPhoneNumber: z.string().min(1).max(64).optional(),
+    stirVerstat: z.string().optional(),
+    forwarded: z.boolean().optional(),
+});
+
+// No IP-keyed rateLimit here: server-to-server calls from apps/telephony share
+// one Worker egress IP.
+app.get('/routing', requireSystemAuth({ callers: ['telephony'] }), async (c) => {
+    const parsed = z.object({ uid: z.string().min(1).max(128) }).safeParse({ uid: c.req.query('uid') });
+    if (!parsed.success) {
+        return c.json(errorEnvelope(c, 'Missing or invalid uid query param'), 400);
+    }
+
+    const targets = await resolveVoicemailTargets(c, parsed.data.uid);
+    return c.json({ success: true as const, data: targets }, 200);
+});
+
+app.post('/routing', requireSystemAuth({ callers: ['telephony'] }), async (c) => {
+    let body: unknown;
+    try {
+        body = await c.req.json();
+    } catch {
+        return c.json(errorEnvelope(c, 'Invalid JSON body'), 400);
+    }
+
+    const parsed = PostRoutingBodySchema.safeParse(body);
+    if (!parsed.success) {
+        return c.json(errorEnvelope(c, 'Invalid request body', { issues: parsed.error.issues }), 400);
+    }
+
+    const { uid, callerPhoneNumber, stirVerstat, forwarded } = parsed.data;
+    const [targets, activeRules] = await Promise.all([
+        resolveVoicemailTargets(c, uid),
+        screeningService.getActiveRules(uid),
+    ]);
+    const screening = await evaluateCallScreening({
+        callerPhoneNumber,
+        stirVerstat,
+        forwarded,
+        activeRules,
+    });
+
+    return c.json({ success: true as const, data: { ...targets, screening } }, 200);
 });
 
 export { app as systemVoicemailRoute };

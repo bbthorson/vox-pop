@@ -80,6 +80,16 @@ export const SPACE_NSID = {
 } as const;
 
 /**
+ * Future Vox Pop XRPC method NSIDs for services that may graduate out of
+ * internal BFF modules (`docs/decisions/off-protocol-identity.md`).
+ */
+export const VOXPOP_XRPC_NSID = {
+    ResolveOffProtocolIdentity: 'audio.voxpop.identity.resolveOffProtocol',
+} as const;
+
+export type VoxPopXrpcNsidValue = typeof VOXPOP_XRPC_NSID[keyof typeof VOXPOP_XRPC_NSID];
+
+/**
  * Antiphony's XRPC method NSIDs (`dev.antiphony.audio.*`,
  * `dev.antiphony.tenant.*`) — **re-exported from `@antiphony/shared`**, not
  * restated. These name upstream's methods, so the list is upstream's to grow;

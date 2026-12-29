@@ -4,6 +4,7 @@ import { TimestampSchema } from 'shared/types/records';
 import { promptAnalyticsFromWire } from 'shared/types/prompt-performance';
 import { ProfileViewBasicSchema, ReplierForOwnerSchema } from 'shared/types/views';
 import type { PromptView, ReplyView, ProfileViewBasic } from 'shared/types/views';
+import { ReplyCallerProvenanceSchema } from 'shared/types/off-protocol-identity';
 
 /**
  * Stream 4 F5 (dashboard read-repoint) adapter: maps the BFF's Antiphony-backed
@@ -156,6 +157,7 @@ export const ComposedReplyViewWireSchema = AudioPostViewSchema.extend({
     // this parse and dropped out of the web inbox. The wire contract test now
     // holds this list to the BFF's.
     aiStatus: z.enum(['pending', 'complete', 'error', 'skipped_too_short', 'gated']).optional(),
+    callerProvenance: ReplyCallerProvenanceSchema.optional(),
 });
 type ComposedReplyViewWire = z.infer<typeof ComposedReplyViewWireSchema>;
 
@@ -301,6 +303,7 @@ export function antiphonyReplyToReplyView(v: ComposedReplyViewWire, viewerUid: s
         aiLabels: v.aiLabels,
         aiStatus: v.aiStatus,
         notes: v.notes,
+        ...(v.callerProvenance ? { callerProvenance: v.callerProvenance } : {}),
         record: {
             id: postId,
             promptId,

@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import type { Context } from 'hono';
 import { XRPC_NSID } from 'shared/nsid';
 import { StrongRefSchema, type AudioEmbed, type ReplyRef, type StrongRef } from 'shared/types/audio';
+import type { ReplyCallerProvenance } from 'shared/types/off-protocol-identity';
 import type { AntiphonyPostView } from './antiphony-post-view.js';
 import { postIdFromUri } from './space-uri.js';
 import type { AntiphonyResult } from './antiphony-client.js';
@@ -56,6 +57,7 @@ interface CreateReplyInput {
     langs?: string[];
     selfLabels?: string[];
     idempotencyKey?: string;
+    provenance?: ReplyCallerProvenance;
 }
 
 /**
@@ -104,7 +106,7 @@ export async function createReplyOrchestrated(
     c: Context,
     input: CreateReplyInput,
 ): Promise<AntiphonyResult<{ postId: string }>> {
-    const { authorUid, parentPostId, text, embed, langs, selfLabels, idempotencyKey } = input;
+    const { authorUid, parentPostId, text, embed, langs, selfLabels, idempotencyKey, provenance } = input;
     const requestId = c.get('requestId');
 
     const ownership = await getOrgPromptOwnership(parentPostId);
@@ -278,6 +280,7 @@ export async function createReplyOrchestrated(
             promptAuthorUid: parentView.authorId,
             authorUid,
             requestId,
+            callerProvenance: provenance,
         }),
     );
 
@@ -482,6 +485,7 @@ async function createGroupReplyOrchestrated(
             promptAuthorUid: parentView.authorId,
             authorUid,
             requestId,
+            callerProvenance: input.provenance,
         }),
     );
 

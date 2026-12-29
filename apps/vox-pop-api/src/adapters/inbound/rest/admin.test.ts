@@ -1495,3 +1495,20 @@ describe('POST /api/v1/admin/ops/processing/:postId/redrive', () => {
     });
 });
 
+describe('requireAdmin audience enforcement', () => {
+    it('refuses a responder session even when it carries an allowlisted admin DID', async () => {
+        vi.stubEnv('ADMIN_DIDS', ADMIN_DID);
+        vi.mocked(sessionVerifier.verifyToken).mockResolvedValueOnce({
+            uid: 'u1',
+            audience: 'responder',
+            did: ADMIN_DID,
+            confidence: 'did_authenticated',
+        });
+
+        const res = await app().request('/api/v1/admin/users?q=brad', {
+            headers: { authorization: 'Bearer test-session:responder:u1' },
+        });
+        expect(res.status).toBe(404);
+    });
+});
+

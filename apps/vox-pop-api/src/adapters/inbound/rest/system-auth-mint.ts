@@ -235,7 +235,7 @@ app.post('/session', requireSystemAuth({ callers: ['web'] }), async (c) => {
             // `undefined` the signer would have to interpret.
             claims: {
                 ...(currentOrg === undefined ? {} : { currentOrg }),
-                ...(did === undefined ? {} : { did }),
+                ...(did === undefined ? {} : { did, confidence: 'did_authenticated' as const }),
             },
             client,
         });

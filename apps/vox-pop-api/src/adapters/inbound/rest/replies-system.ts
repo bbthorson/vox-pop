@@ -9,6 +9,7 @@ import {
     failIdempotency,
     IdempotencyInProgressError,
 } from '../../../lib/idempotency.js';
+import { ReplyCallerProvenanceSchema } from 'shared/types/off-protocol-identity';
 import { errorEnvelope } from '../../../lib/error-envelope.js';
 import { AudioEmbed } from '../../../lib/openapi-components.js';
 
@@ -38,6 +39,7 @@ const CreateSystemReplyRequestSchema = z
         parentPostId: z.string().min(1),
         text: z.string().max(3000).default(''),
         embed: AudioEmbed.optional(),
+        provenance: ReplyCallerProvenanceSchema.optional(),
     })
     .refine((d) => d.text.trim().length > 0 || !!d.embed, {
         message: 'Reply must have text or an audio embed',
@@ -60,7 +62,7 @@ app.post('/', requireSystemAuth({ callers: ['telephony'] }), async (c) => {
     if (!validation.success) {
         return c.json(errorEnvelope(c, 'Invalid request body', { issues: validation.error.issues }), 400);
     }
-    const { authorUid, parentPostId, text, embed } = validation.data;
+    const { authorUid, parentPostId, text, embed, provenance } = validation.data;
 
     // Idempotency is namespaced by the resolved authorUid — not the calling
     // service's identity — so two different callers can't collide, matching
@@ -84,6 +86,7 @@ app.post('/', requireSystemAuth({ callers: ['telephony'] }), async (c) => {
             parentPostId,
             text,
             embed,
+            provenance,
             idempotencyKey: c.req.header('idempotency-key'),
         });
     } catch (err) {

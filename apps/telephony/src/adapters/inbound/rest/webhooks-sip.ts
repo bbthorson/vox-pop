@@ -5,6 +5,7 @@ import { ivrService } from '../../../lib/ivr-service.js';
 import { serializeIvrResponse } from '../../../lib/adapters/index.js';
 import { getForwardingConfig, updateVerificationStatus } from '../../../lib/forwarding.js';
 import {
+    parseStirVerstat,
     trustLevelFromStirVerstat,
     type IvrResponse,
     type IncomingCallContext,
@@ -86,7 +87,9 @@ app.post('/', requireTwilioSignature(), async (c) => {
         {
             requestId: c.get('requestId'),
             stirVerstat: stirVerstat ?? null,
+            stirAttestation: parseStirVerstat(stirVerstat),
             trustLevel: trustLevelFromStirVerstat(stirVerstat),
+            forwarded: Boolean(forwardedFrom),
             hasForwardedFrom: Boolean(forwardedFrom),
             isSip: toAddress.startsWith('sip:') || toAddress.startsWith('sips:'),
         },
@@ -111,6 +114,7 @@ app.post('/handle-input', requireTwilioSignature(), async (c) => {
         userId: c.req.query('userId') ?? '',
         digits: params.get('Digits') ?? '',
         stirVerstat: params.get('StirVerstat') ?? c.req.query('stirVerstat') ?? undefined,
+        forwarded: c.req.query('forwarded') === '1' ? true : undefined,
         defer: deferFor(c),
     };
 
@@ -140,6 +144,7 @@ app.post('/record', requireTwilioSignature(), rateLimit(TELEPHONY_RATE_LIMITS.ca
         callerAddress: params.get('From') ?? '',
         callerPhoneNumber: params.get('From') ?? undefined,
         stirVerstat,
+        forwarded: c.req.query('forwarded') === '1' ? true : undefined,
         defer: deferFor(c),
     };
 

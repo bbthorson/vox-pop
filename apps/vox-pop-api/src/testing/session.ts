@@ -1,5 +1,9 @@
 import { vi } from 'vitest';
 import { SESSION_AUDIENCES, type SessionAudience } from '@vox-pop/shared';
+import {
+    IdentityConfidenceSchema,
+    type IdentityConfidence,
+} from 'shared/types/off-protocol-identity';
 import type { VerifiedSession } from '../lib/identity/ports.js';
 
 /**
@@ -37,8 +41,26 @@ import type { VerifiedSession } from '../lib/identity/ports.js';
 
 const PREFIX = 'test-session';
 
-/** The bearer token `sessionVerifierModule()` resolves to `{ uid, audience }`. */
-export function testSessionToken(uid: string, audience: SessionAudience = 'creator'): string {
+function defaultConfidence(audience: SessionAudience): IdentityConfidence {
+    if (audience === 'creator') return 'did_authenticated';
+    if (audience === 'responder') return 'sms_verified';
+    return 'unverified';
+}
+
+/** The bearer token `sessionVerifierModule()` resolves to `{ uid, audience, confidence }`. */
+export function testSessionToken(
+    uid: string,
+    audience: SessionAudience = 'creator',
+    confidence?: IdentityConfidence,
+    did?: string,
+): string {
+    const conf = confidence ?? defaultConfidence(audience);
+    if (did) {
+        return `${PREFIX}:${audience}:${conf}:${encodeURIComponent(did)}:${uid}`;
+    }
+    if (confidence) {
+        return `${PREFIX}:${audience}:${conf}::${uid}`;
+    }
     return `${PREFIX}:${audience}:${uid}`;
 }
 
@@ -47,13 +69,29 @@ function isAudience(value: string): value is SessionAudience {
 }
 
 async function verifyTestToken(token: string): Promise<VerifiedSession> {
-    const [prefix, audience, ...rest] = token.split(':');
-    // A uid may itself contain colons (`did:plc:…`), so rejoin the tail.
-    const uid = rest.join(':');
-    if (prefix !== PREFIX || !audience || !isAudience(audience) || !uid) {
+    const parts = token.split(':');
+    const [prefix, audience, maybeConfidence, maybeDid, ...restWithDid] = parts;
+    if (prefix !== PREFIX || !audience || !isAudience(audience)) {
         throw new Error('Token is not a test session token');
     }
-    return { uid, audience };
+    const parsedConf = maybeConfidence
+        ? IdentityConfidenceSchema.safeParse(maybeConfidence)
+        : undefined;
+    if (parsedConf?.success && parts.length >= 5) {
+        const uid = restWithDid.join(':');
+        if (!uid) throw new Error('Token is not a test session token');
+        const did = maybeDid ? decodeURIComponent(maybeDid) : undefined;
+        return {
+            uid,
+            audience,
+            confidence: parsedConf.data,
+            ...(did ? { did } : {}),
+        };
+    }
+    // A uid may itself contain colons (`did:plc:…`), so rejoin the tail.
+    const uid = parts.slice(2).join(':');
+    if (!uid) throw new Error('Token is not a test session token');
+    return { uid, audience, confidence: defaultConfidence(audience) };
 }
 
 /** The module shape `vi.mock('…/lib/auth/session-verifier.js', …)` returns. */

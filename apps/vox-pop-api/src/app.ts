@@ -48,6 +48,7 @@ import { adminRouter } from './adapters/inbound/rest/admin.js';
 import { SESSION_JWKS_PATH } from '@vox-pop/shared';
 import { publicJwks, sessionJwtKeyHealth } from './lib/auth/session-jwt.js';
 import { systemUsersRoute } from './adapters/inbound/rest/system-users.js';
+import { systemIdentityRoute } from './adapters/inbound/rest/system-identity.js';
 import {
     authGateMetricsRoute,
     callerVerificationRoute,
@@ -505,6 +506,7 @@ export function app(): OpenAPIHono {
     // router (same prefix; its literal `/:uid/bluesky-identity` path is more
     // specific and would not be shadowed either way).
     a.route('/api/v1/system/users', systemUsersRoute);
+    a.route('/api/v1/system/identity', systemIdentityRoute);
     a.route('/api/v1/system/caller-verification', systemCallerVerificationRoute);
     a.route('/api/v1/caller-verification', callerVerificationRoute);
     a.route('/api/v1/metrics', authGateMetricsRoute);

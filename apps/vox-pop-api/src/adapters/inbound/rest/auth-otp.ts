@@ -447,7 +447,7 @@ authOtpRouter.openapi(
         // then signs in here must resolve to the one uid.
         // `created` is telephony's first-sight signal for the SMS invite and
         // means nothing on this path — a responder signing in is not a caller.
-        const { uid } = await ensureUserForPhone(body.phoneNumber);
+        const { uid } = await ensureUserForPhone(body.phoneNumber, { method: 'sms_otp' });
 
         // 3. Hydrate user self-profile
         const profile = await loadUserProfile(uid);
@@ -477,12 +477,14 @@ authOtpRouter.openapi(
         // no refresh token — repeat replying is rare enough that a session only
         // has to cover a sitting, so there is nothing to rotate or store.
         //
-        // This was the last `vps_` mint in the system, via an
-        // `includeBrowserToken` flag; phase 4 removed the flag, the field it
-        // populated, and the credential.
+        // Explicitly stamped `confidence: 'sms_verified'` (never `did`), so
+        // DID-addressed private prompts reject SMS sessions even when the
+        // account also has a linked AT Protocol DID.
         let session;
         try {
-            session = await issueSession(uid, 'responder');
+            session = await issueSession(uid, 'responder', {
+                claims: { confidence: 'sms_verified' },
+            });
         } catch (err) {
             if (!(err instanceof AccountUnavailableError)) throw err;
             return c.json(errorEnvelope(c, err.message, { code: err.code }), 403);

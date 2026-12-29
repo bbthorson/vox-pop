@@ -61,9 +61,11 @@ account, though not a Vox Pop one.
 - A signed audio URL works for up to an hour for anyone it is passed to, as reply
   URLs do.
 - A block can't be undone yet.
-- A 12-hour reply session counts as the account it belongs to, so someone who
+- ~~A 12-hour reply session counts as the account it belongs to, so someone who
   signed in by SMS to an account with a linked DID can open that account's
-  private prompts.
+  private prompts.~~ **Closed in Bridge 3** (`docs/decisions/off-protocol-identity.md`):
+  sessions now carry a signed `confidence` claim, and `findReceivedPrompt`
+  requires `did_authenticated` (never `sms_verified`).
 - Local tests run against a stand-in for Antiphony. That an anonymous `getPost`
   and an unsigned audio URL both fail has been read in its source, not yet checked
   live. Run `scripts/smoke-private-prompts.mjs` with `VOXPOP_SESSION_TOKEN` +

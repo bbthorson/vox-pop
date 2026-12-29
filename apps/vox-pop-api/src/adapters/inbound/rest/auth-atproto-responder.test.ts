@@ -49,6 +49,10 @@ beforeEach(async () => {
     sys = systemAuth();
     await harness.reset();
     await harness.seedUsers('u1');
+    await harness.db.query(
+        'UPDATE users SET bluesky_did = $2, bluesky_handle = $3 WHERE uid = $1',
+        ['u1', 'did:plc:alice', 'alice.bsky.social'],
+    );
 });
 afterAll(() => harness.close());
 
@@ -108,6 +112,12 @@ describe('POST /api/v1/auth/atproto/responder', () => {
             phoneNumber: null,
             bluesky: { handle: 'alice.bsky.social', did: 'did:plc:alice' },
         });
+
+        const { verifySessionJwt } = await import('../../../lib/auth/session-jwt.js');
+        const verified = await verifySessionJwt(json.data.accessToken);
+        expect(verified.audience).toBe('responder');
+        expect(verified.did).toBe('did:plc:alice');
+        expect(verified.confidence).toBe('did_authenticated');
     });
 
     it('is single-use', async () => {

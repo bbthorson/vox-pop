@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { TimestampSchema, OrganizationRecordSchema, OrganizationMemberRecordSchema, OrgInviteRecordSchema, PromptRecordSchema, ReplyRecordSchema, httpsUrl } from './records';
 import { TranscriptSegmentSchema } from './audio';
+import { ReplyCallerProvenanceSchema } from './off-protocol-identity';
 
 /**
  * Layered Profile Views
@@ -407,6 +408,12 @@ export const ReplyViewSchema = z.object({
      * non-author viewers; defensively stripped by `toReplyViewPublic`.
      */
     notes: z.string().optional(),
+    /**
+     * @private Off-protocol caller verification provenance (owner-only).
+     * Lifted from `reply_enrichments` when the viewer is the prompt author.
+     * Stripped by `toReplyViewPublic`.
+     */
+    callerProvenance: ReplyCallerProvenanceSchema.optional(),
 });
 export type ReplyView = z.infer<typeof ReplyViewSchema>;
 
@@ -435,6 +442,7 @@ export type ReplyView = z.infer<typeof ReplyViewSchema>;
 export const ReplyViewPublicSchema = ReplyViewSchema.omit({
     listenerPhoneNumber: true,
     notes: true,
+    callerProvenance: true,
     viewerDisplayName: true,
     // AI cluster — only `transcription` survives.
     aiStatus: true,
@@ -466,6 +474,7 @@ export function toReplyViewPublic(reply: ReplyView): ReplyViewPublic {
     const {
         listenerPhoneNumber,
         notes,
+        callerProvenance,
         viewerDisplayName,
         // AI cluster (only transcription stays public)
         aiStatus,

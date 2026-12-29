@@ -37,6 +37,7 @@ systemCallerVerificationRoute.post(
                 phoneNumber: PhoneSchema,
                 unverifiedUid: z.string().min(1).max(128),
                 promptPostId: z.string().min(1).max(256),
+                replyPostId: z.string().min(1).max(256).optional(),
                 creatorHandle: z.string().min(1).max(256).optional(),
             })
             .safeParse(body);

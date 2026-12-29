@@ -152,8 +152,9 @@ export async function ensureUserStub(uid: string): Promise<boolean> {
  */
 export async function ensureUserForPhone(
     phoneNumber: string,
+    opts?: { method?: Parameters<typeof findOrCreateAuthUserByPhone>[1] extends infer T ? T extends { method?: infer M } ? M : never : never },
 ): Promise<{ uid: string; created: boolean }> {
-    return findOrCreateAuthUserByPhone(phoneNumber);
+    return findOrCreateAuthUserByPhone(phoneNumber, opts);
 }
 
 /**
@@ -173,8 +174,12 @@ export async function ensureUnverifiedCallerForPhone(
  * because "is this number already somebody else's" is the whole question and it
  * is answered by one unique index.
  */
-export async function linkPhoneToUser(uid: string, phoneNumber: string): Promise<void> {
-    const bound = await bindPhoneToAuthUser(uid, phoneNumber);
+export async function linkPhoneToUser(
+    uid: string,
+    phoneNumber: string,
+    opts?: { method?: Parameters<typeof bindPhoneToAuthUser>[2] extends infer T ? T extends { method?: infer M } ? M : never : never },
+): Promise<void> {
+    const bound = await bindPhoneToAuthUser(uid, phoneNumber, opts);
     if (!bound.ok) {
         throw new ConflictError('That phone number is already linked to a different account');
     }

@@ -137,12 +137,17 @@ export async function issueSession(
 
     const wantsRefresh = SESSION_POLICY[audience].refreshTtlSeconds !== null;
 
+    const effectiveClaims: AccessTokenClaims =
+        claims.confidence === undefined && audience === 'creator' && claims.did
+            ? { ...claims, confidence: 'did_authenticated' }
+            : claims;
+
     // Concurrent because they are independent writes and a login is on the
     // interactive path. A partial failure throws, leaving at most one orphaned
     // record that expires on its own schedule — better than serialising every
     // login to avoid it.
     const [access, refresh] = await Promise.all([
-        accessTokenIssuer.issue(uid, audience, claims),
+        accessTokenIssuer.issue(uid, audience, effectiveClaims),
         wantsRefresh ? refreshTokenStore.create(uid, audience, client) : null,
     ]);
 
@@ -194,7 +199,7 @@ export async function renewSession(refreshToken: string): Promise<RenewSessionRe
     const access = await accessTokenIssuer.issue(
         rotated.uid,
         rotated.audience,
-        did === undefined ? {} : { did },
+        did === undefined ? {} : { did, confidence: 'did_authenticated' },
     );
 
     return {

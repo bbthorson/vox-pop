@@ -1,4 +1,5 @@
 import type { SessionAudience, SessionClient } from '@vox-pop/shared';
+import type { IdentityConfidence } from 'shared/types/off-protocol-identity';
 
 /**
  * The identity boundary: **three roles, not one service.**
@@ -61,6 +62,11 @@ export interface AccessTokenClaims {
      * `requireAdmin()` gates on this one.
      */
     did?: string;
+    /**
+     * Explicit identity confidence tier established by the authentication door
+     * (`did_authenticated` for AT Protocol OAuth, `sms_verified` for SMS OTP).
+     */
+    confidence?: IdentityConfidence;
 }
 
 /**
@@ -106,6 +112,8 @@ export interface VerifiedSession {
      * added to a route apps/public reached, because the same token served both.
      */
     audience: SessionAudience;
+    /** Verified identity confidence tier stamped by the issuing door. */
+    confidence?: IdentityConfidence;
     [claim: string]: unknown;
 }
 

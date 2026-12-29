@@ -1,5 +1,6 @@
 import { vi } from 'vitest';
 import type { SessionAudience } from '@vox-pop/shared';
+import type { IdentityConfidence } from 'shared/types/off-protocol-identity';
 import { testSessionToken } from './session.js';
 import { SYSTEM_CALLERS } from '../middleware/system-auth.js';
 
@@ -22,13 +23,22 @@ import { SYSTEM_CALLERS } from '../middleware/system-auth.js';
  */
 
 /** Headers for a request signed in as `uid`. Needs `sessionVerifierModule()`. */
-export function asUser(uid: string, audience: SessionAudience = 'creator'): Record<string, string> {
-    return { authorization: `Bearer ${testSessionToken(uid, audience)}` };
+export function asUser(
+    uid: string,
+    audience: SessionAudience = 'creator',
+    opts?: { confidence?: IdentityConfidence; did?: string },
+): Record<string, string> {
+    return { authorization: `Bearer ${testSessionToken(uid, audience, opts?.confidence, opts?.did)}` };
 }
 
-/** Headers for a request signed in as a phone-OTP responder. */
+/** Headers for a request signed in as a phone-OTP responder (`confidence: 'sms_verified'`). */
 export function asResponder(uid: string): Record<string, string> {
-    return asUser(uid, 'responder');
+    return asUser(uid, 'responder', { confidence: 'sms_verified' });
+}
+
+/** Headers for a request signed in as an AT Protocol OAuth responder (`confidence: 'did_authenticated'`). */
+export function asAtprotoResponder(uid: string, did?: string): Record<string, string> {
+    return asUser(uid, 'responder', { confidence: 'did_authenticated', did });
 }
 
 /**
