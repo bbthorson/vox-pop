@@ -36,7 +36,7 @@ vi.mock('./ports/bindings.js', async (orig) => ({
     getPromptAppState: vi.fn(),
     getOrgPromptOwnership: vi.fn(async () => null),
     getOrgRemoteReply: async () => null,
-    getPersonalPdsPrompt: async () => null,
+    getPersonalPdsPrompt: vi.fn(async () => null),
     getPersonalPdsPrompts: async () => new Map(),
     listPersonalPdsPromptsByAuthor: async () => ({ items: [], hasMore: false }),
     listAllPersonalPdsPromptsByAuthor: async () => [],
@@ -70,6 +70,7 @@ const {
     recordPersonReply,
     getPromptAppState,
     getOrgPromptOwnership,
+    getPersonalPdsPrompt,
     recordOrgPersonReply,
     listOrgPromptFollowers,
 } = await import('./ports/bindings.js');
@@ -153,6 +154,7 @@ describe('createReplyOrchestrated', () => {
         vi.mocked(incrementPromptReplyCount).mockResolvedValue(undefined);
         vi.mocked(setReplyRootPostId).mockResolvedValue(undefined);
         vi.mocked(enqueueReplyEnrichment).mockResolvedValue(undefined);
+        vi.mocked(getPersonalPdsPrompt).mockResolvedValue(null);
         // The default for a replier: no linked AT Proto identity, ever.
         vi.mocked(getLinkedDid).mockResolvedValue(null);
         vi.mocked(getPromptAppState).mockResolvedValue({ replyCount: 0, status: 'live' });
@@ -692,5 +694,58 @@ describe('createReplyOrchestrated', () => {
         });
 
         expect(result).toEqual({ ok: true, status: 200, data: { postId: 'r-new' } });
+    });
+
+    it('passes rootAuthorId when replying to a personal PDS prompt', async () => {
+        const pdsRow = {
+            postId: 'p-pds',
+            authorUid: 'alice-uid',
+            authorDid: 'did:plc:alice',
+            remoteUri: 'at://did:plc:alice/dev.antiphony.audio.post/p-pds',
+            remoteCid: 'bafypds',
+            createdAt: new Date('2026-10-05T12:00:00.000Z'),
+        };
+        vi.mocked(getPersonalPdsPrompt).mockResolvedValue(pdsRow);
+        vi.mocked(ensureReplySpace).mockResolvedValue({ type: 'audio.voxpop.space.replies', skey: 'p-pds' });
+        vi.mocked(callAntiphonyXrpc)
+            .mockResolvedValueOnce({
+                ok: true,
+                status: 200,
+                data: {
+                    uri: pdsRow.remoteUri,
+                    cid: pdsRow.remoteCid,
+                    kind: 'prompt',
+                    authorDid: pdsRow.authorDid,
+                    verified: 'fetched',
+                    deletionCheck: 'sweep',
+                    available: true,
+                    registeredAt: '2026-10-05T12:00:01.000Z',
+                    record: { text: 'Remote prompt', createdAt: new Date('2026-10-05T12:00:00.000Z') },
+                },
+            })
+            .mockResolvedValueOnce(createdPost('r-pds'));
+
+        const result = await createReplyOrchestrated(fakeContext(), {
+            authorUid: 'responder-uid',
+            parentPostId: 'p-pds',
+            text: 'reply to pds prompt',
+            embed: AUDIO_EMBED,
+        });
+
+        expect(result).toEqual({ ok: true, status: 200, data: { postId: 'r-pds' } });
+        expect(callAntiphonyXrpc).toHaveBeenCalledTimes(2);
+        const createCall = vi.mocked(callAntiphonyXrpc).mock.calls[1][1] as {
+            nsid: string;
+            input: Record<string, unknown>;
+        };
+        expect(createCall.nsid).toBe(XRPC_NSID.CreatePost);
+        expect(createCall.input).toMatchObject({
+            rootAuthorId: 'alice-uid',
+            space: { type: 'audio.voxpop.space.replies', skey: 'p-pds' },
+            reply: {
+                root: { uri: pdsRow.remoteUri, cid: pdsRow.remoteCid },
+                parent: { uri: pdsRow.remoteUri, cid: pdsRow.remoteCid },
+            },
+        });
     });
 });

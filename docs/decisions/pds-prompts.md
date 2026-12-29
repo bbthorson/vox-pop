@@ -86,30 +86,27 @@ existing `apps/web` OAuth client (`apps/web/src/lib/atproto/auth.ts`):
   Authorizing a second capability requests the union of already-granted and
   newly requested scopes so neither connection clobbers the other.
 
-## Reply-space linkage & Antiphony `0.12.11` prerequisite
+## Reply-space linkage & Antiphony `0.12.11`
 
 Replies from web, embed, and voicemail continue to land privately in Vox Pop's
 hosted reply space `at:space/did:web:did.voxpop.audio/audio.voxpop.space.replies/{rkey}`,
 pointing at `{ uri: "at://{userDid}/dev.antiphony.audio.post/{rkey}", cid }`.
 
-Today `bbthorson/antiphony`'s `AudioPostService.resolveReplyBranch` checks only
-the hosted `posts` table, so a hosted reply whose parent is a `remote_posts` URI
-fails with `404 Parent post not found`. The small additive change needed
-upstream in `bbthorson/antiphony` (`0.12.11`) is:
+Upstream `bbthorson/antiphony` `0.12.11` (`@antiphony/shared@0.20.3`,
+`@antiphony/client@0.6.5`) shipped both additive extensions and they are now
+wired:
 
-1. **`createPost` / `resolveReplyBranch`:** when `reply.parent.uri` is not in
-   hosted `posts`, look up `remote_posts` for the same `originAppId` (require
-   flat public `space === null`, `kind === 'prompt'`, matching `cid`, and
-   `reply.root === reply.parent`), and accept optional tenant-asserted
-   `rootAuthorId` so `posts.root_author_id` is populated (keeping
-   `listPosts?rootAuthor=` inbox, search, and exports working unchanged).
-2. **`getThread`:** accept an optional `parentUri` parameter for hosted replies
-   whose `reply_parent_uri` is a remote prompt URI (`queryReplies` already
-   indexes and queries `reply_parent_uri`).
-
-Until `0.12.11` ships, `apps/vox-pop-api/src/adapters/inbound/rest/prompts-replies.ts`
-confirms the PDS prompt exists via `getRemotePost` and returns an empty page
-instead of `404` when `getThread` answers `404` for a personal PDS prompt.
+1. **`createPost` / `resolveReplyBranch`:** accepts replies pointing at a
+   registered flat public `remote_posts` prompt (`space === null`,
+   `kind === 'prompt'`, matching `cid`, `reply.root === reply.parent`) and
+   tenant-asserted `rootAuthorId`. `apps/vox-pop-api/src/lib/reply-creation.ts`
+   sends `rootAuthorId: pdsPrompt.authorUid` for personal PDS prompt replies so
+   `posts.root_author_id` stays populated with the creator's Vox Pop `uid`
+   (keeping `listPosts?rootAuthor=` inbox, search, and exports working).
+2. **`getThread`:** accepts `parentUri` for hosted replies whose
+   `reply_parent_uri` is a remote prompt URI and returns `remoteParent`.
+   `apps/vox-pop-api/src/adapters/inbound/rest/prompts-replies.ts` queries
+   `getAntiphonyThread` with `{ parentUri: pdsPrompt.remoteUri }` directly.
 
 ## Failure, retry, visibility, archive, deletion & erasure
 

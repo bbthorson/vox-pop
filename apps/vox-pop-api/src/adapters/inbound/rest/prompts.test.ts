@@ -1267,6 +1267,67 @@ describe('GET /api/v1/prompts/:postId/replies', () => {
         const body = await res.json();
         expect(body.error.message).toBe('Post not found');
     });
+
+    it('queries getThread by parentUri for personal PDS prompts and gates owner vs non-owner views', async () => {
+        const pdsRow = {
+            postId: 'p-pds',
+            authorUid: 'u-1',
+            authorDid: 'did:plc:alice',
+            remoteUri: 'at://did:plc:alice/dev.antiphony.audio.post/p-pds',
+            remoteCid: 'bafypds',
+            createdAt: new Date('2026-10-05T12:00:00.000Z'),
+        };
+        const ownerReply = fakePost({
+            uri: 'at://responder/dev.antiphony.audio.post/r-owner',
+            cid: 'cid-r-owner',
+            kind: 'reply',
+            record: {
+                text: 'hi alice',
+                createdAt: '2026-10-05T12:05:00.000Z',
+                reply: {
+                    root: { uri: pdsRow.remoteUri, cid: pdsRow.remoteCid },
+                    parent: { uri: pdsRow.remoteUri, cid: pdsRow.remoteCid },
+                },
+            },
+            viewer: { isAuthor: false, canReply: true },
+        });
+        vi.mocked(getPersonalPdsPrompt).mockResolvedValue(pdsRow);
+        vi.mocked(getAntiphonyThread).mockResolvedValue({
+            ok: true,
+            status: 200,
+            data: {
+                remoteParent: {
+                    uri: pdsRow.remoteUri,
+                    cid: pdsRow.remoteCid,
+                    kind: 'prompt',
+                    authorDid: pdsRow.authorDid,
+                    verified: 'fetched',
+                    deletionCheck: 'sweep',
+                    available: true,
+                    registeredAt: '2026-10-05T12:00:01.000Z',
+                    record: { text: 'Remote prompt', createdAt: new Date('2026-10-05T12:00:00.000Z') },
+                },
+                replies: [ownerReply],
+                cursor: null,
+            },
+        });
+
+        const ownerRes = await app().request('/api/v1/prompts/p-pds/replies', getInit());
+        expect(ownerRes.status).toBe(200);
+        expect(getAntiphonyThread).toHaveBeenCalledWith(
+            expect.anything(),
+            { parentUri: pdsRow.remoteUri, limit: 50, cursor: undefined },
+            expect.objectContaining({ actingActor: 'u-1' }),
+        );
+        expect(composeRepliesForView).toHaveBeenCalledWith([ownerReply], { isRootAuthor: true, viewerUid: 'u-1' });
+
+        vi.mocked(composeRepliesForView).mockClear();
+        const otherRes = await app().request('/api/v1/prompts/p-pds/replies', {
+            headers: asUser('u-other'),
+        });
+        expect(otherRes.status).toBe(200);
+        expect(composeRepliesForView).toHaveBeenCalledWith([], { isRootAuthor: false, viewerUid: 'u-other' });
+    });
 });
 
 /**

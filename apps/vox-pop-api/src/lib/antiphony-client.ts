@@ -6,11 +6,11 @@ import {
     type AntiphonyClient,
     type GetThreadParams,
     type ListPostsParams,
-    type ThreadPage,
 } from '@antiphony/client';
 import { SPACE_NSID, XRPC_NSID } from 'shared/nsid';
 import { MAX_POSTS_BATCH } from 'shared/types/audio';
 import { BlobRefSchema, type BlobRef } from 'shared/types/blob';
+import { RemotePostViewSchema, type RemotePostView } from 'shared/types/remote-posts';
 import { SpaceKeySchema, SpaceViewSchema, type SpaceKey } from 'shared/types/spaces';
 import { logger } from './logger.js';
 import { signAntiphonyServiceAuth } from './antiphony-service-auth.js';
@@ -594,10 +594,18 @@ function mapClientError<T>(c: Context | null, err: unknown, path: string): Antip
 
 /** Fetch a single post over XRPC (`dev.antiphony.audio.getPost`) via `@antiphony/client`. */
 const ThreadPageSchema = z.object({
-    parent: AntiphonyPostViewSchema,
+    parent: AntiphonyPostViewSchema.optional(),
+    remoteParent: RemotePostViewSchema.optional(),
     replies: z.array(AntiphonyPostViewSchema),
     cursor: z.string().nullable().optional(),
 });
+
+export interface AntiphonyThreadPage {
+    parent?: AntiphonyPostView;
+    remoteParent?: RemotePostView;
+    replies: AntiphonyPostView[];
+    cursor: string | null;
+}
 
 const DeleteSpaceResultSchema = z.object({
     deleted: z.boolean(),
@@ -770,7 +778,7 @@ export async function getAntiphonyThread(
     c: Context | null,
     params: GetThreadParams,
     opts: ReadPostOptions = {},
-): Promise<AntiphonyResult<ThreadPage>> {
+): Promise<AntiphonyResult<AntiphonyThreadPage>> {
     const requestId = c?.get('requestId');
     const path = `/xrpc/${XRPC_NSID.GetThread}`;
     try {
@@ -778,10 +786,17 @@ export async function getAntiphonyThread(
         const data = await client.getThread(params, { actor: opts.actingActor, requestId });
         const parsed = parseAntiphonyPayload(c, ThreadPageSchema, data, path);
         if (!parsed.ok) return { ok: false, status: parsed.status, errorBody: parsed.errorBody };
-        const { parent, replies, cursor } = parsed.data!;
-        if (isHidden(parent, opts)) return postNotFound(c, params.id);
-        const visible = { parent, cursor, replies: replies.filter((reply) => !isHidden(reply, opts)) };
-        return { ok: true, status: 200, data: visible as unknown as ThreadPage };
+        const { parent, remoteParent, replies, cursor } = parsed.data!;
+        const missingTarget = params.id ?? params.parentUri;
+        if (parent && isHidden(parent, opts)) return postNotFound(c, missingTarget);
+        if (remoteParent && isHidden(remoteParent, opts)) return postNotFound(c, missingTarget);
+        const visible: AntiphonyThreadPage = {
+            ...(parent ? { parent } : {}),
+            ...(remoteParent ? { remoteParent } : {}),
+            cursor: cursor ?? null,
+            replies: replies.filter((reply) => !isHidden(reply, opts)),
+        };
+        return { ok: true, status: 200, data: visible };
     } catch (err) {
         return mapClientError(c, err, path);
     }

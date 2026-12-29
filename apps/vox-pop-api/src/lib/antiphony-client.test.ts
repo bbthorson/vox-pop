@@ -190,6 +190,37 @@ describe('@antiphony/client XRPC queries (getAntiphonyPost, listAntiphonyPosts, 
         expect(parsed.searchParams.get('limit')).toBe('25');
     });
 
+    it('calls /xrpc/dev.antiphony.audio.getThread with parentUri and parses remoteParent', async () => {
+        const parentUri = 'at://did:plc:alice/dev.antiphony.audio.post/p1';
+        const remoteParent = {
+            uri: parentUri,
+            cid: 'bafyremote1',
+            kind: 'prompt' as const,
+            authorDid: 'did:plc:alice',
+            verified: 'fetched' as const,
+            deletionCheck: 'sweep' as const,
+            available: true,
+            registeredAt: '2026-10-05T12:00:01.000Z',
+            record: { text: 'Remote prompt', createdAt: '2026-10-05T12:00:00.000Z' },
+        };
+        const fetchMock = vi.fn().mockResolvedValue(
+            jsonUpstream({ remoteParent, replies: [samplePostView('r1')], cursor: 'c1' }),
+        );
+        vi.stubGlobal('fetch', fetchMock);
+
+        const res = await getAntiphonyThread(null, { parentUri, limit: 20 }, { actingActor: 'u1' });
+        expect(res.ok).toBe(true);
+        expect(res.data?.remoteParent?.uri).toBe(parentUri);
+        expect(res.data?.replies).toHaveLength(1);
+        expect(res.data?.cursor).toBe('c1');
+        const [url] = fetchMock.mock.calls[0];
+        const parsed = new URL(url as string);
+        expect(parsed.pathname).toBe('/xrpc/dev.antiphony.audio.getThread');
+        expect(parsed.searchParams.get('parentUri')).toBe(parentUri);
+        expect(parsed.searchParams.has('id')).toBe(false);
+        expect(parsed.searchParams.get('limit')).toBe('20');
+    });
+
     it('returns 503 without calling fetch when APP_DID_SIGNING_KEY is unset', async () => {
         vi.stubEnv('APP_DID_SIGNING_KEY', undefined);
         resetAppDidKeyForTests();
