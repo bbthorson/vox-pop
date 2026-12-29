@@ -237,4 +237,70 @@ describe('usePromptCreation', () => {
     expect(mockOnNavigateAway).toHaveBeenCalledOnce();
     expect(mockRouterPush).not.toHaveBeenCalled();
   });
+
+  it('routes personal listed prompts to /atproto/pds-prompts when pdsPromptsConnected is true', async () => {
+    mockApiPostData.mockResolvedValueOnce({
+      postId: '3l7pds',
+      uri: 'at://did:plc:alice/dev.antiphony.audio.post/3l7pds',
+      visibility: 'public',
+      storage: 'pds',
+    });
+    const { result } = renderHook(() => usePromptCreation({ pdsPromptsConnected: true }));
+
+    await act(async () => {
+      result.current.actions.setAsGreeting(true);
+    });
+    await submit(result, new Blob(['x'], { type: 'audio/webm' }));
+
+    expect(mockApiPostData).toHaveBeenCalledTimes(1);
+    expect(mockApiPostData).toHaveBeenCalledWith(
+      '/atproto/pds-prompts',
+      expect.objectContaining({
+        title: 'Test Prompt',
+        text: 'A description',
+        setAsGreeting: true,
+      }),
+    );
+  });
+
+  it('never routes unlisted or org prompts to /atproto/pds-prompts', async () => {
+    const unlisted = renderHook(() => usePromptCreation({ pdsPromptsConnected: true })).result;
+    mockApiPostData.mockResolvedValueOnce({ postId: 'u1', visibility: 'unlisted' });
+    await act(async () => {
+      unlisted.current.actions.setListed(false);
+    });
+    await submit(unlisted, new Blob(['x'], { type: 'audio/webm' }));
+    expect(mockApiPostData.mock.calls[0][0]).toBe('/prompts');
+    expect(mockApiPostData.mock.calls[0][1]).toMatchObject({ visibility: 'unlisted' });
+
+    const org = renderHook(() => usePromptCreation({ pdsPromptsConnected: true })).result;
+    mockApiPostData.mockResolvedValueOnce({ postId: 'o1', visibility: 'public' });
+    await act(async () => {
+      org.current.actions.setOrgId('org-1');
+      org.current.actions.setAsGreeting(true);
+    });
+    await submit(org, new Blob(['x'], { type: 'audio/webm' }));
+    expect(mockApiPostData.mock.calls[1][0]).toBe('/prompts');
+    expect(mockApiPostData.mock.calls[1][1]).not.toHaveProperty('setAsGreeting');
+  });
+
+  it('falls back to hosted /prompts with warning toast on 401 PDS_PROMPTS_NOT_CONNECTED without re-uploading audio', async () => {
+    const warnSpy = vi.spyOn(toast, 'warning');
+    const { ApiError } = await import('@vox-pop/bff-client/client');
+    mockApiPostData
+      .mockRejectedValueOnce(new ApiError(401, 'Expired', { code: 'PDS_PROMPTS_NOT_CONNECTED' }))
+      .mockResolvedValueOnce({ postId: 'hosted-fb', visibility: 'public' });
+
+    const { result } = renderHook(() => usePromptCreation({ pdsPromptsConnected: true }));
+    await submit(result, new Blob(['x'], { type: 'audio/webm' }));
+
+    expect(mockUploadAudioViaBff).toHaveBeenCalledTimes(1);
+    expect(mockApiPostData).toHaveBeenCalledTimes(2);
+    expect(mockApiPostData.mock.calls[0][0]).toBe('/atproto/pds-prompts');
+    expect(mockApiPostData.mock.calls[1][0]).toBe('/prompts');
+    expect(warnSpy).toHaveBeenCalledWith(
+      'Saved on Vox Pop — reconnect AT Protocol prompts in Account settings to publish directly to your repository.',
+      expect.anything(),
+    );
+  });
 });

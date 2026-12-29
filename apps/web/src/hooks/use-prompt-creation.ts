@@ -2,6 +2,7 @@ import { useReducer, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { useAuthenticatedApi } from '@vox-pop/web-auth/components/auth/use-authenticated-api';
+import { ApiError } from '@vox-pop/bff-client/client';
 import type { AudioEmbed } from 'shared/types/audio';
 
 // 1. State Interface and Action Types
@@ -144,10 +145,13 @@ function promptCreationReducer(state: PromptCreationState, action: PromptCreatio
  */
 export function usePromptCreation({
   onNavigateAway,
+  pdsPromptsConnected = false,
 }: {
   /** Called instead of router.push('/dashboard') when the form should close.
    *  Used by the sheet overlay so the dashboard stays mounted. */
   onNavigateAway?: () => void;
+  /** True when the signed-in creator has granted `PDS_PROMPT_SCOPE`. */
+  pdsPromptsConnected?: boolean;
 } = {}) {
   const [state, dispatch] = useReducer(promptCreationReducer, initialState);
   const router = useRouter();
@@ -260,21 +264,12 @@ export function usePromptCreation({
     const denoise = state.denoise;
     const orgId = state.orgId;
     const listed = state.listed;
-    // NOTE: `state.setAsGreeting` is captured by the form but not sent — the BFF
-    // has no per-prompt greeting flag yet. The checkbox still drives the
-    // telephony greeting via voicemail routing, which is configured separately.
+    const setAsGreeting = state.setAsGreeting;
     const contentType = audioBlob.type || 'audio/webm';
 
     const toastId = toast.loading('Saving your prompt...');
 
     try {
-      // Stream 4 F7 H: there is no longer a legacy branch here. Create-prompt
-      // writes to the BFF (→ an Antiphony `dev.antiphony.audio.post` root post)
-      // because `authenticatedApi` now targets the BFF, full stop — the
-      // `isVoxPopBffConfigured()` gate that used to pick between the two
-      // backends had nothing left to pick from once core-api came out from under
-      // the browser client.
-      //
       // Antiphony owns the bytes: it hashes them to a CID and hands back the
       // blob ref we embed verbatim. Nothing here hand-builds a `BlobRef`, and
       // nothing does MIME/size bookkeeping — the ref describes what Antiphony
@@ -283,40 +278,74 @@ export function usePromptCreation({
       const ext = contentType.includes('mp4') || contentType.includes('m4a') ? 'm4a' : 'webm';
       const blob = await uploadAudioViaBff(audioBlob, authenticatedApi.raw, `prompt.${ext}`);
 
-      // The BFF speaks Antiphony's `CreateAudioPostRequest`: `description` is
-      // the post `text`, the audio rides as an `AudioEmbed`. `setAsGreeting` is
-      // still dropped — the BFF has no per-prompt app-state field for it (see
-      // the route's doc comment); a follow-up, not a regression on the
-      // load-bearing create loop.
       const embed: AudioEmbed = {
         $type: 'dev.antiphony.embed.audio',
         audio: blob,
       };
-      // Typed as optional so a misbehaving response (envelope present, payload
-      // malformed) surfaces as an error toast rather than dispatching
-      // PROMPT_SUBMITTED with `payload: undefined` and stranding the user.
-      const { postId, visibility } = await authenticatedApi.postData<{ postId?: string; visibility?: string }>(
-        '/prompts',
-        {
-          title,
-          text: description,
-          embed,
-          ...(denoise ? { processing: { denoise: true } } : {}),
-          // Sent with the create, not as a PATCH after it, so the prompt is
-          // never on the profile, even for a moment.
-          ...(listed ? {} : { visibility: 'unlisted' }),
-          ...(orgId ? { orgId } : {}),
-        },
-      );
+
+      const createHosted = () =>
+        authenticatedApi.postData<{ postId?: string; visibility?: string }>(
+          '/prompts',
+          {
+            title,
+            text: description,
+            embed,
+            ...(denoise ? { processing: { denoise: true } } : {}),
+            // Sent with the create, not as a PATCH after it, so the prompt is
+            // never on the profile, even for a moment.
+            ...(listed ? {} : { visibility: 'unlisted' }),
+            ...(orgId ? { orgId } : {}),
+            ...(setAsGreeting && !orgId ? { setAsGreeting: true } : {}),
+          },
+        );
+
+      const usePds = !orgId && listed && Boolean(pdsPromptsConnected);
+      let fellBackFromPds = false;
+      let created: { postId?: string; visibility?: string };
+
+      if (usePds) {
+        try {
+          created = await authenticatedApi.postData<{
+            postId?: string;
+            visibility?: string;
+            storage?: string;
+          }>('/atproto/pds-prompts', {
+            title,
+            text: description,
+            embed,
+            ...(denoise ? { processing: { denoise: true } } : {}),
+            ...(setAsGreeting ? { setAsGreeting: true } : {}),
+          });
+        } catch (pdsError) {
+          if (
+            pdsError instanceof ApiError &&
+            (pdsError.status === 401 || pdsError.code === 'PDS_PROMPTS_NOT_CONNECTED')
+          ) {
+            fellBackFromPds = true;
+            created = await createHosted();
+          } else {
+            throw pdsError;
+          }
+        }
+      } else {
+        created = await createHosted();
+      }
+
+      const { postId, visibility } = created;
       if (!postId) {
         throw new Error('Server response missing postId.');
       }
       const newPromptId = postId;
 
-      // The BFF answers with the visibility that stuck. Asked for unlisted and
-      // told public means the flag could not be recorded after the post was
-      // made: say so, rather than leave the creator thinking it is hidden.
-      if (!listed && visibility !== 'unlisted') {
+      if (fellBackFromPds) {
+        toast.warning(
+          'Saved on Vox Pop — reconnect AT Protocol prompts in Account settings to publish directly to your repository.',
+          { id: toastId },
+        );
+      } else if (!listed && visibility !== 'unlisted') {
+        // The BFF answers with the visibility that stuck. Asked for unlisted and
+        // told public means the flag could not be recorded after the post was
+        // made: say so, rather than leave the creator thinking it is hidden.
         toast.warning('Prompt created, but it is on your profile. Unlist it from the prompt’s page.', {
           id: toastId,
         });
@@ -324,35 +353,13 @@ export function usePromptCreation({
         toast.success('Prompt created!', { id: toastId });
       }
 
-      // Clear drafts NOW — only after a confirmed save. The previous
-      // flow cleared them before the POST, which meant a failed POST
-      // wiped the recovery copy in addition to losing the in-memory
-      // state.
+      // Clear drafts NOW — only after a confirmed save.
       sessionStorage.removeItem('createPromptDraft');
       import('idb-keyval').then(({ del }) => del('createPromptAudioDraft')).catch(() => {});
 
-      // Flip `promptSubmitted` BEFORE navigating. The form's render
-      // short-circuits to `null`, which triggers the unsaved-changes
-      // `beforeunload` effect cleanup — so the browser native "Leave
-      // this page?" dialog can't fire on the subsequent router.push.
+      // Flip `promptSubmitted` BEFORE navigating so beforeunload cleanup runs first.
       dispatch({ type: 'PROMPT_SUBMITTED', payload: newPromptId });
 
-      // Navigate AFTER the save succeeded. This is the part of the
-      // flow the rewrite specifically targets — under the old order,
-      // this ran before the upload had even started.
-      //
-      // Destination (tech-debt #4b, step 3 "distribute" — archived to
-      // docs/archive/tech-debt-resolved-2026H1.md): the newly created
-      // prompt's own detail pane, with `share=1` asking that pane to lead with
-      // the "Share this prompt" callout. Creating a prompt that nobody can
-      // reach is a dead end, so the flow ends on distribution rather than on a
-      // list the new prompt isn't even visible in.
-      //
-      // This used to be `router.push('/dashboard')`, which is doubly wrong now:
-      // `/dashboard` is a legacy path that `next.config.mjs` 307-redirects to
-      // `/` (a wasted round trip), and `/` with no `tab` param lands on the
-      // Replies inbox — a different tab from the one holding the thing the user
-      // just made.
       if (onNavigateAway) {
         onNavigateAway();
       } else {
@@ -362,26 +369,27 @@ export function usePromptCreation({
       }
 
       // Request notification permission after prompt creation.
-      // Natural moment — user just created something they'll want replies to.
-      // FCM token registration is handled by PermissionCheckModal in the dashboard layout.
       if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
         Notification.requestPermission().catch(() => {});
       }
     } catch (error) {
       console.error('Error submitting prompt:', error);
       toast.error((error as Error).message || 'Failed to save prompt. Please try again.', { id: toastId });
-      // Form stays mounted (no navigation has happened yet) — the
-      // SET_ERROR dispatch surfaces the message in the in-form Alert
-      // and `isLoading` flips back to false so the Publish button
-      // re-enables. Drafts are deliberately NOT cleared, so a refresh
-      // recovers the audio + metadata.
       dispatch({ type: 'SET_ERROR', payload: (error as Error).message || 'Failed to submit prompt.' });
     }
-    // `state.setAsGreeting` is deliberately NOT a dependency: this callback never
-    // reads it (the BFF has no per-prompt greeting field — see the notes above),
-    // so listing it only rebuilt the callback on a toggle that changes nothing
-    // here. Re-add it if the flag ever starts being sent.
-  }, [state.audioBlob, state.title, state.description, state.denoise, state.listed, state.orgId, router, onNavigateAway, authenticatedApi]);
+  }, [
+    state.audioBlob,
+    state.title,
+    state.description,
+    state.denoise,
+    state.listed,
+    state.orgId,
+    state.setAsGreeting,
+    pdsPromptsConnected,
+    router,
+    onNavigateAway,
+    authenticatedApi,
+  ]);
 
   // Action: Reset the state to its initial values.
   const reset = useCallback(() => {

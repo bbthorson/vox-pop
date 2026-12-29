@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { AlertTriangle, CheckCircle, Globe, Loader2, Phone, Send } from 'lucide-react';
+import { AlertTriangle, CheckCircle, Globe, Loader2, Phone, Radio, Send } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuthAdapter, useAuthState } from '@vox-pop/web-auth/components/auth/auth-adapter-scope';
 import { useAuthenticatedApi } from '@vox-pop/web-auth/components/auth/use-authenticated-api';
@@ -73,11 +73,13 @@ const GROUPS: readonly {
     title: 'Identity',
     description: 'Who you are to Vox Pop. Never shown publicly unless you choose to.',
     id: 'identity',
-    itemIds: ['identity', 'phone-number'],
+    itemIds: ['identity', 'atmosphere-posting', 'pds-prompts', 'phone-number'],
   },
 ];
 
 export default function AccountSettings({ initialData }: { initialData: ProfileView }) {
+  const [sessionVersion, setSessionVersion] = useState(0);
+  const handleSessionRevoked = useCallback(() => setSessionVersion((v) => v + 1), []);
   const section = getSettingsSection('account');
   const items = settingsItemsFor(section, 'web');
   const byId = new Map(items.map((i) => [i.id, i]));
@@ -101,7 +103,13 @@ export default function AccountSettings({ initialData }: { initialData: ProfileV
       {grouped.map((group) => (
         <SettingsGroup key={group.title} id={group.id} title={group.title} description={group.description}>
           {group.items.map((item) => (
-            <AccountItem key={item.id} item={item} initialData={initialData} />
+            <AccountItem
+              key={item.id}
+              item={item}
+              initialData={initialData}
+              sessionVersion={sessionVersion}
+              onSessionRevoked={handleSessionRevoked}
+            />
           ))}
         </SettingsGroup>
       ))}
@@ -109,7 +117,13 @@ export default function AccountSettings({ initialData }: { initialData: ProfileV
       {unplaced.length > 0 && (
         <SettingsGroup title="More" description="Registered in settings but not yet placed on this screen.">
           {unplaced.map((item) => (
-            <AccountItem key={item.id} item={item} initialData={initialData} />
+            <AccountItem
+              key={item.id}
+              item={item}
+              initialData={initialData}
+              sessionVersion={sessionVersion}
+              onSessionRevoked={handleSessionRevoked}
+            />
           ))}
         </SettingsGroup>
       )}
@@ -128,14 +142,37 @@ export default function AccountSettings({ initialData }: { initialData: ProfileV
  * registered item renders as its own label and blurb with an honest marker,
  * rather than vanishing because nobody remembered this file.
  */
-function AccountItem({ item, initialData }: { item: SettingsItemDescriptor; initialData: ProfileView }) {
+function AccountItem({
+  item,
+  initialData,
+  sessionVersion,
+  onSessionRevoked,
+}: {
+  item: SettingsItemDescriptor;
+  initialData: ProfileView;
+  sessionVersion: number;
+  onSessionRevoked: () => void;
+}) {
   switch (item.id) {
     case 'identity':
+      return <BlueskyIdentityRow item={item} initialData={initialData} />;
+    case 'atmosphere-posting':
       return (
-        <>
-          <BlueskyIdentityRow item={item} initialData={initialData} />
-          <AtmospherePostingRow initialData={initialData} />
-        </>
+        <AtmospherePostingRow
+          item={item}
+          initialData={initialData}
+          sessionVersion={sessionVersion}
+          onSessionRevoked={onSessionRevoked}
+        />
+      );
+    case 'pds-prompts':
+      return (
+        <PdsPromptsRow
+          item={item}
+          initialData={initialData}
+          sessionVersion={sessionVersion}
+          onSessionRevoked={onSessionRevoked}
+        />
       );
     case 'phone-number':
       return <PhoneNumberSection item={item} initialData={initialData} />;
@@ -195,7 +232,17 @@ function BlueskyIdentityRow({
  * Sign-in keeps only the `atproto` scope; this row grants and revokes the
  * narrow posting permission separately.
  */
-function AtmospherePostingRow({ initialData }: { initialData: ProfileView }) {
+function AtmospherePostingRow({
+  item,
+  initialData,
+  sessionVersion,
+  onSessionRevoked,
+}: {
+  item: SettingsItemDescriptor;
+  initialData: ProfileView;
+  sessionVersion: number;
+  onSessionRevoked: () => void;
+}) {
   const authenticatedApi = useAuthenticatedApi();
   const searchParams = useSearchParams();
   const [connected, setConnected] = useState<boolean | null>(null);
@@ -226,12 +273,12 @@ function AtmospherePostingRow({ initialData }: { initialData: ProfileView }) {
     return () => {
       live = false;
     };
-  }, [authenticatedApi, hasDid]);
+  }, [authenticatedApi, hasDid, sessionVersion]);
 
   const handleConnect = useCallback(async () => {
     setBusy(true);
     try {
-      const data = await authenticatedApi.post<{ url: string }>('/atproto/posting/connect', {
+      const data = await authenticatedApi.postData<{ url: string }>('/atproto/posting/connect', {
         returnTo: '/settings/account',
       });
       if (data?.url) {
@@ -249,21 +296,29 @@ function AtmospherePostingRow({ initialData }: { initialData: ProfileView }) {
   const handleDisconnect = useCallback(async () => {
     setBusy(true);
     try {
-      await authenticatedApi.post('/atproto/posting/disconnect', {});
+      const res = await authenticatedApi.postData<{ connected: boolean; alsoDisconnected?: string }>(
+        '/atproto/posting/disconnect',
+        {},
+      );
       setConnected(false);
-      toast.success('Atmosphere posting disconnected.');
+      onSessionRevoked();
+      if (res?.alsoDisconnected === 'pds_prompts') {
+        toast.success('Atmosphere posting and AT Protocol prompts disconnected.');
+      } else {
+        toast.success('Atmosphere posting disconnected.');
+      }
     } catch {
       toast.error('Could not disconnect Atmosphere posting.');
     } finally {
       setBusy(false);
     }
-  }, [authenticatedApi]);
+  }, [authenticatedApi, onSessionRevoked]);
 
   return (
     <SettingsRow
       icon={Send}
-      label="Atmosphere posting"
-      blurb="Allow Vox Pop to publish prompt videos you choose from the share dialog."
+      label={item.label}
+      blurb={item.blurb}
       right={
         !hasDid ? (
           <span className="text-xs text-muted-foreground">Requires AT Protocol sign-in</span>
@@ -289,6 +344,132 @@ function AtmospherePostingRow({ initialData }: { initialData: ProfileView }) {
             onClick={handleConnect}
             disabled={busy}
             data-testid="atmosphere-posting-connect"
+          >
+            {busy && <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />}
+            Connect
+          </Button>
+        )
+      }
+    />
+  );
+}
+
+/**
+ * Opt-in connection for writing personal public prompts and voicemail greetings
+ * directly to the creator's own AT Protocol repository (`docs/decisions/pds-prompts.md`).
+ */
+function PdsPromptsRow({
+  item,
+  initialData,
+  sessionVersion,
+  onSessionRevoked,
+}: {
+  item: SettingsItemDescriptor;
+  initialData: ProfileView;
+  sessionVersion: number;
+  onSessionRevoked: () => void;
+}) {
+  const authenticatedApi = useAuthenticatedApi();
+  const searchParams = useSearchParams();
+  const [connected, setConnected] = useState<boolean | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const hasDid = Boolean(initialData.bluesky?.did);
+
+  useEffect(() => {
+    const outcome = searchParams.get('pds_prompts');
+    if (outcome === 'connected') toast.success('AT Protocol prompts connected.');
+    else if (outcome === 'denied') toast.info('AT Protocol prompts connection cancelled.');
+    else if (outcome === 'unsupported') toast.error('Your PDS did not grant prompt publishing permissions.');
+    else if (outcome === 'account_mismatch') toast.error('Signed in with a different account than your Vox Pop login.');
+    else if (outcome === 'error') toast.error('Could not connect AT Protocol prompts.');
+  }, [searchParams]);
+
+  useEffect(() => {
+    if (!hasDid) return;
+    let live = true;
+    authenticatedApi
+      .getData<{ connected: boolean }>('/atproto/pds-prompts/status')
+      .then((data) => {
+        if (live) setConnected(Boolean(data?.connected));
+      })
+      .catch(() => {
+        if (live) setConnected(false);
+      });
+    return () => {
+      live = false;
+    };
+  }, [authenticatedApi, hasDid, sessionVersion]);
+
+  const handleConnect = useCallback(async () => {
+    setBusy(true);
+    try {
+      const data = await authenticatedApi.postData<{ url: string }>('/atproto/pds-prompts/connect', {
+        returnTo: '/settings/account',
+      });
+      if (data?.url) {
+        window.location.assign(data.url);
+        return;
+      }
+      toast.error('Could not start AT Protocol prompts connection.');
+    } catch {
+      toast.error('Could not start AT Protocol prompts connection.');
+    } finally {
+      setBusy(false);
+    }
+  }, [authenticatedApi]);
+
+  const handleDisconnect = useCallback(async () => {
+    setBusy(true);
+    try {
+      const res = await authenticatedApi.postData<{ connected: boolean; alsoDisconnected?: string }>(
+        '/atproto/pds-prompts/disconnect',
+        {},
+      );
+      setConnected(false);
+      onSessionRevoked();
+      if (res?.alsoDisconnected === 'atmosphere_posting') {
+        toast.success('AT Protocol prompts and Atmosphere posting disconnected.');
+      } else {
+        toast.success('AT Protocol prompts disconnected.');
+      }
+    } catch {
+      toast.error('Could not disconnect AT Protocol prompts.');
+    } finally {
+      setBusy(false);
+    }
+  }, [authenticatedApi, onSessionRevoked]);
+
+  return (
+    <SettingsRow
+      icon={Radio}
+      label={item.label}
+      blurb={item.blurb}
+      right={
+        !hasDid ? (
+          <span className="text-xs text-muted-foreground">Requires AT Protocol sign-in</span>
+        ) : connected === null ? (
+          <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+        ) : connected ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={handleDisconnect}
+            disabled={busy}
+            data-testid="pds-prompts-disconnect"
+          >
+            {busy && <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />}
+            Disconnect
+          </Button>
+        ) : (
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={handleConnect}
+            disabled={busy}
+            data-testid="pds-prompts-connect"
           >
             {busy && <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />}
             Connect

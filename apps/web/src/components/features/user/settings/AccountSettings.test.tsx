@@ -17,7 +17,18 @@ import type { ProfileView } from 'shared/types/views';
 
 const deleteData = vi.fn();
 const postData = vi.fn();
+const getData = vi.fn();
+const mockApi = { deleteData, postData, getData };
 const signOut = vi.fn();
+const toastSuccess = vi.fn();
+
+vi.mock('sonner', () => ({
+  toast: {
+    success: (...args: unknown[]) => toastSuccess(...args),
+    error: vi.fn(),
+    info: vi.fn(),
+  },
+}));
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }),
@@ -34,7 +45,7 @@ vi.mock('@vox-pop/web-auth/components/auth/auth-adapter-scope', () => ({
 }));
 
 vi.mock('@vox-pop/web-auth/components/auth/use-authenticated-api', () => ({
-  useAuthenticatedApi: () => ({ deleteData, postData, getData: vi.fn() }),
+  useAuthenticatedApi: () => mockApi,
 }));
 
 const baseProfile: ProfileView = {
@@ -55,7 +66,10 @@ function renderAccount(profile: Partial<ProfileView> = {}) {
 
 describe('AccountSettings', () => {
   beforeEach(() => {
-    deleteData.mockResolvedValue({ phoneNumber: null });
+    deleteData.mockReset().mockResolvedValue({ phoneNumber: null });
+    postData.mockReset();
+    getData.mockReset().mockResolvedValue({ connected: false });
+    toastSuccess.mockReset();
   });
 
   it('renders every web item the registry declares for the account section', async () => {
@@ -143,5 +157,54 @@ describe('AccountSettings', () => {
     expect(screen.getByTestId('settings-delete-account-button')).toBeDefined();
     // Nothing is spent until the dialog's own destructive button is pressed.
     expect(postData).not.toHaveBeenCalled();
+  });
+
+  describe('AT Protocol prompts', () => {
+    it('shows AT Protocol sign-in requirement with no connect or disconnect button for phone-only accounts', async () => {
+      await renderAccount({ bluesky: undefined });
+
+      expect(screen.getAllByText('Requires AT Protocol sign-in').length).toBeGreaterThanOrEqual(1);
+      expect(screen.queryByTestId('pds-prompts-connect')).toBeNull();
+      expect(screen.queryByTestId('pds-prompts-disconnect')).toBeNull();
+      expect(getData).not.toHaveBeenCalled();
+    });
+
+    it('renders Connect when disconnected and posts through postData to /atproto/pds-prompts/connect', async () => {
+      getData.mockResolvedValue({ connected: false });
+      postData.mockResolvedValue({});
+      await renderAccount({ bluesky: { did: 'did:plc:alice', handle: 'alice.bsky.social' } });
+
+      const connectBtn = await screen.findByTestId('pds-prompts-connect');
+      await act(async () => {
+        fireEvent.click(connectBtn);
+      });
+
+      expect(postData).toHaveBeenCalledWith('/atproto/pds-prompts/connect', {
+        returnTo: '/settings/account',
+      });
+    });
+
+    it('disconnects through postData, refreshes both rows, and toasts when Atmosphere posting was also disconnected', async () => {
+      getData
+        .mockResolvedValueOnce({ connected: true })
+        .mockResolvedValueOnce({ connected: true })
+        .mockResolvedValue({ connected: false });
+      postData.mockResolvedValue({ connected: false, alsoDisconnected: 'atmosphere_posting' });
+      await renderAccount({ bluesky: { did: 'did:plc:alice', handle: 'alice.bsky.social' } });
+
+      const disconnectBtn = await screen.findByTestId('pds-prompts-disconnect');
+      expect(getData).toHaveBeenCalledTimes(2);
+
+      await act(async () => {
+        fireEvent.click(disconnectBtn);
+      });
+
+      expect(postData).toHaveBeenCalledWith('/atproto/pds-prompts/disconnect', {});
+      await waitFor(() => expect(screen.getByTestId('pds-prompts-connect')).toBeDefined());
+      await waitFor(() => expect(getData).toHaveBeenCalledTimes(4));
+      expect(toastSuccess).toHaveBeenCalledWith(
+        'AT Protocol prompts and Atmosphere posting disconnected.',
+      );
+    });
   });
 });

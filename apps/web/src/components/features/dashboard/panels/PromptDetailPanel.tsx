@@ -25,6 +25,17 @@ import { FeatureUpsell } from '@/components/features/billing/FeatureUpsell';
 import { useOrgSettings } from '@/hooks/use-org-settings';
 import { promptFollowPath, useActiveOrgId, useIsActiveOrgAdmin } from '../active-org';
 
+/** True when `uri` points at a flat `dev.antiphony.audio.post` record on a non-Vox-Pop DID. */
+function isPersonalPdsPromptUri(uri?: string): boolean {
+    if (!uri || !uri.startsWith('at://')) return false;
+    const parts = uri.slice('at://'.length).split('/');
+    if (parts.length !== 3) return false;
+    const [authority, collection, rkey] = parts;
+    if (!authority || !rkey || collection !== 'dev.antiphony.audio.post') return false;
+    if (!authority.startsWith('did:')) return false;
+    return !/^did:web:([^/]+\.)?voxpop\.audio$/i.test(authority);
+}
+
 interface PromptDetailPanelProps {
     prompt: PromptView | null;
     /**
@@ -144,6 +155,7 @@ export function PromptDetailPanel({
     // Unlisting an org prompt is the org's call; listing one again never is.
     const canToggleVisibility =
         canManage && (orgId === null || isUnlisted || orgSettings?.allowMemberUnlisting === true);
+    const isPdsPrompt = orgId === null && isPersonalPdsPromptUri(prompt.uri);
     const isFollowing = prompt.following === true;
 
     // Follow a teammate's prompt: it joins "Mine and followed" and its new
@@ -214,10 +226,22 @@ export function PromptDetailPanel({
                         )}
                         {canToggleVisibility && (
                         <IconButton
-                            onClick={handleToggleVisibility}
-                            disabled={isUpdatingVisibility}
-                            aria-label={isUnlisted ? 'Show prompt on your profile' : 'Unlist prompt'}
-                            title={isUnlisted ? 'Show on profile' : 'Unlist (hide from profile, keep the link)'}
+                            onClick={isPdsPrompt && !isUnlisted ? undefined : handleToggleVisibility}
+                            disabled={isUpdatingVisibility || (isPdsPrompt && !isUnlisted)}
+                            aria-label={
+                                isPdsPrompt && !isUnlisted
+                                    ? 'Prompt on your PDS cannot be unlisted'
+                                    : isUnlisted
+                                      ? 'Show prompt on your profile'
+                                      : 'Unlist prompt'
+                            }
+                            title={
+                                isPdsPrompt && !isUnlisted
+                                    ? 'Published to your AT Protocol repository — public prompts on your PDS cannot be unlisted'
+                                    : isUnlisted
+                                      ? 'Show on profile'
+                                      : 'Unlist (hide from profile, keep the link)'
+                            }
                         >
                             {isUnlisted ? <Globe /> : <EyeOff />}
                         </IconButton>
@@ -257,6 +281,7 @@ export function PromptDetailPanel({
                 <div>
                     <div className="flex items-center gap-2 mb-2">
                         <h2 className="text-xl font-semibold">{prompt.record.title || '(untitled)'}</h2>
+                        {isPdsPrompt && <Badge variant="outline">AT Proto</Badge>}
                         {!isActive && <Badge variant="secondary">Archived</Badge>}
                         {isUnlisted && <Badge variant="secondary">Unlisted</Badge>}
                     </div>

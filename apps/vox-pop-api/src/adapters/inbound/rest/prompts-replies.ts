@@ -5,7 +5,6 @@ import { rateLimit, RATE_LIMITS } from '../../../middleware/rate-limit.js';
 import { requireAuth } from '../../../middleware/auth.js';
 import { getAntiphonyPost, getAntiphonyThread } from '../../../lib/antiphony-client.js';
 import {
-    getRemotePost,
     getRemoteThread,
     remotePostViewToAntiphonyPostView,
 } from '../../../lib/antiphony-remote-posts.js';
@@ -102,19 +101,12 @@ export function registerPromptRepliesRoute(app: OpenAPIHono): void {
         const pdsPrompt = await getPersonalPdsPrompt(postId);
         const result = await getAntiphonyThread(
             c,
-            { id: postId, limit: effectiveLimit, cursor },
+            pdsPrompt
+                ? { parentUri: pdsPrompt.remoteUri, limit: effectiveLimit, cursor }
+                : { id: postId, limit: effectiveLimit, cursor },
             { actingActor: uid },
         );
         if (!result.ok || !result.data) {
-            // Until Antiphony 0.12.11 accepts remote `parentUri` on `getThread`,
-            // confirm the PDS prompt still exists and answer an empty page rather
-            // than 404ing a valid prompt's replies tab.
-            if (pdsPrompt && result.status === 404) {
-                const remoteCheck = await getRemotePost(c, pdsPrompt.remoteUri);
-                if (remoteCheck.ok) {
-                    return c.json({ success: true as const, data: { items: [], nextCursor: null } }, 200);
-                }
-            }
             return c.json(
                 result.errorBody ?? errorEnvelope(c, 'Antiphony upstream error'),
                 narrowUpstreamStatus(result.status, [401, 404, 503] as const),

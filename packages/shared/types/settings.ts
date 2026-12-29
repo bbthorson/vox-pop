@@ -253,6 +253,15 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionDescriptor[] = [
                 feature: 'atmosphere.posting',
             },
             {
+                id: 'pds-prompts',
+                label: 'AT Protocol prompts',
+                blurb: 'Publish your public prompts and voicemail greetings to your own AT Protocol repository so other apps can discover them.',
+                icon: 'plug',
+                comingSoon: false,
+                platforms: ['web'],
+                feature: 'prompts.pds-publishing',
+            },
+            {
                 id: 'delete-account',
                 label: 'Delete account',
                 blurb: 'Deactivate your account and release your handle.',

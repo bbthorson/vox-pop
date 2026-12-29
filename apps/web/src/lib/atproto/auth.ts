@@ -26,6 +26,12 @@ import {
     storeResponderHandoff,
 } from './responder-handoff';
 import { ATMOSPHERE_POST_SCOPE, appendQueryParam, isSafeReturnPath } from './posting-scope';
+import {
+    KEPT_SCOPE_TTL_SECONDS,
+    PDS_PROMPT_SCOPE,
+    hasGrantedScope,
+    scopeStorageKey,
+} from './pds-prompt-scope';
 
 /**
  * AT Protocol sign-in, on `@bbthorson/atproto-cf-auth`, for every flow.
@@ -93,6 +99,11 @@ const FlowContextSchema = z.discriminatedUnion('mode', [
         did: z.string().min(1),
         returnTo: z.string().refine(isSafeReturnPath),
     }),
+    z.object({
+        mode: z.literal('connect-pds-prompts'),
+        did: z.string().min(1),
+        returnTo: z.string().refine(isSafeReturnPath),
+    }),
 ]);
 
 function storeBase(): string {
@@ -157,7 +168,7 @@ function loginError(request: Request, reason: string): NextResponse {
 }
 
 /** A completed sign-in: issue Vox Pop's session, or hand the replier a code. */
-export async function onSignIn({ user, request, flow, keptSession }: SignInEvent): Promise<Response> {
+export async function onSignIn({ user, request, flow, keptSession, scope }: SignInEvent): Promise<Response> {
     const context = FlowContextSchema.safeParse(flow.context);
     if (!context.success) {
         logger.warn({ did: user.did }, '[AT Proto] callback with no recognized mode; refusing');
@@ -171,6 +182,7 @@ export async function onSignIn({ user, request, flow, keptSession }: SignInEvent
             if (keptSession) {
                 const session = await getAtprotoAuth().restore(user.did, { origin }).catch(() => null);
                 await session?.signOut().catch(() => undefined);
+                await bffAuthStore().delete(scopeStorageKey(user.did)).catch(() => undefined);
             }
             logger.warn(
                 { expectedDid: context.data.did, actualDid: user.did },
@@ -183,7 +195,15 @@ export async function onSignIn({ user, request, flow, keptSession }: SignInEvent
                 ),
             );
         }
-        if (!keptSession) {
+        if (keptSession && scope) {
+            await bffAuthStore()
+                .set(scopeStorageKey(user.did), scope, KEPT_SCOPE_TTL_SECONDS)
+                .catch(() => undefined);
+        }
+        const grantedPosting = Boolean(
+            keptSession && (scope === undefined || hasGrantedScope(scope, ATMOSPHERE_POST_SCOPE, user.did)),
+        );
+        if (!grantedPosting) {
             logger.info({ did: user.did }, '[AT Proto] connect-posting scope not granted / unsupported');
             return NextResponse.redirect(
                 new URL(
@@ -196,6 +216,51 @@ export async function onSignIn({ user, request, flow, keptSession }: SignInEvent
         return NextResponse.redirect(
             new URL(
                 appendQueryParam(context.data.returnTo, 'atmosphere_posting', 'connected'),
+                request.url,
+            ),
+        );
+    }
+
+    if (context.data.mode === 'connect-pds-prompts') {
+        const origin = new URL(request.url).origin;
+        if (user.did !== context.data.did) {
+            if (keptSession) {
+                const session = await getAtprotoAuth().restore(user.did, { origin }).catch(() => null);
+                await session?.signOut().catch(() => undefined);
+                await bffAuthStore().delete(scopeStorageKey(user.did)).catch(() => undefined);
+            }
+            logger.warn(
+                { expectedDid: context.data.did, actualDid: user.did },
+                '[AT Proto] connect-pds-prompts account mismatch',
+            );
+            return NextResponse.redirect(
+                new URL(
+                    appendQueryParam(context.data.returnTo, 'pds_prompts', 'account_mismatch'),
+                    request.url,
+                ),
+            );
+        }
+        if (keptSession && scope) {
+            await bffAuthStore()
+                .set(scopeStorageKey(user.did), scope, KEPT_SCOPE_TTL_SECONDS)
+                .catch(() => undefined);
+        }
+        const grantedPds = Boolean(
+            keptSession && scope && hasGrantedScope(scope, PDS_PROMPT_SCOPE, user.did),
+        );
+        if (!grantedPds) {
+            logger.info({ did: user.did }, '[AT Proto] connect-pds-prompts scope not granted / unsupported');
+            return NextResponse.redirect(
+                new URL(
+                    appendQueryParam(context.data.returnTo, 'pds_prompts', 'unsupported'),
+                    request.url,
+                ),
+            );
+        }
+        logger.info({ did: user.did }, '[AT Proto] connect-pds-prompts session kept');
+        return NextResponse.redirect(
+            new URL(
+                appendQueryParam(context.data.returnTo, 'pds_prompts', 'connected'),
                 request.url,
             ),
         );
@@ -370,6 +435,18 @@ function onSignInError({ code, cause, request, flow }: SignInErrorEvent): Respon
             ),
         );
     }
+    if (context.success && context.data.mode === 'connect-pds-prompts') {
+        return NextResponse.redirect(
+            new URL(
+                appendQueryParam(
+                    context.data.returnTo,
+                    'pds_prompts',
+                    code === 'access_denied' ? 'denied' : 'error',
+                ),
+                request.url,
+            ),
+        );
+    }
     if (context.success && context.data.mode === 'link-responder') {
         return responderRedirect(context.data.returnTo, {
             atproto_link_error: code === 'access_denied' ? 'access_denied' : 'callback_failed',
@@ -462,7 +539,7 @@ export function getAtprotoAuth(): AtprotoAuth {
         secret: `atproto-cf-auth:${key}`,
         basePath: '/api/v1/atproto',
         mode: 'identity',
-        extraScopes: [ATMOSPHERE_POST_SCOPE],
+        extraScopes: [ATMOSPHERE_POST_SCOPE, PDS_PROMPT_SCOPE],
         ...(privateKeys ? { privateKeys } : {}),
         callbackPaths: [MOBILE_CALLBACK_PATH],
         signUpServers: [],

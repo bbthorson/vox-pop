@@ -29,6 +29,7 @@ import { runReplyFollowUps } from './reply-follow-ups.js';
 import {
     getOrgGroup,
     getOrgPromptOwnership,
+    getPersonalPdsPrompt,
     getPromptAppState,
     recordOrgRemoteReply,
     setOrgPromptReplySpaceUri,
@@ -242,9 +243,18 @@ export async function createReplyOrchestrated(
         return { ok: false, status: 502, errorBody: errorEnvelope(c, 'Reply space unavailable') };
     }
 
+    const pdsPrompt = await getPersonalPdsPrompt(parentPostId);
     const createResult = await callAntiphonyXrpc(
         c,
-        { type: 'procedure', nsid: XRPC_NSID.CreatePost, input: { ...body, space } },
+        {
+            type: 'procedure',
+            nsid: XRPC_NSID.CreatePost,
+            input: {
+                ...body,
+                space,
+                ...(pdsPrompt ? { rootAuthorId: pdsPrompt.authorUid } : {}),
+            },
+        },
         StrongRefSchema,
         { ...identity, idempotencyKey },
     );

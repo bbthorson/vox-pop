@@ -174,6 +174,7 @@ const SAME_ORIGIN_PATHS = [
     '/atproto/callback',
     '/atproto/client-metadata.json',
     '/atproto/posting',
+    '/atproto/pds-prompts',
 ] as const;
 
 /**
