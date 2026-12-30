@@ -80,11 +80,15 @@ export const SPACE_NSID = {
 } as const;
 
 /**
- * Future Vox Pop XRPC method NSIDs for services that may graduate out of
- * internal BFF modules (`docs/decisions/off-protocol-identity.md`).
+ * Vox Pop XRPC method NSIDs (`docs/decisions/off-protocol-identity.md`).
+ *
+ * Stage 1 serves these from `apps/vox-pop-api` behind
+ * `@bbthorson/atproto-cf-auth/service-auth`; Stage 2 can move them to a
+ * standalone Telecom Bridge without breaking callers.
  */
 export const VOXPOP_XRPC_NSID = {
     ResolveOffProtocolIdentity: 'audio.voxpop.identity.resolveOffProtocol',
+    GetVoicemailRouting: 'audio.voxpop.voicemail.getRouting',
 } as const;
 
 export type VoxPopXrpcNsidValue = typeof VOXPOP_XRPC_NSID[keyof typeof VOXPOP_XRPC_NSID];

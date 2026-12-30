@@ -70,6 +70,7 @@ const ttlResult: Awaited<ReturnType<typeof runTtlSweep>> = {
     stagedObjects: 0,
     privatePrompts: 0,
     idempotencyKeys: 0,
+    seenTokens: 0,
     failed: [],
     durationMs: 0,
 };

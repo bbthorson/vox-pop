@@ -660,6 +660,50 @@ creates it.
 
 ---
 
+## XRPC Service-Auth Surface (`/xrpc/*`)
+
+Stage 1 of the Telecom & Off-Protocol Identity Bridge (`docs/decisions/off-protocol-identity.md`)
+exposes two ATProto XRPC procedures on a plain `Hono` router mounted at `/xrpc`
+(deliberately excluded from `/openapi.json` and `openapi.public.json`). Responses
+use standard XRPC JSON shapes directly (not wrapped in `{ success, data }`), and
+errors return `{ error, message }`.
+
+- **Authentication:** `Authorization: Bearer <jwt>` verified via
+  `@bbthorson/atproto-cf-auth/service-auth` (`ES256` or `ES256K`) against
+  Vox Pop's service DID (`VOXPOP_SERVICE_DID`, default `did:web:did.voxpop.audio`).
+  Every request must carry `lxm` matching the path NSID and a `jti` checked
+  atomically against `seen_tokens` (`PostgresReplayGuard`, migration
+  `0039_xrpc_service_auth_replay.sql`, swept by `lib/ttl-sweep.ts`).
+- **Caller allowlist (fail closed):** Configured via `XRPC_SERVICE_AUTH_CALLERS`
+  (secret or var). Accepts either comma-separated DIDs (each assigned role
+  `read`) or a JSON object mapping DID → `'read' | 'provision'` or
+  `{ role?: 'read' | 'provision', lxms?: string[] }`. Unset, blank, or invalid
+  values reject all requests (`403`).
+- **Rate limiting:** None (service-to-service traffic shares Worker egress IPs).
+- **PII discipline:** Phone numbers travel in `POST` JSON bodies only (never
+  query strings) and are never logged.
+
+| Status | Condition |
+| --- | --- |
+| `401` | Missing/malformed bearer, invalid signature, wrong `aud`, expired, missing `jti`, or replayed `jti` |
+| `403` | No callers configured, unknown `iss`, mismatched `lxm`, procedure outside caller's `lxms`, or `createUnverified: true` without `provision` role |
+
+#### `POST /xrpc/audio.voxpop.identity.resolveOffProtocol`
+- **Body:** `ResolveOffProtocolIdentityInputSchema` (`{ channel, identifier, evidence?, createUnverified? }`).
+  `createUnverified` defaults to **`false`** on this external surface (no orphan
+  unverified row creation). Passing `createUnverified: true` requires a caller
+  with role `provision`.
+- **Response:** `OffProtocolIdentityResolution` JSON object directly.
+
+#### `POST /xrpc/audio.voxpop.voicemail.getRouting`
+- **Body:** `GetVoicemailRoutingInputSchema` (`{ did }` XOR `{ uid }`, plus
+  optional `{ callerPhone, stirVerstat, forwarded }`).
+- **Response:** `{ default, options, screening? }` directly (`404` `{ error: 'NotFound', message }`
+  when `did` has no linked account). `screening` is included when `callerPhone`
+  is provided, reusing `evaluateCallScreening`.
+
+---
+
 ## Summary
 
 | Method(s) | Path | Rate limit | Caller |
@@ -685,13 +729,16 @@ creates it.
 | `PUT` | `/api/v1/system/users/:uid/tier` | `write` | `ops` (`scripts/grant-tier.mjs`) |
 | `POST` | `/api/v1/webhooks/antiphony` | none (see note) | Antiphony (ES256 signature, not system-auth) |
 | `POST` | `/api/v1/system/dev/users` | none (see note) | apps/web (emulator only — 404s otherwise) |
+| `POST` | `/xrpc/audio.voxpop.identity.resolveOffProtocol` | none (service-to-service) | `XRPC_SERVICE_AUTH_CALLERS` (ATProto service-auth JWT) |
+| `POST` | `/xrpc/audio.voxpop.voicemail.getRouting` | none (service-to-service) | `XRPC_SERVICE_AUTH_CALLERS` (ATProto service-auth JWT) |
 
 The **Caller** column is not documentation of intent — it is the `callers` list
 each route passes to `requireSystemAuth()`, and anything else is refused. Keep
 the two in step.
 
 Handlers live in `apps/vox-pop-api/src/adapters/inbound/rest/system-*.ts` plus
-`connectors-system.ts`, `rate-limit-check.ts`, and `call-forwarding-lookup.ts`;
+`connectors-system.ts`, `rate-limit-check.ts`, and `call-forwarding-lookup.ts`
+(and `apps/vox-pop-api/src/adapters/inbound/xrpc/index.ts` for `/xrpc/*`);
 all are mounted in `apps/vox-pop-api/src/app.ts`.
 
 > **Coverage as of 2026-07-28: complete.** Every route in the table above has a
