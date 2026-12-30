@@ -27,7 +27,7 @@
     "openapi:version-check": "node scripts/check-public-api-version.mjs"
   },
   "dependencies": {
-    "@antiphony/client": "^0.6.5",
+    "@phonicfactory/antiphony-client": "^0.7.0",
     "@phonicfactory/atproto-cf-auth": "^0.10.0",
     "@phonicfactory/switchboard-client": "0.2.0",
     "@block65/webcrypto-web-push": "^2.0.0",

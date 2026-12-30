@@ -109,9 +109,9 @@ export {
 
 /**
  * Antiphony's XRPC method NSIDs (`dev.antiphony.audio.*`,
- * `dev.antiphony.tenant.*`) — **re-exported from `@antiphony/shared`**, not
+ * `dev.antiphony.tenant.*`) — **re-exported from `@phonicfactory/antiphony-shared`**, not
  * restated. These name upstream's methods, so the list is upstream's to grow;
  * the record-type constants above stay local because they mix in Vox Pop's own
  * `com.voxpop.*` types.
  */
-export { XRPC_NSID, type XrpcNsidValue } from '@antiphony/shared/nsid';
+export { XRPC_NSID, type XrpcNsidValue } from '@phonicfactory/antiphony-shared/nsid';

@@ -31,7 +31,7 @@ last_validated: 2026-12-19
 > **The Processing screen landed 2026-12-09** (§ 6.4a): Antiphony's side of
 > the audio — denoise, trim, transcribe, waveform, assess — read through
 > `dev.antiphony.tenant.getProcessingHealth`, with an audited per-post redrive.
-> It needs `@antiphony/shared` 0.18.0.
+> It needs `@phonicfactory/antiphony-shared` 0.18.0.
 >
 > **The volume band landed 2026-11-12** (§ 6.1 band 3, § 6.6): the BFF's first
 > XRPC call, `dev.antiphony.tenant.getStats`, through
@@ -961,7 +961,7 @@ honest caveats:
 >   envelope. New Antiphony calls go over XRPC (decided 2026-11-11), so use the
 >   XRPC method.
 >
-> `@antiphony/shared` 0.14.0 exports the type as `TenantStatsSchema`. The
+> `@phonicfactory/antiphony-shared` 0.14.0 exports the type as `TenantStatsSchema`. The
 > drift-detector argument below stands, with one change: compare the app
 > layer's prompt count against `posts.totals.prompts` plus
 > `remotePosts.totals.prompts` once any org posts exist.

@@ -12,8 +12,8 @@ import { makeAntiphonyPost, makeAntiphonyReply } from '../testing/factories.js';
  */
 
 const upstream = vi.hoisted(() => ({ getPost: vi.fn(), getPosts: vi.fn(), listPosts: vi.fn(), getThread: vi.fn() }));
-vi.mock('@antiphony/client', async (orig) => ({
-    ...(await orig<typeof import('@antiphony/client')>()),
+vi.mock('@phonicfactory/antiphony-client', async (orig) => ({
+    ...(await orig<typeof import('@phonicfactory/antiphony-client')>()),
     createAntiphonyClient: () => upstream,
 }));
 

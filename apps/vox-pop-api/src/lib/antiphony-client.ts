@@ -6,7 +6,7 @@ import {
     type AntiphonyClient,
     type GetThreadParams,
     type ListPostsParams,
-} from '@antiphony/client';
+} from '@phonicfactory/antiphony-client';
 import { SPACE_NSID, XRPC_NSID } from 'shared/nsid';
 import { MAX_POSTS_BATCH } from 'shared/types/audio';
 import { BlobRefSchema, type BlobRef } from 'shared/types/blob';
@@ -431,7 +431,7 @@ async function fetchUpstreamInternal(
 }
 
 /**
- * Build a `@antiphony/client` XRPC client with Vox Pop's fail-closed guards:
+ * Build a `@phonicfactory/antiphony-client` XRPC client with Vox Pop's fail-closed guards:
  * PII acting-actor refusal, missing-token refusal, `VOXPOP_ANTIPHONY_STUB`
  * local stubbing, signed service-auth headers, and per-call timeouts.
  */
@@ -592,7 +592,7 @@ function mapClientError<T>(c: Context | null, err: unknown, path: string): Antip
     };
 }
 
-/** Fetch a single post over XRPC (`dev.antiphony.audio.getPost`) via `@antiphony/client`. */
+/** Fetch a single post over XRPC (`dev.antiphony.audio.getPost`) via `@phonicfactory/antiphony-client`. */
 const ThreadPageSchema = z.object({
     parent: AntiphonyPostViewSchema.optional(),
     remoteParent: RemotePostViewSchema.optional(),
@@ -690,7 +690,7 @@ export async function getAntiphonyPost(
 
 /**
  * Fetch several posts by id over XRPC (`dev.antiphony.audio.getPosts`) via
- * `@antiphony/client`, in place of one `getAntiphonyPost` per id.
+ * `@phonicfactory/antiphony-client`, in place of one `getAntiphonyPost` per id.
  *
  * Any number of ids: they are sent `MAX_POSTS_BATCH` (25) at a time, the
  * batches in parallel. `posts` keeps the order of `ids`, a repeated id once.
@@ -747,7 +747,7 @@ const ListPageSchema = z.object({
     cursor: z.string().nullable().optional(),
 });
 
-/** List posts over XRPC (`dev.antiphony.audio.listPosts`) via `@antiphony/client`. */
+/** List posts over XRPC (`dev.antiphony.audio.listPosts`) via `@phonicfactory/antiphony-client`. */
 export async function listAntiphonyPosts(
     c: Context | null,
     params: ListPostsParams = {},
@@ -773,7 +773,7 @@ export async function listAntiphonyPosts(
     }
 }
 
-/** Fetch a post's reply thread over XRPC (`dev.antiphony.audio.getThread`) via `@antiphony/client`. */
+/** Fetch a post's reply thread over XRPC (`dev.antiphony.audio.getThread`) via `@phonicfactory/antiphony-client`. */
 export async function getAntiphonyThread(
     c: Context | null,
     params: GetThreadParams,
@@ -802,7 +802,7 @@ export async function getAntiphonyThread(
     }
 }
 
-/** Fetch a space over XRPC (`dev.antiphony.space.getSpace`) via `@antiphony/client`. */
+/** Fetch a space over XRPC (`dev.antiphony.space.getSpace`) via `@phonicfactory/antiphony-client`. */
 export async function getAntiphonySpace(
     c: Context | null,
     params: { type: string; skey: string; authority?: string },
@@ -819,7 +819,7 @@ export async function getAntiphonySpace(
     }
 }
 
-/** Create or update a space over XRPC (`dev.antiphony.space.putSpace`) via `@antiphony/client`. */
+/** Create or update a space over XRPC (`dev.antiphony.space.putSpace`) via `@phonicfactory/antiphony-client`. */
 export async function putAntiphonySpace(
     c: Context | null,
     input: Parameters<AntiphonyClient['putSpace']>[0],
@@ -836,7 +836,7 @@ export async function putAntiphonySpace(
     }
 }
 
-/** Delete an empty space over XRPC (`dev.antiphony.space.deleteSpace`) via `@antiphony/client`. */
+/** Delete an empty space over XRPC (`dev.antiphony.space.deleteSpace`) via `@phonicfactory/antiphony-client`. */
 export async function deleteAntiphonySpace(
     c: Context | null,
     input: Parameters<AntiphonyClient['deleteSpace']>[0],

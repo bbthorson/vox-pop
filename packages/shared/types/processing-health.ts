@@ -1,5 +1,5 @@
 /**
- * Processing health — **re-exported from `@antiphony/shared`** (0.18.0+). What
+ * Processing health — **re-exported from `@phonicfactory/antiphony-shared`** (0.18.0+). What
  * `dev.antiphony.tenant.getProcessingHealth` answers about this tenant's audio
  * processing (per-stage counts, stuck posts, failed posts and why), and the
  * input and output of `dev.antiphony.tenant.redriveProcessing`. Upstream's
@@ -29,4 +29,4 @@ export {
     type ProcessingHealth,
     type RedriveProcessingRequest,
     type RedriveProcessingResult,
-} from '@antiphony/shared/types/processing-health';
+} from '@phonicfactory/antiphony-shared/types/processing-health';

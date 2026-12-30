@@ -1,15 +1,15 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, resolve, relative } from 'node:path';
-import * as antiphonyAudio from '@antiphony/shared/types/audio';
-import * as antiphonyBlob from '@antiphony/shared/types/blob';
-import * as antiphonyDeletion from '@antiphony/shared/types/deletion';
-import * as antiphonyRemotePosts from '@antiphony/shared/types/remote-posts';
-import * as antiphonyStats from '@antiphony/shared/types/stats';
-import * as antiphonyProcessingHealth from '@antiphony/shared/types/processing-health';
-import * as antiphonySpaces from '@antiphony/shared/types/spaces';
-import * as antiphonyWebhooks from '@antiphony/shared/types/webhooks';
-import * as antiphonyNsid from '@antiphony/shared/nsid';
+import * as antiphonyAudio from '@phonicfactory/antiphony-shared/types/audio';
+import * as antiphonyBlob from '@phonicfactory/antiphony-shared/types/blob';
+import * as antiphonyDeletion from '@phonicfactory/antiphony-shared/types/deletion';
+import * as antiphonyRemotePosts from '@phonicfactory/antiphony-shared/types/remote-posts';
+import * as antiphonyStats from '@phonicfactory/antiphony-shared/types/stats';
+import * as antiphonyProcessingHealth from '@phonicfactory/antiphony-shared/types/processing-health';
+import * as antiphonySpaces from '@phonicfactory/antiphony-shared/types/spaces';
+import * as antiphonyWebhooks from '@phonicfactory/antiphony-shared/types/webhooks';
+import * as antiphonyNsid from '@phonicfactory/antiphony-shared/nsid';
 import * as localAudio from './audio';
 import * as localBlob from './blob';
 import * as localDeletion from './deletion';
@@ -24,7 +24,7 @@ import * as localNsid from '../nsid';
  * The guardrail that keeps the fork dead.
  *
  * `packages/shared/types/audio.ts` and `types/blob.ts` were hand-maintained
- * copies of modules published in `@antiphony/shared`. Nobody decided to fork
+ * copies of modules published in `@phonicfactory/antiphony-shared`. Nobody decided to fork
  * the protocol — a copy was made once, and there was never a reason to delete
  * it, so it drifted for months and produced two documented defects plus two
  * more hand-written copies of the post view downstream.
@@ -72,16 +72,16 @@ function declaredExports(source: string): string[] {
  * two overrides above. Each must declare nothing and source from upstream.
  */
 const PURE_REEXPORTS: Array<[file: string, pkg: string]> = [
-    ['types/blob.ts', '@antiphony/shared/types/blob'],
-    ['types/deletion.ts', '@antiphony/shared/types/deletion'],
-    ['types/remote-posts.ts', '@antiphony/shared/types/remote-posts'],
-    ['types/stats.ts', '@antiphony/shared/types/stats'],
-    ['types/processing-health.ts', '@antiphony/shared/types/processing-health'],
-    ['types/spaces.ts', '@antiphony/shared/types/spaces'],
-    ['types/webhooks.ts', '@antiphony/shared/types/webhooks'],
+    ['types/blob.ts', '@phonicfactory/antiphony-shared/types/blob'],
+    ['types/deletion.ts', '@phonicfactory/antiphony-shared/types/deletion'],
+    ['types/remote-posts.ts', '@phonicfactory/antiphony-shared/types/remote-posts'],
+    ['types/stats.ts', '@phonicfactory/antiphony-shared/types/stats'],
+    ['types/processing-health.ts', '@phonicfactory/antiphony-shared/types/processing-health'],
+    ['types/spaces.ts', '@phonicfactory/antiphony-shared/types/spaces'],
+    ['types/webhooks.ts', '@phonicfactory/antiphony-shared/types/webhooks'],
 ];
 
-describe('the types/* modules sourced from @antiphony/shared are re-exports, not copies', () => {
+describe('the types/* modules sourced from @phonicfactory/antiphony-shared are re-exports, not copies', () => {
     it('declares only the documented url-narrowing overrides', () => {
         expect(declaredExports(read('packages/shared/types/audio.ts'))).toEqual(ALLOWED_LOCAL_SCHEMAS);
     });
@@ -90,7 +90,7 @@ describe('the types/* modules sourced from @antiphony/shared are re-exports, not
         expect(declaredExports(read('packages/shared', file))).toEqual([]);
     });
 
-    it.each([['types/audio.ts', '@antiphony/shared/types/audio'], ...PURE_REEXPORTS])(
+    it.each([['types/audio.ts', '@phonicfactory/antiphony-shared/types/audio'], ...PURE_REEXPORTS])(
         'sources %s from the published contract and nowhere else',
         (file, pkg) => {
             expect(read('packages/shared', file)).toContain(`from '${pkg}'`);
@@ -106,7 +106,7 @@ describe('the types/* modules sourced from @antiphony/shared are re-exports, not
      * A named list is exactly how a re-export drifts back into a fork: upstream
      * adds a schema, nobody adds the line, and the two disagree again. Since the
      * module system cannot prevent that here, this does. Adding a schema to
-     * `@antiphony/shared` fails Vox Pop's CI until the list covers it.
+     * `@phonicfactory/antiphony-shared` fails Vox Pop's CI until the list covers it.
      */
     it.each([
         ['audio', antiphonyAudio, localAudio],
@@ -136,7 +136,7 @@ describe('the types/* modules sourced from @antiphony/shared are re-exports, not
      * get upstream's (WebCrypto, constant-time), never a local reimplementation.
      */
     it('carries upstream verifyWebhookSignature in types/webhooks.ts', async () => {
-        const upstreamUtils = await import('@antiphony/shared/utils');
+        const upstreamUtils = await import('@phonicfactory/antiphony-shared/utils');
         expect(localWebhooks.verifyWebhookSignature).toBe(upstreamUtils.verifyWebhookSignature);
     });
 });
@@ -185,7 +185,7 @@ describe('no dev.antiphony.* lexicon shape is redefined locally', () => {
         expect(
             offenders,
             `these define an Antiphony lexicon shape locally instead of using ` +
-                `@antiphony/shared: ${offenders.join(', ')}`,
+                `@phonicfactory/antiphony-shared: ${offenders.join(', ')}`,
         ).toEqual([]);
     });
 });

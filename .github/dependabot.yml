@@ -221,7 +221,7 @@ updates:
           # Raising the pin is a contract adoption decision (see
           # specs/archive/antiphony-contract-adoption.md), not a dependency bump, so it
           # should not arrive as one.
-          - dependency-name: '@antiphony/shared'
+          - dependency-name: '@phonicfactory/antiphony-shared'
 
           # ⚠️ satori IS 0.x, SO ITS "MINOR" IS THE BREAKING KIND — the exact
           # hazard the production-minor group's own header describes, hit by a

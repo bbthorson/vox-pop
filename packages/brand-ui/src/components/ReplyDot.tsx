@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { m, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { Mic, Square, Send, X, Loader2 } from 'lucide-react';
-import { useAudioRecorder } from '@antiphony/capture-kit';
+import { useAudioRecorder } from '@phonicfactory/antiphony-capture-kit';
 import { setAudioSessionType, stopActivePlayback } from '../utils/audio-session';
 import { recorderErrorMessage, recorderInterruptionMessage } from '../recorder-copy';
 import { useContainerSize } from '../hooks/use-container-size';

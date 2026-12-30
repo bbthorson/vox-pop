@@ -343,7 +343,7 @@ under a DID whose document names it (the same rule that keeps personal prompts u
 **What that waited on, and where it stands (2026-11-11).** This section used to say the
 audio-service mode had only its phase A (public records in another repo) and that a private
 reply space on a group host was out of reach. That was wrong when written: phases B and C
-shipped on 2026-11-02 (Antiphony contract 0.10.5 and 0.10.6) and are in `@antiphony/shared`
+shipped on 2026-11-02 (Antiphony contract 0.10.5 and 0.10.6) and are in `@phonicfactory/antiphony-shared`
 0.13.0 (the pin is now 0.14.1). The mode is described in Antiphony's
 [`audio-service-mode.md`](https://github.com/phonicfactory/antiphony/blob/master/specs/audio-service-mode.md);
 how Vox Pop uses it is "Remote posts" below. The group host is chosen for the prototype
@@ -598,10 +598,10 @@ Checked against this repo:
 **The space URI format is `at:space/` (decided 2026-11-24).** The Spaces alpha of 2026-11-24
 moved space URIs to `at:space/<authority>/<type>/<skey>/<author>/<collection>/<rkey>` from
 `at://<authority>/space/…` ([announcement](https://discourse.atmosphere.community/t/atproto-spaces-alpha-updates/1129/20));
-public URIs keep `at://`. Antiphony switched outright in contract 0.11.0 (`@antiphony/shared`
+public URIs keep `at://`. Antiphony switched outright in contract 0.11.0 (`@phonicfactory/antiphony-shared`
 0.16.0), with no window that accepts both forms on input, and migrated what it stores. Replies
 recorded before then keep the old form inside their records (it is sealed into their CIDs), and
-Antiphony normalizes those as it reads them. For Vox Pop it meant raising the `@antiphony/shared`
+Antiphony normalizes those as it reads them. For Vox Pop it meant raising the `@phonicfactory/antiphony-shared`
 pin to 0.16.0 and changing the builders in `space-uri.ts`, which only the dev stub uses.
 Production code reads only the last segment, so nothing else changed. The format is settled, so
 org replies may go in spaces.
@@ -792,7 +792,7 @@ org prompts, the unlisting setting and the capture-surface line, all in the BFF 
 (migration `0024_org_follows_settings.sql`), per § 3 as decided that day. Per-prompt reply
 access and Request access were dropped, not deferred. An org prompt's replies sit in a reply
 space under Vox Pop's DID like a personal prompt's, unless the org has linked a group.
-The exact `@antiphony/shared` pin moved to 0.9.0 with it (API contract 0.9.x), the first
+The exact `@phonicfactory/antiphony-shared` pin moved to 0.9.0 with it (API contract 0.9.x), the first
 release exporting the space shapes; Vox Pop re-exports them from `packages/shared/types/spaces.ts`.
 
 Phases 5 and 6 need Antiphony first: a reply placed in a space when its prompt isn't, writes
@@ -956,7 +956,7 @@ The status notes that used to head this spec, kept for the argument behind each 
   and reply spaces wait on Antiphony's audio-service mode and a group host. Personal prompts and
   their reply spaces are unaffected.
 - **2026-11-11:** two things the 2026-11-02 text got wrong, and one decision. Antiphony's
-  audio-service mode for space records is **shipped** (in `@antiphony/shared` 0.13.0), so an org
+  audio-service mode for space records is **shipped** (in `@phonicfactory/antiphony-shared` 0.13.0), so an org
   prompt and its private replies can live on a group host and be processed by Antiphony as
   **remote posts** (§ 5, "Remote posts"). Antiphony will **never call Vox Pop** to ask who may
   read a space: there is no `checkUserAccess` callback (§ 8). And the group host is chosen for

@@ -43,7 +43,7 @@
  * Every consumer enforces the cap by **auto-stopping the take**, never by
  * refusing the upload afterwards. A recording that stops at the limit still
  * leaves the speaker with what they said; one rejected after the fact loses all
- * of it. `useAudioRecorder({ maxDurationMs })` in `@antiphony/capture-kit` and
+ * of it. `useAudioRecorder({ maxDurationMs })` in `@phonicfactory/antiphony-capture-kit` and
  * `maxLength` on Twilio's `<Record>` both work that way, which is why the caps
  * are expressed in the units those two want.
  *

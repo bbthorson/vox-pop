@@ -1,5 +1,5 @@
 /**
- * Antiphony's webhook payloads — **re-exported from `@antiphony/shared`**
+ * Antiphony's webhook payloads — **re-exported from `@phonicfactory/antiphony-shared`**
  * (0.14.0+), plus the signature check that has to run before any of them is
  * parsed.
  *
@@ -16,7 +16,7 @@
  *
  * A Vox Pop module rather than direct imports for the reason `types/blob.ts`
  * gives: `shared/*` resolves to source through a tsconfig alias, while
- * `@antiphony/shared` resolves to built `dist/`. Named, not `export *`, for the
+ * `@phonicfactory/antiphony-shared` resolves to built `dist/`. Named, not `export *`, for the
  * esbuild reason given there too. **Nothing Vox Pop-specific belongs here**;
  * `types/audio.contract.test.ts` fails when this list stops covering what
  * upstream publishes.
@@ -40,10 +40,10 @@ export {
     type RemoteRecheckRequestedWebhook,
     type WebhookEvent,
     type WebhookEventType,
-} from '@antiphony/shared/types/webhooks';
+} from '@phonicfactory/antiphony-shared/types/webhooks';
 export {
     extractAtprotoMultikey,
     importP256Multikey,
     verifyWebhookSignature,
     type VerifyWebhookSignatureInput,
-} from '@antiphony/shared/utils';
+} from '@phonicfactory/antiphony-shared/utils';

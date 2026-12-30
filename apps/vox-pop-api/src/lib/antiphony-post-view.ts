@@ -17,7 +17,7 @@ export { postIdFromUri } from './space-uri.js';
 /**
  * The wire shape Antiphony (`api.antiphony.dev`) returns for a hydrated post
  * view, as the BFF relays it — **the published `AudioPostViewSchema` from
- * `@antiphony/shared`**, re-registered here under an OpenAPI component name.
+ * `@phonicfactory/antiphony-shared`**, re-registered here under an OpenAPI component name.
  *
  * This file used to hand-write that schema, because `@vox-pop/shared`'s copy
  * was stale: it still modelled a nested `author` object, while Antiphony is

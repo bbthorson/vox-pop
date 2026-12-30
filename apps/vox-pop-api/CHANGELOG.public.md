@@ -142,7 +142,7 @@ additive.
 ## [0.4.0] — 2026-11-25
 
 `reply.root.uri` and `reply.parent.uri` may now be `at:space/…` URIs, following
-the atproto Spaces alpha of 2026-11-24 and `@antiphony/shared@0.16.0`. A minor
+the atproto Spaces alpha of 2026-11-24 and `@phonicfactory/antiphony-shared@0.16.0`. A minor
 bump: a client that validates these against the old `^at://` pattern refuses
 the new form.
 
@@ -156,7 +156,7 @@ the new form.
 ## [0.3.1] — 2026-11-23
 
 `PostView` embeds now carry optional audio assessment results (`assessment`) and
-the `assess` stage status under `processing`, matching `@antiphony/shared@0.15.1`.
+the `assess` stage status under `processing`, matching `@phonicfactory/antiphony-shared@0.15.1`.
 A patch: both fields are optional and additive.
 
 ### Added

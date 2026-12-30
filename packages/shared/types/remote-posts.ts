@@ -1,5 +1,5 @@
 /**
- * Remote posts — **re-exported from `@antiphony/shared`**. A remote post is an
+ * Remote posts — **re-exported from `@phonicfactory/antiphony-shared`**. A remote post is an
  * audio post whose record lives on the author's own PDS; the tenant registers
  * it with Antiphony, which fetches and processes the audio and keeps a copy
  * until the source record goes away. Upstream's `types/remote-posts` is
@@ -12,7 +12,7 @@
  *
  * A Vox Pop module rather than direct imports for the reason `types/blob.ts`
  * gives: `shared/*` resolves to source through a tsconfig alias, while
- * `@antiphony/shared` resolves to built `dist/`. Named, not `export *`, for the
+ * `@phonicfactory/antiphony-shared` resolves to built `dist/`. Named, not `export *`, for the
  * esbuild reason given there too. **Nothing Vox Pop-specific belongs here**;
  * `types/audio.contract.test.ts` fails when this list stops covering what
  * upstream publishes.
@@ -51,4 +51,4 @@ export {
     type DeleteRemotePostResult,
     type RecheckRemoteSpaceRequest,
     type RecheckRemoteSpaceResult,
-} from '@antiphony/shared/types/remote-posts';
+} from '@phonicfactory/antiphony-shared/types/remote-posts';

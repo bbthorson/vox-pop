@@ -85,7 +85,7 @@ describe('antiphonyServiceDid', () => {
     });
 });
 
-describe('@antiphony/client XRPC queries (getAntiphonyPost, listAntiphonyPosts, getAntiphonyThread)', () => {
+describe('@phonicfactory/antiphony-client XRPC queries (getAntiphonyPost, listAntiphonyPosts, getAntiphonyThread)', () => {
     beforeEach(async () => {
         vi.stubEnv('ANTIPHONY_API_BASE_URL', 'https://api.test');
         await stubSigningKey();
@@ -796,7 +796,7 @@ describe('registerWithAntiphony', () => {
         expect(claims.iss).toBe('did:web:did.voxpop.audio');
     });
 
-    it('auto-registers and retries once when @antiphony/client XRPC call receives 403 unregistered tenant', async () => {
+    it('auto-registers and retries once when @phonicfactory/antiphony-client XRPC call receives 403 unregistered tenant', async () => {
         const fetchMock = vi
             .fn()
             .mockResolvedValueOnce(

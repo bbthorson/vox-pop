@@ -445,7 +445,7 @@ The "separate brand" framing tempts a premature repo split. It shouldn't happen 
 
 Schemas that are part of an **API contract** (request/response shapes the BFF or relationships
 service validates) go in `packages/shared` (`@vox-pop/shared`) — the workspace contract package
-that mirrors the Antiphony platform's shapes. It is **not** published; the `@antiphony/shared` on
+that mirrors the Antiphony platform's shapes. It is **not** published; the `@phonicfactory/antiphony-shared` on
 npm is the platform repo's own package. Keep purely mobile-private/UI types (and the
 **local SQLite schema**) inside `apps/mobile`. Apply this deliberately to the new contact-sync /
 discovery-directory request shapes and to the `PersonEnrichmentRecord` field additions.

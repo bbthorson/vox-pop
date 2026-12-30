@@ -21,7 +21,7 @@ import { ReplyCallerProvenanceSchema } from './off-protocol-identity';
 export function httpsUrl() {
     // `.regex()` BEFORE `.url()` with no `/i` flag so Zod 4 preserves both
     // `format: "uri"` and a valid JSON Schema `pattern` in OpenAPI output
-    // (mirrors `@antiphony/shared/types/url`).
+    // (mirrors `@phonicfactory/antiphony-shared/types/url`).
     return z
         .string()
         .trim() // normalize accidental copy/paste whitespace before validating
