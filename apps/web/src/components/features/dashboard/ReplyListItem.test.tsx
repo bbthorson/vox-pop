@@ -174,3 +174,57 @@ describe('ReplyListItem entrance animation (R12)', () => {
         expect(wrapper(container).className).toContain('animate-in');
     });
 });
+
+describe('ReplyListItem caller provenance badge', () => {
+    it.each([
+        {
+            provenance: { channel: 'phone' as const, confidence: 'carrier_attested' as const, stirAttestation: 'passed_a' as const },
+            label: 'STIR A',
+            tier: 'carrier_attested',
+        },
+        {
+            provenance: { channel: 'phone' as const, confidence: 'sms_verified' as const },
+            label: 'SMS Verified',
+            tier: 'sms_verified',
+        },
+        {
+            provenance: { channel: 'phone' as const, confidence: 'unverified' as const, stirAttestation: 'none' as const },
+            label: 'Unverified',
+            tier: 'unverified',
+        },
+        {
+            provenance: { channel: 'phone' as const, confidence: 'unverified' as const, stirAttestation: 'failed' as const },
+            label: 'Verification Failed',
+            tier: 'verification_failed',
+        },
+    ])('renders the $label badge when callerProvenance is present', ({ provenance, label, tier }) => {
+        const reply = { ...makeReply('hello'), callerProvenance: provenance };
+        render(
+            <ReplyListItem
+                reply={reply}
+                index={0}
+                isSelected={false}
+                isPlaying={false}
+                onSelect={vi.fn()}
+                onTogglePlay={vi.fn()}
+            />,
+        );
+        const badge = screen.getByTestId('caller-provenance-badge');
+        expect(badge.textContent).toBe(label);
+        expect(badge.getAttribute('data-provenance-tier')).toBe(tier);
+    });
+
+    it('omits the badge when callerProvenance is undefined', () => {
+        render(
+            <ReplyListItem
+                reply={makeReply('hello')}
+                index={0}
+                isSelected={false}
+                isPlaying={false}
+                onSelect={vi.fn()}
+                onTogglePlay={vi.fn()}
+            />,
+        );
+        expect(screen.queryByTestId('caller-provenance-badge')).toBeNull();
+    });
+});

@@ -91,8 +91,12 @@ Reply provenance is persisted in `reply_enrichments` (`caller_channel`,
 (`packages/shared/types/views.ts`), and stripped from `ReplyViewPublicSchema`
 / `toReplyViewPublic`.
 
-**Remaining UI follow-up:** render an honest provenance badge on `apps/web`
-inbox items (`ReplyListItem` / `ReplyDetailPanel`) using `callerProvenanceLabel`
-from `packages/shared/types/off-protocol-identity.ts` (*"Verified by Bluesky"*,
+**UI implementation:** rendered via `CallerProvenanceBadge`
+(`apps/web/src/components/features/dashboard/CallerProvenanceBadge.tsx`) on
+`apps/web` inbox items (`ReplyListItem` and `ReplyDetailPanel`), mapping
+each confidence tier to a short trust badge (*"Bluesky Verified"*,
+*"SMS Verified"*, *"STIR A"*, *"Unverified"*, or *"Verification Failed"*)
+paired with the honest `callerProvenanceLabel` description from
+`packages/shared/types/off-protocol-identity.ts` (*"Verified by Bluesky"*,
 *"Verified by text"*, *"Verified by carrier"*, *"Unverified caller ID"*, or
 *"Unverified caller ID (attestation failed)"*).

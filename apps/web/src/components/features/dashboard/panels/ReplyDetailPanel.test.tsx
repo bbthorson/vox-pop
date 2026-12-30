@@ -190,3 +190,57 @@ describe('ReplyDetailPanel copy transcript', () => {
         expect(screen.queryByTestId('reply-copy-transcript-button')).toBeNull();
     });
 });
+
+describe('ReplyDetailPanel caller provenance badge', () => {
+    it.each([
+        {
+            provenance: { channel: 'phone' as const, confidence: 'carrier_attested' as const, stirAttestation: 'passed_a' as const },
+            badgeLabel: 'STIR A',
+            description: 'Verified by carrier',
+        },
+        {
+            provenance: { channel: 'phone' as const, confidence: 'sms_verified' as const },
+            badgeLabel: 'SMS Verified',
+            description: 'Verified by text',
+        },
+        {
+            provenance: { channel: 'phone' as const, confidence: 'unverified' as const, stirAttestation: 'none' as const },
+            badgeLabel: 'Unverified',
+            description: 'Unverified caller ID',
+        },
+        {
+            provenance: { channel: 'phone' as const, confidence: 'unverified' as const, stirAttestation: 'failed' as const },
+            badgeLabel: 'Verification Failed',
+            description: 'Unverified caller ID (attestation failed)',
+        },
+    ])('renders $badgeLabel badge and honest description "$description"', ({ provenance, badgeLabel, description }) => {
+        const reply = { ...makeReply(), callerProvenance: provenance };
+        render(<ReplyDetailPanel reply={reply} onBack={vi.fn()} />);
+
+        const badge = screen.getByTestId('caller-provenance-badge');
+        expect(badge.textContent).toBe(badgeLabel);
+        expect(screen.getByText(description)).toBeDefined();
+    });
+
+    it('appends forwarded call context when callerProvenance.forwarded is true', () => {
+        const reply = {
+            ...makeReply(),
+            callerProvenance: {
+                channel: 'phone' as const,
+                confidence: 'unverified' as const,
+                stirAttestation: 'none' as const,
+                forwarded: true,
+            },
+        };
+        render(<ReplyDetailPanel reply={reply} onBack={vi.fn()} />);
+
+        const badge = screen.getByTestId('caller-provenance-badge');
+        expect(badge.getAttribute('title')).toBe('Unverified caller ID · Forwarded call');
+        expect(screen.getByText('Unverified caller ID · Forwarded call')).toBeDefined();
+    });
+
+    it('omits the badge when callerProvenance is undefined', () => {
+        render(<ReplyDetailPanel reply={makeReply()} onBack={vi.fn()} />);
+        expect(screen.queryByTestId('caller-provenance-badge')).toBeNull();
+    });
+});
