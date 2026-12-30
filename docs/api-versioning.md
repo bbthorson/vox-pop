@@ -7,7 +7,7 @@ last_validated: 2026-12-18
 
 How the public Vox Pop API is versioned, what counts as a breaking change, and
 what CI enforces. It adopts Antiphony's
-[API versioning policy](https://github.com/bbthorson/antiphony/blob/master/specs/api-versioning.md)
+[API versioning policy](https://github.com/phonicfactory/antiphony/blob/master/specs/api-versioning.md)
 nearly verbatim, so a partner who uses both meets the
 same rules. The reasoning is in `specs/drafts/public-api-spec.md`
 § Versioning and stability policy.

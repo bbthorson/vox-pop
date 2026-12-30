@@ -8,7 +8,7 @@ Vox Pop is an engagement and productivity tool for content creators, podcasters,
 
 Vox Pop follows an **open-core** model with a clean separation between open and hosted tiers:
 
-- **Open core (MIT, public)** — Maintained in the independent repository [github.com/bbthorson/antiphony](https://github.com/bbthorson/antiphony) (deployed at `api.antiphony.dev`), which publishes the platform contract as `@antiphony/shared` on npm.
+- **Open core (MIT, public)** — Maintained in the independent repository [github.com/phonicfactory/antiphony](https://github.com/phonicfactory/antiphony) (deployed at `api.antiphony.dev`), which publishes the platform contract as `@antiphony/shared` on npm.
 - **Hosted product (this monorepo)** — `apps/web/` (creator dashboard on Cloudflare Workers), `apps/public/` (marketing + audience capture on Cloudflare Pages/Workers), `apps/embed/` (recording widget), `apps/vox-pop-api/` (Hono BFF gateway on Cloudflare Workers with Postgres/PGlite + R2), `apps/telephony/` (Twilio SIP connector on Cloudflare Workers), and `apps/mobile/` (Expo client).
 
 See [FEATURES.md](docs/FEATURES.md) for the per-feature openness map.
@@ -72,8 +72,8 @@ Run `npm run doctor` anytime to check prerequisites and free ports.
 ### Install
 
 ```bash
-git clone https://github.com/bbthorson/vox-pop-open.git
-cd vox-pop-open
+git clone https://github.com/phonicfactory/vox-pop.git
+cd vox-pop
 npm install
 ```
 

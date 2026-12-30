@@ -41,7 +41,7 @@ consent again.** A creator who wants posting connects it separately, from the
 share dialog or Settings → Channels, and sees a consent screen that asks only for
 posting.
 
-`@bbthorson/atproto-cf-auth` already has the shape for this. `extraScopes` are
+`@phonicfactory/atproto-cf-auth` already has the shape for this. `extraScopes` are
 declared once in the client metadata, but a given sign-in asks for them only
 when it passes `extraScope`. The posting connection passes it; every other
 sign-in doesn't.
@@ -70,7 +70,7 @@ doesn't allow: it revokes the tokens in the callback. Two ways to fix that:
   when the sign-in carried an `extraScope`, and revoke it as now for every
   other sign-in. `auth.restore(did)` then returns it. One OAuth client, one
   metadata document, one consent vocabulary. The library is ours, so this is
-  a minor release of `@bbthorson/atproto-cf-auth`.
+  a minor release of `@phonicfactory/atproto-cf-auth`.
 - (b) A second client instance in session mode, at its own base path. It works
   without touching the library, but it is two client ids for one app, and a
   PDS shows the user two different apps.
@@ -209,7 +209,7 @@ waits for org settings.
 
 ## 6.1 Spike results (2026-12-20)
 
-- **The library change shipped:** `@bbthorson/atproto-cf-auth` 0.8.0 (installed).
+- **The library change shipped:** `@phonicfactory/atproto-cf-auth` 0.8.0 (installed).
   In identity mode, a sign-in granted one of `extraScopes` keeps its session
   under `oauth:${did}` (180-day store TTL, available from `restore(did)`), and
   `onSignIn` receives `keptSession`. Temporary identity-mode sign-ins live under

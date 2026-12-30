@@ -647,7 +647,7 @@ Four small, bounded items:
 | Custom domain | One more on the `apps/web` Worker. The zone is already on Cloudflare. |
 | CORS | Add `admin.voxpop.audio` to the BFF's `ALLOWED_ORIGINS`. |
 | Hostname routing | The `proxy.ts` check above, plus its two tests. |
-| **OAuth client identity** ✅ *(done 2026-08-22)* | `buildAtprotoClientMetadata` derives client id *and* redirect URIs from one base URL, and in AT Protocol OAuth **the client id _is_ the metadata URL**. Served from the admin host, the console is a **distinct OAuth client** with its own redirect URIs. That is a feature, not a workaround — the PDS consent screen names it `Vox Pop Admin` specifically. Every leg of the flow now resolves its origin from the request's `Host` via `resolveAtprotoBaseUrl` (`apps/web/src/lib/atproto/auth.ts` since 2026-11-22, where the client is `@bbthorson/atproto-cf-auth`), and the client is memoized per origin rather than once per process. apps/mobile stays pinned to the dashboard origin: its deep-link redirect URI is registered there and nowhere else. |
+| **OAuth client identity** ✅ *(done 2026-08-22)* | `buildAtprotoClientMetadata` derives client id *and* redirect URIs from one base URL, and in AT Protocol OAuth **the client id _is_ the metadata URL**. Served from the admin host, the console is a **distinct OAuth client** with its own redirect URIs. That is a feature, not a workaround — the PDS consent screen names it `Vox Pop Admin` specifically. Every leg of the flow now resolves its origin from the request's `Host` via `resolveAtprotoBaseUrl` (`apps/web/src/lib/atproto/auth.ts` since 2026-11-22, where the client is `@phonicfactory/atproto-cf-auth`), and the client is memoized per origin rather than once per process. apps/mobile stays pinned to the dashboard origin: its deep-link redirect URI is registered there and nowhere else. |
 | **A door on the console's origin** ✅ *(done 2026-08-22)* | Session cookies are host-only, so a login completed on inbox mints a cookie the console cannot read — the ceremony has to run on the admin origin. But the layout answers `notFound()` rather than bouncing anyone to a sign-in page (§ 3.5), so nothing routes the operator there. `proxy.ts` therefore serves `/login` un-rewritten on the admin host; without it the rewrite resolves to a `(admin)/admin/login` that does not exist and the console has no way in. |
 
 ### Sequencing
@@ -846,7 +846,7 @@ Ops is our scoring; Processing is Antiphony's work on the bytes, which is
 upstream's to run but ours to notice when it stops. Page:
 `apps/web/src/app/(admin)/admin/processing/page.tsx`. Read:
 `apps/vox-pop-api/src/lib/processing-health.ts`, over the tenant-scoped
-`dev.antiphony.tenant.getProcessingHealth` (contract in `bbthorson/antiphony`,
+`dev.antiphony.tenant.getProcessingHealth` (contract in `phonicfactory/antiphony`,
 its processing-health spec).
 
 - **Stage table.** Per stage, how many posts from the last seven days are
@@ -867,7 +867,7 @@ The BFF authenticates to Antiphony as the `vox-pop` tenant — since
 2026-12-03 with a JWT signed by the app DID's key, before that with the
 `ANTIPHONY_SERVICE_TOKEN` this section was written against. The tenant's
 reach is the same either way. Read against the platform's actual surface
-(`bbthorson/antiphony`, `specs/service-auth.md` + `apps/core-api/.../posts.ts`),
+(`phonicfactory/antiphony`, `specs/service-auth.md` + `apps/core-api/.../posts.ts`),
 here is precisely what that buys the console. This is more than it first looks,
 and less than a stats API.
 
@@ -973,7 +973,7 @@ honest caveats:
 *The proposal as written (2026-08-10), kept for its reasoning:*
 
 Sketched here because § 6.5 is the reason to want it, but it is a change to
-`bbthorson/antiphony`, not to this repo.
+`phonicfactory/antiphony`, not to this repo.
 
 **The decisive framing: without an upstream endpoint, an exact prompt count is
 not expensive — it is unobtainable.** Antiphony exposes no tenancy-wide
@@ -1265,7 +1265,7 @@ Still open:
   — the Workers move § 3.6 and § 11 depend on
 - [`data-separation.md`](data-separation.md) — why takedown is a tier-2 flag
 - [`archive/antiphony-data-model.md`](archive/antiphony-data-model.md) § 8 — moderation via labels
-- `bbthorson/antiphony`: `specs/service-auth.md` (the service-token contract) and
+- `phonicfactory/antiphony`: `specs/service-auth.md` (the service-token contract) and
   `specs/core-surface.md` (why there is no stats endpoint) — both read for § 6.5
 - [`docs/system-api.md`](../docs/system-api.md) — the `/system/*` surface this
   console deliberately does not expose to the browser

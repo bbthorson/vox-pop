@@ -13,7 +13,7 @@ What problem does this solve?
 How should it work?
 
 **Where it belongs**
-Which surface is this for (dashboard, public prompt page, embed widget, mobile app, phone, API)? Changes to audio storage, transcription or the protocol belong in [`bbthorson/antiphony`](https://github.com/bbthorson/antiphony) instead.
+Which surface is this for (dashboard, public prompt page, embed widget, mobile app, phone, API)? Changes to audio storage, transcription or the protocol belong in [`phonicfactory/antiphony`](https://github.com/phonicfactory/antiphony) instead.
 
 **Alternatives considered**
 Any other approaches you've thought about.

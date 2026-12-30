@@ -9,7 +9,7 @@ import {
  * ## The rule
  *
  * Antiphony's service-auth contract (`specs/service-auth.md` in
- * `bbthorson/antiphony`) defines two actor headers, and they are not
+ * `phonicfactory/antiphony`) defines two actor headers, and they are not
  * interchangeable:
  *
  *   - `X-Antiphony-Acting-Actor` — the app's stable id for the end user.

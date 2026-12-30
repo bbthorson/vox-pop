@@ -11,11 +11,11 @@ Vox Pop is organized into three architectural tiers — see [`data-separation.md
 
 | Tier | Owns | Open source | Today's deployables |
 | :--- | :--- | :--- | :--- |
-| **Tier 1 — Antiphony** | Canonical records (posts, profiles), identity primitives, visibility rules, timed transcripts, audio storage | ✅ Open | External standalone `Antiphony` service (`api.antiphony.dev`) hosted in the independent `bbthorson/antiphony` repo (in-repo `apps/core-api/` was deleted in Stream 4 E2) |
+| **Tier 1 — Antiphony** | Canonical records (posts, profiles), identity primitives, visibility rules, timed transcripts, audio storage | ✅ Open | External standalone `Antiphony` service (`api.antiphony.dev`) hosted in the independent `phonicfactory/antiphony` repo (in-repo `apps/core-api/` was deleted in Stream 4 E2) |
 | **Tier 2 — hosted services & BFF** | (a) **BFF Gateway** — composite read/write gateway, session authority. (b) **Doors** — channel adapters. (c) **Enrichments** — app-layer data. | ❌ Commercial | `apps/vox-pop-api/` (BFF Hono service on a Cloudflare Worker at `api.voxpop.audio` backed by Postgres / Neon / PGlite + R2); `apps/telephony/` (Twilio phone door on Cloudflare Worker `telephony.voxpop.audio`). CRM notes/tags + identity-merge live in the BFF at `/api/v1/people/*` |
 | **Tier 3 — clients** | UI surfaces that read composed views from the BFF | Mixed | `apps/web/` (creator dashboard on Cloudflare Worker `inbox.voxpop.audio`), `apps/public/` (capture surface + marketing on Cloudflare Pages/Worker at `voxpop.audio`), `apps/mobile/` (Expo), `apps/embed/` (widget capture on Cloudflare Pages/Worker at `embed.voxpop.audio`) |
 
-The open-core graduated to its own repository `bbthorson/antiphony` (2026-06-27). Legacy in-repo `apps/core-api` backend, `functions/`, and `apps/audio-rendition` have been deleted, and all clients route traffic through the Hono BFF (`apps/vox-pop-api`) which handles auth, composition, and calls `api.antiphony.dev` over HTTP.
+The open-core graduated to its own repository `phonicfactory/antiphony` (2026-06-27). Legacy in-repo `apps/core-api` backend, `functions/`, and `apps/audio-rendition` have been deleted, and all clients route traffic through the Hono BFF (`apps/vox-pop-api`) which handles auth, composition, and calls `api.antiphony.dev` over HTTP.
 
 **Implication for writing handlers in any tier:** the API conventions below (error shapes, versioned routes, Zod validation, rate limiting, request-id propagation) apply identically across all HTTP-serving deployables. Patterns established in the Hono BFF (`apps/vox-pop-api`) are the canonical reference; tier-2 services and apps/web mirror them.
 

@@ -1,4 +1,4 @@
-import { createRecentAccounts, type RecentAccounts } from '@bbthorson/atproto-cf-auth/client';
+import { createRecentAccounts, type RecentAccounts } from '@phonicfactory/atproto-cf-auth/client';
 import { z } from 'zod';
 
 /**

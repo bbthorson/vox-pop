@@ -1,4 +1,4 @@
-import { importPrivateKeyJwk, signServiceAuth } from '@bbthorson/atproto-cf-auth/service-auth';
+import { importPrivateKeyJwk, signServiceAuth } from '@phonicfactory/atproto-cf-auth/service-auth';
 import { logger } from './logger.js';
 
 /**

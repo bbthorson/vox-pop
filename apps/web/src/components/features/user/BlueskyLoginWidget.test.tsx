@@ -4,7 +4,7 @@ import BlueskyLoginWidget from './BlueskyLoginWidget';
 import { getRecentAccounts } from '@/lib/atproto/recent-accounts';
 
 /**
- * The sign-in screen's behaviour lives in `@bbthorson/atproto-cf-auth`'s
+ * The sign-in screen's behaviour lives in `@phonicfactory/atproto-cf-auth`'s
  * controller, which has its own tests. These pin the wiring: that the widget
  * hands the controller's normalised handle to the AuthPort, draws remembered
  * accounts and suggestions, and shows the callback's `?error=` copy.

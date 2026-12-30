@@ -14,7 +14,7 @@ export const NSID = {
     Reply: 'com.voxpop.audio.reply',
     Profile: 'com.voxpop.actor.profile',
     // Antiphony canonical record types (dev.antiphony.*). Added additively in
-    // Stream 1; the lexicons live upstream in bbthorson/antiphony (see
+    // Stream 1; the lexicons live upstream in phonicfactory/antiphony (see
     // packages/shared/types/audio.ts for the re-exported contract).
     AudioPost: 'dev.antiphony.audio.post',
     AudioTranscript: 'dev.antiphony.audio.transcript',
@@ -83,7 +83,7 @@ export const SPACE_NSID = {
  * Vox Pop XRPC method NSIDs (`docs/decisions/off-protocol-identity.md`).
  *
  * Stage 1 serves these from `apps/vox-pop-api` behind
- * `@bbthorson/atproto-cf-auth/service-auth`; Stage 2 can move them to a
+ * `@phonicfactory/atproto-cf-auth/service-auth`; Stage 2 can move them to a
  * standalone Telecom Bridge without breaking callers.
  */
 export const VOXPOP_XRPC_NSID = {

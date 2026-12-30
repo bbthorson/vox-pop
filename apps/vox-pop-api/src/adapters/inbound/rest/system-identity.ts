@@ -14,7 +14,7 @@ import { resolveOffProtocolIdentity } from '../../../lib/off-protocol-identity.j
  *
  * Designed to graduate cleanly to an XRPC service
  * (`audio.voxpop.identity.resolveOffProtocol`) secured with
- * `@bbthorson/atproto-cf-auth/service-auth` when a second consumer arrives.
+ * `@phonicfactory/atproto-cf-auth/service-auth` when a second consumer arrives.
  */
 const app = new Hono();
 

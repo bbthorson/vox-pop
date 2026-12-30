@@ -20,7 +20,7 @@ import { z } from 'zod';
  * nothing is returned, rather than guessing which one the person meant.
  *
  * This resolves a handle someone typed (an org invite) and is not a sign-in:
- * the OAuth flow does its own bidirectional check, in `@bbthorson/atproto-cf-auth`.
+ * the OAuth flow does its own bidirectional check, in `@phonicfactory/atproto-cf-auth`.
  */
 
 const DOH_ENDPOINT = 'https://cloudflare-dns.com/dns-query';

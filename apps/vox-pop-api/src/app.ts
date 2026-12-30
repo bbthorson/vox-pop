@@ -480,7 +480,7 @@ export function app(): OpenAPIHono {
     a.route('/api/v1/people', peopleRoute);
 
     // AT Proto OAuth state (Stream 4 F7) — system-auth KV for the store
-    // `@bbthorson/atproto-cf-auth` keeps in-flight sign-ins in, from apps/web
+    // `@phonicfactory/atproto-cf-auth` keeps in-flight sign-ins in, from apps/web
     // (`apps/web/src/lib/atproto/auth.ts`). Values are sealed before they
     // arrive. The session store beside it went with `@atproto/oauth-client-node`:
     // identity mode keeps no session.
@@ -547,7 +547,7 @@ export function app(): OpenAPIHono {
     // Stage 1 XRPC boundary for Job 2 (off-protocol identity) and voicemail
     // routing (`docs/decisions/off-protocol-identity.md`). Plain Hono router,
     // so it contributes nothing to `/openapi.json` or `openapi.public.json` by
-    // construction. Secured with `@bbthorson/atproto-cf-auth/service-auth`.
+    // construction. Secured with `@phonicfactory/atproto-cf-auth/service-auth`.
     a.route('/xrpc', xrpcRoute);
 
     // 5. Error handler — last, via onError so it catches throws from any

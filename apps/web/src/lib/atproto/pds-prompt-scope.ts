@@ -1,4 +1,4 @@
-import { grantsScope } from '@bbthorson/atproto-cf-auth/spaces';
+import { grantsScope } from '@phonicfactory/atproto-cf-auth/spaces';
 
 /**
  * Shared constants and pure helpers for publishing personal public prompts to
@@ -42,7 +42,7 @@ export function joinUniqueScopes(...scopes: Array<string | null | undefined>): s
 
 /**
  * Return true iff `grantedScope` satisfies every whitespace-delimited token in
- * `requiredScope` (via `@bbthorson/atproto-cf-auth/spaces`'s `grantsScope`).
+ * `requiredScope` (via `@phonicfactory/atproto-cf-auth/spaces`'s `grantsScope`).
  */
 export function hasGrantedScope(
     grantedScope: string | null | undefined,

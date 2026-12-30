@@ -7,7 +7,7 @@ import {
     type AuthStore,
     type SignInErrorEvent,
     type SignInEvent,
-} from '@bbthorson/atproto-cf-auth/server';
+} from '@phonicfactory/atproto-cf-auth/server';
 import { APP_CONFIG } from '@vox-pop/bff-client/config/app';
 import logger from '@vox-pop/bff-client/logger';
 import { resolveSystemAuthToken } from '@vox-pop/bff-client/system-auth-token';
@@ -34,7 +34,7 @@ import {
 } from './pds-prompt-scope';
 
 /**
- * AT Protocol sign-in, on `@bbthorson/atproto-cf-auth`, for every flow.
+ * AT Protocol sign-in, on `@phonicfactory/atproto-cf-auth`, for every flow.
  *
  * ## What it owns, and what it doesn't
  *

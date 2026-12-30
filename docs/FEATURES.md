@@ -14,7 +14,7 @@ file actually serves it.
 > It used to define its own, and that is exactly how it rotted: it described
 > tiers in terms of `apps/core-api/` and `packages/core/` — both **deleted** in
 > Stream 4 E2 (2026-07-14) — and pointed at a `vox-pop-core` repo that became
-> `bbthorson/antiphony`. Every path in the tables below was re-verified against
+> `phonicfactory/antiphony`. Every path in the tables below was re-verified against
 > the tree on 2026-09-28, and again on 2026-11-14.
 
 | Tier | What it owns | Open source? |
@@ -28,7 +28,7 @@ file actually serves it.
 ## Tier 1 — Antiphony (open, MIT)
 
 **Not in this repo.** The protocol/platform lives at
-[`bbthorson/antiphony`](https://github.com/bbthorson/antiphony), deployed at
+[`phonicfactory/antiphony`](https://github.com/phonicfactory/antiphony), deployed at
 `api.antiphony.dev`. That repo is authoritative for anything protocol, lexicon,
 or canonical-record shaped — this one reaches it over HTTP and never imports it.
 

@@ -12,7 +12,7 @@ import {
     type AuthorizeResult,
     type SignInErrorEvent,
     type SignInEvent,
-} from '@bbthorson/atproto-cf-auth/server';
+} from '@phonicfactory/atproto-cf-auth/server';
 import { z } from 'zod';
 import {
     deleteOAuthState,
@@ -32,7 +32,7 @@ import { dashboardBaseUrl } from './pii.js';
  * `openapi.json` / `openapi.public.json` by construction.
  *
  * Flow (adapted from `bbthorson/cotidal`'s `authorize.server.ts`, simplified
- * because read-only Vox Pop MCP runs `@bbthorson/atproto-cf-auth` in pure
+ * because read-only Vox Pop MCP runs `@phonicfactory/atproto-cf-auth` in pure
  * `mode: 'identity'` — no PDS session is ever kept):
  *
  *   1. `GET  /oauth/authorize`  — validates the assistant's OAuth request via
@@ -42,14 +42,14 @@ import { dashboardBaseUrl } from './pii.js';
  *      `oauth.beginUpstream(...)` (binding the upstream `state` to the browser
  *      via a `__Host-` cookie) and starts AT Protocol OAuth with
  *      `context: { upstreamState }`.
- *   3. `GET  /oauth/callback`   — `@bbthorson/atproto-cf-auth` verifies the
+ *   3. `GET  /oauth/callback`   — `@phonicfactory/atproto-cf-auth` verifies the
  *      creator's DID and immediately revokes the upstream AT-Proto tokens.
  *      `onSignIn` finishes the upstream leg via `oauth.finishUpstream(...)`,
  *      verifies the DID belongs to an existing active Vox Pop creator
  *      (`findUserByDid`, no auto-provisioning), and completes the OAuth grant
  *      with sealed `props: { did }`.
  *   4. `GET  /oauth/client-metadata.json` — AT Protocol OAuth client metadata
- *      served by `@bbthorson/atproto-cf-auth`.
+ *      served by `@phonicfactory/atproto-cf-auth`.
  */
 
 const OAUTH_BASE_PATH = '/oauth';
@@ -83,7 +83,7 @@ interface AtprotoIdentityStarter {
     ): Promise<AuthorizeResult>;
 }
 
-/** Local Postgres-backed `AuthStore` for `@bbthorson/atproto-cf-auth`. */
+/** Local Postgres-backed `AuthStore` for `@phonicfactory/atproto-cf-auth`. */
 function postgresAtprotoStore(): AuthStore {
     return {
         async get(key) {
@@ -447,7 +447,7 @@ export async function decideMcpConsent(
 }
 
 /**
- * Finish the OAuth grant after `@bbthorson/atproto-cf-auth` has verified the
+ * Finish the OAuth grant after `@phonicfactory/atproto-cf-auth` has verified the
  * creator's DID in identity mode.
  */
 export async function finishMcpSignIn(

@@ -16,7 +16,7 @@ import { activeReplyScorer, type ReplyScorer } from './reply-scorer.js';
  * ## Why pull, when there is a webhook
  *
  * Antiphony sends a stage-settled webhook (`specs/enrichment-webhooks.md` in
- * `bbthorson/antiphony`), received at `POST /api/v1/webhooks/antiphony`
+ * `phonicfactory/antiphony`), received at `POST /api/v1/webhooks/antiphony`
  * (`adapters/inbound/rest/antiphony-webhook.ts`). This was built before that
  * existed, and the webhook does not replace it — the spec designates the pull
  * path permanent:

@@ -5,7 +5,7 @@ import {
     MemoryReplayGuard,
     resetDidKeyCache,
     signServiceAuth,
-} from '@bbthorson/atproto-cf-auth/service-auth';
+} from '@phonicfactory/atproto-cf-auth/service-auth';
 import {
     DEFAULT_XRPC_SERVICE_DID,
     parseXrpcCallers,

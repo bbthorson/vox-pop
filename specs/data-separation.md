@@ -18,7 +18,7 @@ Three tiers, each with a clear role:
 
 | Tier | What it owns | Open-source? |
 |---|---|---|
-| **Tier 1 — Antiphony** | Canonical records: posts, public profiles. Identity primitives. Visibility rules. The minimum surface required for an open-source instance. | ✅ open (at `bbthorson/antiphony`) |
+| **Tier 1 — Antiphony** | Canonical records: posts, public profiles. Identity primitives. Visibility rules. The minimum surface required for an open-source instance. | ✅ open (at `phonicfactory/antiphony`) |
 | **Tier 2 — hosted services & BFF** | (a) **BFF Gateway** — composite read/write gateway, session authority. (b) **Doors** — channel-specific adapters that translate inbound input into canonical writes. (c) **Enrichments** — derived/computed data over canonical records. | ❌ hosted only (MIT like this repo, but run by Vox Pop and not published) |
 | **Tier 3 — clients** | UI surfaces that read composed views from the BFF (dashboard, public prompts, embed widget, mobile app). | mixed: the embed widget is published (`bbthorson/vox-pop-embed`) |
 
@@ -149,7 +149,7 @@ is content on an org's group host: `org_prompts` and `org_remote_replies` store 
 Vox Pop needs to delete it there and unregister it, so a change to the space URI format would
 have to migrate those rows.
 The platform side of this decision is antiphony's
-[`atproto-authority-model.md`](https://github.com/bbthorson/antiphony/blob/master/specs/atproto-authority-model.md)
+[`atproto-authority-model.md`](https://github.com/phonicfactory/antiphony/blob/master/specs/atproto-authority-model.md)
 § D2 and § D5.
 
 ---
@@ -157,7 +157,7 @@ The platform side of this decision is antiphony's
 ## 8. Decision Log
 
 - **2026-05-14** — Drafted in response to the production dashboard outage (hotfix #384).
-- **2026-06-27** — Updated to reflect graduation of open core to standalone `bbthorson/antiphony` and introduction of Hono BFF (`apps/vox-pop-api`).
+- **2026-06-27** — Updated to reflect graduation of open core to standalone `phonicfactory/antiphony` and introduction of Hono BFF (`apps/vox-pop-api`).
 - **2026-08-08** — Added § 6 *Route shape*, recording endpoint-shape rules.
 - **2026-08-15** — Retired and deleted `functions/`. Async AI enrichment moved into the BFF.
 - **2026-08-19** — Migrated telephony and web deployables to Cloudflare Workers. Migrated app data from Firestore to Neon Postgres. Deleted `apps/audio-rendition`.

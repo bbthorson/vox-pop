@@ -33,7 +33,7 @@ const FormSchema = z.object({
  * the dashboard's `/login`: a replier never meant to be here.
  *
  * The verifier is carried in the flow's `context`, which
- * `@bbthorson/atproto-cf-auth` keeps sealed in its store beside the OAuth state
+ * `@phonicfactory/atproto-cf-auth` keeps sealed in its store beside the OAuth state
  * (`lib/atproto/auth.ts`), so it never reaches the PDS or the browser. The
  * callback hands it to `onSignIn`, which parks the uid under a one-time code.
  */

@@ -1,4 +1,4 @@
-import type { OAuthSession } from '@bbthorson/atproto-cf-auth/server';
+import type { OAuthSession } from '@phonicfactory/atproto-cf-auth/server';
 import type { Context } from 'hono';
 import { AudioEmbedSchema } from 'shared/types/audio';
 import { fetchAntiphonyAudio } from '../antiphony-client.js';

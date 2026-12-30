@@ -81,7 +81,7 @@ The claim was false, and we could not drop it: Antiphony's own deploy gate
 (`validate-pins.ts`, gated on `ANTIPHONY_PDS_HOST`) required every tenant to
 name it as their PDS in order to deploy. The wrong claim was load-bearing for
 reasons that had nothing to do with whether it was accurate — which is the
-defect [antiphony#115](https://github.com/bbthorson/antiphony/issues/115)
+defect [antiphony#115](https://github.com/phonicfactory/antiphony/issues/115)
 reported.
 
 ### What replaced it
@@ -139,7 +139,7 @@ Two things follow from that, in order:
    signed by this key replaces it, leaving Antiphony with only the public half.
    Signer: `apps/vox-pop-api/src/lib/antiphony-service-auth.ts`.
 2. **Repo-level attestation, later.** The "unsigned-repo gap" deferred in
-   `atproto-authority-model.md` (`bbthorson/antiphony`) closes by signing commits
+   `atproto-authority-model.md` (`phonicfactory/antiphony`) closes by signing commits
    with this same key. Publishing the key now does not commit us to that.
 
 The cheap part is that Antiphony's pinning layer **already resolves and

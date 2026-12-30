@@ -7,7 +7,7 @@ import { fakeBff, fakePds, PDS_AUTHORIZE_URL, setCookies } from '@/test/atproto-
 /**
  * Tests for `POST /api/v1/atproto/authorize-login`.
  *
- * Both flows run on the real `@bbthorson/atproto-cf-auth`, with the user's
+ * Both flows run on the real `@phonicfactory/atproto-cf-auth`, with the user's
  * authorization server and the BFF stood in for (`test/atproto-flow.ts`); the
  * callbacks' halves are tested end to end in `../callback/route.test.ts` and
  * `../callback/mobile/route.test.ts`.

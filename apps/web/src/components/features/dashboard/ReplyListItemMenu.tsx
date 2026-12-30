@@ -30,7 +30,7 @@ interface ReplyListItemMenuProps {
  * "Failed to update reply status" behind. Archive is the real triage action —
  * it hides the reply from the default inbox and is reversible. Actually
  * destroying the audio means deleting the Antiphony post, which is a platform
- * concern in the `bbthorson/antiphony` repo; see `docs/tech-debt.md`.
+ * concern in the `phonicfactory/antiphony` repo; see `docs/tech-debt.md`.
  *
  * **Visible on touch.** The trigger used to be a flat
  * `opacity-0 group-hover:opacity-100`, which on a touch device — where no

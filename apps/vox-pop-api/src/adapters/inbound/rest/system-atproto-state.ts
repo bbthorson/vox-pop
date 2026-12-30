@@ -63,7 +63,7 @@ const MAX_TTL_SECONDS = 180 * 24 * 60 * 60;
 const PutBodySchema = z
     .object({
         // Treat the state value as an opaque JSON object — the shape
-        // comes from `@bbthorson/atproto-cf-auth` and may evolve with
+        // comes from `@phonicfactory/atproto-cf-auth` and may evolve with
         // library upgrades. We store it as-is and round-trip it through
         // JSON.
         state: z.unknown(),

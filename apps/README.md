@@ -2,7 +2,7 @@
 
 This directory contains the sub-applications that comprise the Vox Pop platform. The canonical
 audio posts/replies/blobs live on the **Antiphony platform** (`api.antiphony.dev`, separate repo
-[`bbthorson/antiphony`](https://github.com/bbthorson/antiphony)) — every app below is on the
+[`phonicfactory/antiphony`](https://github.com/phonicfactory/antiphony)) — every app below is on the
 app-layer side of that boundary. See `specs/architecture.md` for the full topology.
 
 > `apps/core-api` (and `packages/core`) were **deleted in Stream 4 E2 (2026-07-14)**. The BFF

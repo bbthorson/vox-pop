@@ -31,9 +31,9 @@ last_validated: 2026-12-24
 > **Owner:** Brad. **Companions:** [`data-separation.md`](data-separation.md) (which tier owns
 > what), [`archive/people-enrichment-split.md`](archive/people-enrichment-split.md) (the CRM
 > storage this builds on), and Antiphony's
-> [`atproto-authority-model.md`](https://github.com/bbthorson/antiphony/blob/master/specs/atproto-authority-model.md)
+> [`atproto-authority-model.md`](https://github.com/phonicfactory/antiphony/blob/master/specs/atproto-authority-model.md)
 > (D7, D8) and
-> [`cross-repo-design.md`](https://github.com/bbthorson/antiphony/blob/master/specs/cross-repo-design.md)
+> [`cross-repo-design.md`](https://github.com/phonicfactory/antiphony/blob/master/specs/cross-repo-design.md)
 > for the platform side. The earlier design, and the research behind it, is in
 > [`archive/organizations-2026-09.md`](archive/organizations-2026-09.md).
 
@@ -295,7 +295,7 @@ else.
 
 That breaks two earlier assumptions: this spec's "Reply spaces" below (an org's spaces under the
 org's authority, held by Antiphony) and the `did:plc` bullet above, and Antiphony's
-[`cross-repo-design.md`](https://github.com/bbthorson/antiphony/blob/master/specs/cross-repo-design.md)
+[`cross-repo-design.md`](https://github.com/phonicfactory/antiphony/blob/master/specs/cross-repo-design.md)
 § 3.3, which has Antiphony holding records under an org's DID. Antiphony can hold records only
 under a DID whose document names it (the same rule that keeps personal prompts under Vox Pop's DID).
 
@@ -345,7 +345,7 @@ audio-service mode had only its phase A (public records in another repo) and tha
 reply space on a group host was out of reach. That was wrong when written: phases B and C
 shipped on 2026-11-02 (Antiphony contract 0.10.5 and 0.10.6) and are in `@antiphony/shared`
 0.13.0 (the pin is now 0.14.1). The mode is described in Antiphony's
-[`audio-service-mode.md`](https://github.com/bbthorson/antiphony/blob/master/specs/audio-service-mode.md);
+[`audio-service-mode.md`](https://github.com/phonicfactory/antiphony/blob/master/specs/audio-service-mode.md);
 how Vox Pop uses it is "Remote posts" below. The group host is chosen for the prototype
 (opensocial.fyi). It also said a group DID could be registered with Antiphony: it can't.
 Antiphony's DID registry and the `authority` field on its hosted posts accept only DIDs whose
@@ -560,7 +560,7 @@ reply:        at:space/{authority}/audio.voxpop.space.replies/{promptRkey}/{auth
 The Spaces public beta **went live 2026-12-01**
 ([launch post](https://atproto.com/blog/the-spaces-public-beta-is-now-live); the earlier
 [announcement](https://atproto.com/blog/getting-ready-for-the-spaces-public-beta); Antiphony's
-side is [antiphony#252](https://github.com/bbthorson/antiphony/pull/252) and its
+side is [antiphony#252](https://github.com/phonicfactory/antiphony/pull/252) and its
 `specs/spaces-beta-readiness.md`). What the launch post settles:
 
 - **Where it runs.** Bluesky's PDS fleet, Self Hosted Social, Eurosky, Blacksky, Northsky and
@@ -584,7 +584,7 @@ Checked against this repo:
 
 | Concern | Vox Pop today | Action |
 | :--- | :--- | :--- |
-| Spaces SDK packages (`@atproto/*` alpha builds) | None. `apps/web` signs in with `@bbthorson/atproto-cf-auth` on the stable `@atproto/oauth-client`, which isn't a Spaces package | None |
+| Spaces SDK packages (`@atproto/*` alpha builds) | None. `apps/web` signs in with `@phonicfactory/atproto-cf-auth` on the stable `@atproto/oauth-client`, which isn't a Spaces package | None |
 | OAuth scopes | `atproto` only, for creators and repliers | None now; see "When this is built" below |
 | `audio.voxpop.space.replies` lexicon | Not published or vendored: a constant in `packages/shared/nsid.ts` | None. Publish it when a member's PDS has to grant a scope for it (below) |
 | Personal reply spaces | Antiphony's `PUT` / `DELETE /api/v1/spaces`, both policies `managing-app` | None: those policy names are Antiphony's own and never reach another host. Antiphony's REST contract is unchanged (0.10.9) |
@@ -879,7 +879,7 @@ opensocial.fyi.
    spaces, DIDs, deletion and the hosted post list are REST only upstream, and there is no
    generated client yet, so the XRPC calls are plain `fetch` behind the existing client. The
    cross-repo open items are listed in Antiphony's
-   [`xrpc-surface.md`](https://github.com/bbthorson/antiphony/blob/master/specs/xrpc-surface.md) §§ 6–7.
+   [`xrpc-surface.md`](https://github.com/phonicfactory/antiphony/blob/master/specs/xrpc-surface.md) §§ 6–7.
 
 9. **Which group host runs org groups.** *TODO (2026-12-15, deferred):* host
    `orgs.voxpop.audio` running Bluesky's open-source `group-host` (Rust over SQLite) on a small
@@ -947,7 +947,7 @@ Decided 2026-10-28.
 
 The status notes that used to head this spec, kept for the argument behind each change.
 
-- **2026-11-01** (Antiphony's [`specs/audio-service-and-groups.md`](https://github.com/bbthorson/antiphony/blob/master/specs/audio-service-and-groups.md)):
+- **2026-11-01** (Antiphony's [`specs/audio-service-and-groups.md`](https://github.com/phonicfactory/antiphony/blob/master/specs/audio-service-and-groups.md)):
   an org is an **atmospheric group**, so its identity, profile, members and roles follow the
   opensocial.group model (§ 5, "The org as a group"). Reply access, the CRM and billing stay Vox
   Pop's. Antiphony becomes an audio service, so it no longer mints the org's DID.

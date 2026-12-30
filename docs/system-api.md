@@ -424,7 +424,7 @@ exactly (same collection, circuit breaker, fail-open/closed semantics).
 ### AT Protocol OAuth — state store
 
 #### `GET|PUT|DELETE /api/v1/system/atproto-state/:key`
-Backs the store apps/web's `@bbthorson/atproto-cf-auth` keeps in-flight
+Backs the store apps/web's `@phonicfactory/atproto-cf-auth` keeps in-flight
 sign-ins in (`apps/web/src/lib/atproto/auth.ts`). Postgres table
 `atproto_oauth_states`, one row per key: an in-flight OAuth flow, and, in
 identity mode, its session for the moment between token exchange and revocation.
@@ -669,7 +669,7 @@ use standard XRPC JSON shapes directly (not wrapped in `{ success, data }`), and
 errors return `{ error, message }`.
 
 - **Authentication:** `Authorization: Bearer <jwt>` verified via
-  `@bbthorson/atproto-cf-auth/service-auth` (`ES256` or `ES256K`) against
+  `@phonicfactory/atproto-cf-auth/service-auth` (`ES256` or `ES256K`) against
   Vox Pop's service DID (`VOXPOP_SERVICE_DID`, default `did:web:did.voxpop.audio`).
   Every request must carry `lxm` matching the path NSID and a `jti` checked
   atomically against `seen_tokens` (`PostgresReplayGuard`, migration

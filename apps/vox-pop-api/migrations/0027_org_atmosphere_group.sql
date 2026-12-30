@@ -1,7 +1,7 @@
 -- Migration 0027: Atmosphere Groups OAuth session store and org <-> group link.
 --
 -- Phase 6 Milestone 1 (`specs/organizations.md` § 5 & § 9):
---   1. `atproto_group_oauth`: Postgres store for `@bbthorson/atproto-cf-auth`'s
+--   1. `atproto_group_oauth`: Postgres store for `@phonicfactory/atproto-cf-auth`'s
 --      `postgresStore` in `mode: 'session'`, holding sealed in-flight OAuth
 --      states, short-lived start tokens, and long-lived confidential group
 --      OAuth sessions (90-day grants) separately from the 10-minute

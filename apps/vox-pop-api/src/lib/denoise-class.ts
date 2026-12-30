@@ -4,7 +4,7 @@ import { logger } from './logger.js';
 
 /**
  * Which denoiser Antiphony runs for a post: its processing class
- * (`bbthorson/antiphony` `specs/processing-classes.md`). `standard` is RNNoise,
+ * (`phonicfactory/antiphony` `specs/processing-classes.md`). `standard` is RNNoise,
  * `premium` is ElevenLabs Voice Isolation. Derived from the upstream request
  * type rather than redefined, so the contract stays Antiphony's.
  */

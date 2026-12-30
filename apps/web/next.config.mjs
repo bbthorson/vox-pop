@@ -219,7 +219,7 @@ const nextConfig = {
       telephonyBaseUrl,
       // Bluesky's public AppView, for the /login handle typeahead and the
       // profile lookup behind its remembered-account cards
-      // (`@bbthorson/atproto-cf-auth/client`). Disclosed on apps/public's
+      // (`@phonicfactory/atproto-cf-auth/client`). Disclosed on apps/public's
       // subprocessors page.
       'https://public.api.bsky.app',
     ].filter(Boolean).join(' ');

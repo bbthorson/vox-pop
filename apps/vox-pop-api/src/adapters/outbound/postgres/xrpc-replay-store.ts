@@ -1,4 +1,4 @@
-import { PostgresReplayGuard, type ReplayGuard } from '@bbthorson/atproto-cf-auth/service-auth';
+import { PostgresReplayGuard, type ReplayGuard } from '@phonicfactory/atproto-cf-auth/service-auth';
 import { getSql } from '../../../lib/neon.js';
 
 /**

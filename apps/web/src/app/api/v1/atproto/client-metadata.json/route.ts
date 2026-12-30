@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
  * Serves the AT Protocol OAuth client metadata.
  * The PDS fetches this URL to validate the OAuth client during authorization.
  *
- * The body comes from `@bbthorson/atproto-cf-auth` (`lib/atproto/auth.ts`), the
+ * The body comes from `@phonicfactory/atproto-cf-auth` (`lib/atproto/auth.ts`), the
  * same instance that authorizes, so what the PDS validates here cannot drift
  * from what we actually authorize with. It names both redirect URIs: the
  * browser's `/callback`, and apps/mobile's `/callback/mobile`.

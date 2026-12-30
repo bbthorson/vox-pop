@@ -8,7 +8,7 @@ import { fakeBff, fakePds, PDS_AUTHORIZE_URL } from '@/test/atproto-flow';
  * `POST /api/v1/atproto/authorize-responder`: a form POST from the capture
  * surface that answers with a redirect, either to the replier's PDS or back to
  * the prompt page with `#atproto_error=`. Runs on the real
- * `@bbthorson/atproto-cf-auth`; the callback's half is in
+ * `@phonicfactory/atproto-cf-auth`; the callback's half is in
  * `../callback/route.test.ts`.
  */
 

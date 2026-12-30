@@ -3,7 +3,7 @@ import {
     MemoryReplayGuard,
     resetDidKeyCache,
     verifyServiceAuth,
-} from '@bbthorson/atproto-cf-auth/service-auth';
+} from '@phonicfactory/atproto-cf-auth/service-auth';
 import { app } from '../app.js';
 import {
     DEFAULT_TELEPHONY_DID,

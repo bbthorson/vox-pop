@@ -254,7 +254,7 @@ while the two secondary tabs are covered.
   becomes unreachable.
 
   Real deletion — actually destroying the audio — means deleting the Antiphony
-  post, which is platform-tier work in the `bbthorson/antiphony` repo.
+  post, which is platform-tier work in the `phonicfactory/antiphony` repo.
   **DROPPED 2026-08-05 (product owner): archiving is the triage action, and
   reply deletion is closed rather than deferred** — don't re-add a Delete
   action to any reply surface. The soft-delete alternative is dropped on the

@@ -2,7 +2,7 @@
 
 Vox Pop defines no record lexicons of its own. Its posts, replies, audio embeds and
 transcripts are Antiphony's `dev.antiphony.*` records, and the standalone
-[`bbthorson/antiphony`](https://github.com/bbthorson/antiphony) repo is authoritative for them
+[`phonicfactory/antiphony`](https://github.com/phonicfactory/antiphony) repo is authoritative for them
 (its `lexicons/` directory). `@vox-pop/shared` re-exports the matching Zod contract from
 `@antiphony/shared`, pinned exactly.
 

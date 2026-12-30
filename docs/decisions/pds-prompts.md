@@ -79,7 +79,7 @@ existing `apps/web` OAuth client (`apps/web/src/lib/atproto/auth.ts`):
 - `repo:dev.antiphony.audio.post?action=create&action=delete blob:audio/*`
 - Kept strictly separate from `ATMOSPHERE_POST_SCOPE`
   (`apps/web/src/lib/atproto/posting-scope.ts`).
-- Because `@bbthorson/atproto-cf-auth` keeps one session per DID
+- Because `@phonicfactory/atproto-cf-auth` keeps one session per DID
   (`oauth:${did}`), the granted scope string is persisted beside it under
   `oauth-scope:${did}` (cleared by `deleteOAuthSessionForDid` in
   `apps/vox-pop-api/src/adapters/outbound/postgres/atproto-oauth-store.ts`).
@@ -92,7 +92,7 @@ Replies from web, embed, and voicemail continue to land privately in Vox Pop's
 hosted reply space `at:space/did:web:did.voxpop.audio/audio.voxpop.space.replies/{rkey}`,
 pointing at `{ uri: "at://{userDid}/dev.antiphony.audio.post/{rkey}", cid }`.
 
-Upstream `bbthorson/antiphony` `0.12.11` (`@antiphony/shared@0.20.3`,
+Upstream `phonicfactory/antiphony` `0.12.11` (`@antiphony/shared@0.20.3`,
 `@antiphony/client@0.6.5`) shipped both additive extensions and they are now
 wired:
 

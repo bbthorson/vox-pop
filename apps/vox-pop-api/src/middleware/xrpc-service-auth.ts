@@ -6,13 +6,13 @@ import {
     type ServiceAuthClaims,
     type ServiceAuthFailure,
     type VerifyServiceAuthOptions,
-} from '@bbthorson/atproto-cf-auth/service-auth';
+} from '@phonicfactory/atproto-cf-auth/service-auth';
 import { z } from 'zod';
 import { createXrpcReplayGuard } from '../lib/ports/bindings.js';
 import { logger } from '../lib/logger.js';
 
 /**
- * Service-auth middleware for `/xrpc/*` using `@bbthorson/atproto-cf-auth/service-auth`.
+ * Service-auth middleware for `/xrpc/*` using `@phonicfactory/atproto-cf-auth/service-auth`.
  *
  * Enforces:
  *  - `Authorization: Bearer <jwt>` signed with ES256 or ES256K by an allowlisted caller DID.

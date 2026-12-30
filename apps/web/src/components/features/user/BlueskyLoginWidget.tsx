@@ -9,7 +9,7 @@ import {
   type RecentAccount,
   type SignInController,
   type SignInState,
-} from '@bbthorson/atproto-cf-auth/client';
+} from '@phonicfactory/atproto-cf-auth/client';
 import { Button } from '@vox-pop/ui/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@vox-pop/ui/components/ui/avatar';
 import { cn } from '@vox-pop/ui/lib/utils';

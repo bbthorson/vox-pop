@@ -281,7 +281,7 @@ describe('POST /api/v1/system/atproto/signin', () => {
         expect(purgeOrphanedUser).not.toHaveBeenCalled();
     });
 
-    // `@bbthorson/atproto-cf-auth` drops a handle that does not verify both
+    // `@phonicfactory/atproto-cf-auth` drops a handle that does not verify both
     // ways, and apps/web sent `handle: ''` for it: this route 400'd, and the
     // person could not sign in at all. The DID is what sign-in proves.
     describe('a sign-in whose handle did not verify', () => {

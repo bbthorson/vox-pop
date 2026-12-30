@@ -35,7 +35,7 @@ import { logger } from '../../../lib/logger.js';
  */
 
 const STATE_TTL_MS = 10 * 60 * 1000;
-/** Upper bound matching `@bbthorson/atproto-cf-auth`'s `OAUTH_SESSION_TTL_SECONDS` (180 days). */
+/** Upper bound matching `@phonicfactory/atproto-cf-auth`'s `OAUTH_SESSION_TTL_SECONDS` (180 days). */
 export const MAX_OAUTH_STATE_TTL_SECONDS = 180 * 24 * 60 * 60;
 const HANDOFF_TTL_MS = 120_000;
 
@@ -111,7 +111,7 @@ export async function readOAuthState(key: string): Promise<OAuthStateLookup> {
 /**
  * Store a state value, stamping `created_at` and `expires_at` for the TTL.
  *
- * The value is opaque: its shape is owned by `@bbthorson/atproto-cf-auth` and
+ * The value is opaque: its shape is owned by `@phonicfactory/atproto-cf-auth` and
  * may change with a library upgrade, so it round-trips through `jsonb`
  * untouched — the same contract `connector_configs.settings` has.
  *
@@ -177,7 +177,7 @@ export async function consumeOAuthState(key: string): Promise<OAuthStateLookup> 
 }
 
 /**
- * Remove any kept `@bbthorson/atproto-cf-auth` OAuth session for a DID.
+ * Remove any kept `@phonicfactory/atproto-cf-auth` OAuth session for a DID.
  *
  * The library keeps extra-scope sessions under `oauth:${did}` (and temporary
  * identity-mode sign-ins under `oauth-signin:${did}`). `apps/web` stores the

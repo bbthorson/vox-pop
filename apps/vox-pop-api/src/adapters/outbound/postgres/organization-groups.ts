@@ -1,4 +1,4 @@
-import type { AuthStore } from '@bbthorson/atproto-cf-auth/server';
+import type { AuthStore } from '@phonicfactory/atproto-cf-auth/server';
 import {
     OrgGroupConnectionSchema,
     type OrgGroupConnection,
@@ -57,7 +57,7 @@ function rowToOrgGroup(row: z.infer<typeof OrgGroupRowSchema>): OrgGroupConnecti
 }
 
 /**
- * `@bbthorson/atproto-cf-auth` store backed by `atproto_group_oauth` over Neon's
+ * `@phonicfactory/atproto-cf-auth` store backed by `atproto_group_oauth` over Neon's
  * one-shot HTTP `getSql()` handle (DDL owned by migration `0027`).
  */
 export function createGroupOAuthStore(): AuthStore {

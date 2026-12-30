@@ -485,7 +485,7 @@ reference for our own clients.
 
 ## Versioning and stability policy (proposal)
 
-Adopt Antiphony's `specs/api-versioning.md` (in `bbthorson/antiphony`) nearly
+Adopt Antiphony's `specs/api-versioning.md` (in `phonicfactory/antiphony`) nearly
 verbatim. It is already the house style, and partners who use both will meet
 the same rules.
 

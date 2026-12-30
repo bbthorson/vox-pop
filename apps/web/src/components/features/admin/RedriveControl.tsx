@@ -13,7 +13,7 @@ import { Field } from '@vox-pop/ui/components/ui/field';
  *
  * Retrying failed stages is a separate tick and off by default: a failed
  * transcribe or denoise re-run spends again, so it is asked for, never implied
- * (the processing-health spec in bbthorson/antiphony). A reason is required,
+ * (the processing-health spec in phonicfactory/antiphony). A reason is required,
  * as on every admin mutation — the BFF refuses the call without one.
  */
 

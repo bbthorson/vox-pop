@@ -12,7 +12,7 @@ Vox Pop defaults to **code and configuration files as the single source of truth
 ## 1. Public Platform API (Open Core)
 The public REST API (`/api/v1/*`) on Antiphony handles core platform resources (identity, prompts, replies, and audio blobs).
 
-*   **Antiphony Repository**: [github.com/bbthorson/antiphony](https://github.com/bbthorson/antiphony)
+*   **Antiphony Repository**: [github.com/phonicfactory/antiphony](https://github.com/phonicfactory/antiphony)
     *   This is the standalone open-core service defining post, profile, and tenant lexicon declarations.
 *   **Interactive Reference**: Renders via Scalar at [docs.antiphony.dev](https://docs.antiphony.dev) (our developer docs site).
 *   **Implementation**: Open-core route handlers are defined in the standalone Antiphony service (`api.antiphony.dev`).

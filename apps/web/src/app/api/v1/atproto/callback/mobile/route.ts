@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
  * GET /api/v1/atproto/callback/mobile
  *
  * Where apps/mobile's in-app browser comes back from the user's authorization
- * server. `@bbthorson/atproto-cf-auth` (`lib/atproto/auth.ts`) checks the code
+ * server. `@phonicfactory/atproto-cf-auth` (`lib/atproto/auth.ts`) checks the code
  * and the state, revokes the OAuth tokens, and hands the verified DID to
  * `onSignIn`, which finds or creates the user, mints the session JWT pair, parks
  * it under a one-time code only the app's `verifier` redeems, and answers with a

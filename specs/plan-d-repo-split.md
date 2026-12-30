@@ -57,7 +57,7 @@ No trigger → no split. The monorepo wins on velocity until one fires.
 
 ## The seam (order of operations when triggered)
 
-1. **Core platform repo** = `bbthorson/antiphony`: open-core platform (standalone repo at `api.antiphony.dev`). Legacy in-repo `apps/core-api` and `packages/core` were deleted in Stream 4 E2 (2026-07-14).
+1. **Core platform repo** = `phonicfactory/antiphony`: open-core platform (standalone repo at `api.antiphony.dev`). Legacy in-repo `apps/core-api` and `packages/core` were deleted in Stream 4 E2 (2026-07-14).
 2. **First connector to split = `apps/ivr`** (private; telephony security
    boundary makes it the natural first mover — see Plan B). Cheap, low-risk,
    token-consuming rather than dangerous.

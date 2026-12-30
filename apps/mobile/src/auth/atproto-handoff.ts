@@ -132,7 +132,7 @@ const TYPEAHEAD_URL = 'https://public.api.bsky.app/xrpc/app.bsky.actor.searchAct
 
 /**
  * Handle typeahead from Bluesky's public AppView, the same endpoint apps/web's
- * sign-in widget uses (`@bbthorson/atproto-cf-auth`'s `searchHandles`). Ported
+ * sign-in widget uses (`@phonicfactory/atproto-cf-auth`'s `searchHandles`). Ported
  * rather than imported: that package's client entry is written for the DOM,
  * and this is twenty lines.
  *

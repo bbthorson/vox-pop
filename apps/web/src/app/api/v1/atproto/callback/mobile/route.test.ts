@@ -8,7 +8,7 @@ import { fakeBff, fakePds } from '@/test/atproto-flow';
 /**
  * `GET /api/v1/atproto/callback/mobile`, run end to end: each sign-in starts on
  * `authorize-login` with `client: 'mobile'` and finishes here, through the real
- * `@bbthorson/atproto-cf-auth` flow. Only the authorization server (`fakePds`)
+ * `@phonicfactory/atproto-cf-auth` flow. Only the authorization server (`fakePds`)
  * and the BFF's system endpoints (`fakeBff`) are stand-ins.
  *
  * The property under test is the reason this path exists: **every exit is a 302

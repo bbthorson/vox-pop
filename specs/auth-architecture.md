@@ -164,7 +164,7 @@ starts the OAuth redirect (`/api/v1/atproto/authorize-login` → PDS →
 (`apps/web/src/lib/auth/server-login.ts`), setting the `__session` cookie. The phone-first
 `LoginWidget` it replaced was deleted with Firebase phone auth.
 
-**The OAuth half runs on `@bbthorson/atproto-cf-auth`** in identity mode
+**The OAuth half runs on `@phonicfactory/atproto-cf-auth`** in identity mode
 (`apps/web/src/lib/atproto/auth.ts`, since 2026-11-22): the library proves which
 DID signed in, revokes the OAuth tokens at once (nothing here calls a user's
 PDS), and hands the DID to `onSignIn`, which issues Vox Pop's own session. It
