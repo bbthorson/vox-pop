@@ -229,7 +229,18 @@ export function getPool(): Pool {
         return pool;
     }
     assertWebSocketAvailable();
-    pool = new Pool({ connectionString });
+    pool = new Pool({
+        connectionString,
+        // On Workers a socket belongs to the request that opened it, and this
+        // pool is shared by every request in the isolate. `maxUses: 1` closes a
+        // connection on release instead of keeping it for the next request, and
+        // `max` is high enough that a checkout never waits on another request's
+        // release. Either kind of sharing fails with "Cannot perform I/O on
+        // behalf of a different request" and hangs. Neon's pooled endpoint does
+        // the real pooling.
+        maxUses: 1,
+        max: Number.MAX_SAFE_INTEGER,
+    });
     return pool;
 }
 
