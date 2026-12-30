@@ -1,20 +1,9 @@
 name: Set up Node
-description: >-
-    Node plus the npm cache, on the version .nvmrc names. The one place this
-    repo's CI Node version is decided.
+description: Node from .nvmrc and the npm version package.json pins, using the setup every Phonic Factory repo shares.
 
-# ── Why a composite action ────────────────────────────────────────────────────
-# Eight jobs across six workflows set Node up, and before this they did it eight
-# times by hand — in two different spellings of the same thing (`node-version:
-# 22` in the deploy workflows, `node-version: '22.x'` in ci.yml and
-# deadcode.yml). Neither read `.nvmrc`, which has said `22` the whole time, so
-# the repo had three declarations of one fact and no single place to change it.
-#
-# That is not a tidiness complaint. `.nvmrc` is what a contributor's `nvm use`
-# reads and what `engines.node` (>=22) is checked against, so the workflows
-# being independent of it means CI could drift off the version everyone
-# develops on and nothing would say so. Reading `.nvmrc` here makes the file
-# that already existed authoritative.
+# A thin wrapper, so this repo's workflows and path filters keep one local name.
+# The reasons behind each setting live in the shared action:
+# https://github.com/phonicfactory/.github/blob/main/actions/setup-node/action.yml
 #
 # ── What this deliberately does NOT do ────────────────────────────────────────
 # It does not run `npm ci`. The installs are genuinely different and the
@@ -35,73 +24,10 @@ description: >-
 # So the install stays visible at each call site, where its scope is a decision
 # somebody made rather than a parameter somebody inherited.
 #
-# ── Why the npm step exists, and why it is conditional ────────────────────────
-# `actions/setup-node` does NOT honour `packageManager` — corepack-aware tools
-# do, and it is not one. So the root package.json's `npm@12.2.1` pin would be
-# decoration on its own: every job would keep building on whatever npm the
-# pinned Node happens to bundle, which is the very thing the pin exists to stop.
-# npm MAJORS install different trees from one lockfile, and the divergence is
-# invisible until something breaks in a place you were not looking. The sibling
-# antiphony repo has the long version of this in its own composite action.
-#
-# It compares first and installs only on a mismatch. Until 2026-10-28 that made
-# it a no-op: the pin was 10.9.8, exactly what Node 22 bundles. Since the pin
-# moved to npm 12.2.1 it does real work in every job, about 10s of registry
-# round-trip, because Node 22 still bundles npm 10. That cost is the point:
-# without this step CI would install the lockfile with npm 10 while Workers
-# Builds (which DOES honour `packageManager`) installs it with 12. The compare
-# keeps this a guarantee rather than a coincidence: the day `.nvmrc` moves to a
-# Node that bundles the pinned npm, the step goes quiet again on its own.
-#
-# ⚠️ Requires `actions/checkout` to have run first: composite actions are read
-# from the checked-out tree, and so are the `.nvmrc` and `package.json` below.
+# ⚠️ Run `actions/checkout` first: this file, `.nvmrc` and `package.json` come
+# from the checked-out tree.
 
 runs:
     using: composite
     steps:
-        - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-          with:
-              # Single source of truth. `node-version-file` accepts a bare
-              # major (`22`), which is what .nvmrc holds.
-              node-version-file: .nvmrc
-              # ⚠️ `cache: npm` IS NOW LOAD-BEARING AS AN EXPLICIT VALUE, not
-              # just as a convenience.
-              #
-              # setup-node v5's breaking change was to enable caching
-              # AUTOMATICALLY whenever `package.json` carries a valid
-              # `packageManager` field (v6 narrowed that to npm). This repo
-              # gained exactly such a field days ago, so on v4 the caching here
-              # was entirely ours and on v7 there is also a default trying to do
-              # it. Stating `cache: npm` is what makes the two agree instead of
-              # leaving the behaviour to a default that changed under us.
-              #
-              # If you ever want NO caching, it is not enough to drop this line
-              # — the automatic behaviour would take over. Pass
-              # `package-manager-cache: false` as well.
-              cache: npm
-
-        - name: Use the npm package.json pins
-          shell: bash
-          run: |
-              set -euo pipefail
-
-              # Strip any `+sha…` integrity suffix; `npm install -g` wants a
-              # plain spec. Absent field -> nothing to enforce, and say so
-              # rather than failing: this action is used by jobs that may run
-              # before the pin exists on a branch.
-              PM="$(node -p "require('./package.json').packageManager || ''" | sed 's/+.*//')"
-              if [ -z "$PM" ]; then
-                  echo "::warning::package.json declares no packageManager — using the npm bundled with this Node ($(npm --version)). Whatever installs here is not pinned."
-                  exit 0
-              fi
-
-              WANT="${PM#npm@}"
-              HAVE="$(npm --version)"
-              if [ "$WANT" = "$HAVE" ]; then
-                  echo "package.json pins ${PM}; this Node already bundles npm ${HAVE}. Nothing to do."
-                  exit 0
-              fi
-
-              echo "package.json pins ${PM}; npm is ${HAVE}. Installing the pinned version."
-              npm install --global "npm@${WANT}"
-              echo "npm is now $(npm --version)"
+        - uses: phonicfactory/.github/actions/setup-node@v1
