@@ -13,6 +13,7 @@ import { TIMING } from '@/config/timing';
 import { DashboardLink } from '@/components/layout/DashboardLink';
 import { preferredAudioUrl } from '@/lib/reply-audio';
 import { phoneCallerLabel } from 'shared/utils/phone-mask';
+import { CallerProvenanceBadge } from './CallerProvenanceBadge';
 
 /**
  * One shared media element for cache-warming, across every row in the list.
@@ -258,6 +259,9 @@ export const ReplyListItem = memo(function ReplyListItem({
     const metaLine = (
         <span className="flex items-center gap-3 min-w-0">
             <span className="truncate min-w-0">{speakerNode}</span>
+            {reply.callerProvenance && (
+                <CallerProvenanceBadge provenance={reply.callerProvenance} />
+            )}
             {hasValidCreatedAt && (
                 <>
                     <span aria-hidden="true">·</span>

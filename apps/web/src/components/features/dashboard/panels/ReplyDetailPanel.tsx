@@ -21,8 +21,10 @@ import { FeatureUpsell } from '@/components/features/billing/FeatureUpsell';
 import { RELATIONSHIPS_TAB_LABEL } from 'shared/types/people';
 import { useAuthenticatedApi } from '@vox-pop/web-auth/components/auth/use-authenticated-api';
 import { phoneCallerLabel } from 'shared/utils/phone-mask';
+import { callerProvenanceLabel } from 'shared/types/off-protocol-identity';
 import { applyReplyNotesToCaches } from '@/hooks/reply-cache';
 import { preferredAudioUrl } from '@/lib/reply-audio';
+import { CallerProvenanceBadge } from '../CallerProvenanceBadge';
 
 interface ReplyDetailPanelProps {
     reply: ReplyView | null;
@@ -257,6 +259,15 @@ export const ReplyDetailPanel = memo(function ReplyDetailPanel({ reply, onBack, 
                             </p>
                         </div>
                     </div>
+                    {reply.callerProvenance && (
+                        <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                            <CallerProvenanceBadge provenance={reply.callerProvenance} />
+                            <span className="text-xs text-muted-foreground">
+                                {callerProvenanceLabel(reply.callerProvenance)}
+                                {reply.callerProvenance.forwarded ? ' · Forwarded call' : ''}
+                            </span>
+                        </div>
+                    )}
                     {reply.author.handle && (
                         <DashboardLink
                             href={`/?tab=relationships&person=${encodeURIComponent(reply.author.handle)}`}
