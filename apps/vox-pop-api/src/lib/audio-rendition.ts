@@ -98,3 +98,21 @@ export async function isRenditionReady(c: Context, source: AntiphonyAudioSource,
     await probe.body.cancel().catch(() => undefined);
     return true;
 }
+
+/**
+ * The URL a phone call should play for a prompt's audio.
+ *
+ * Prompts recorded in the browser are webm/opus, which Twilio cannot play, so
+ * an Antiphony audio-proxy URL gets `format=mp3`. Any other URL is returned
+ * unchanged, because `format` means nothing to another host. Switchboard probes
+ * the content type before playing, and speaks the title if it isn't playable.
+ */
+export function phonePlaybackUrl(audioUrl: string): string {
+    if (!antiphonyServesRenditions() || !URL.canParse(audioUrl)) return audioUrl;
+    const url = new URL(audioUrl);
+    const isAudioProxy =
+        url.protocol === 'https:' && url.pathname.endsWith('/api/v1/audio') && Boolean(url.searchParams.get('url'));
+    if (!isAudioProxy) return audioUrl;
+    url.searchParams.set('format', 'mp3');
+    return url.toString();
+}

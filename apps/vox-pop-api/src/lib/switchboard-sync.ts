@@ -8,7 +8,13 @@ import {
 } from './ports/bindings.js';
 import { resolveVoicemailTargets } from './voicemail-routing-targets.js';
 import { getSwitchboardClient, voxpopAppDid } from './switchboard-client.js';
+import { phonePlaybackUrl } from './audio-rendition.js';
 import { logger } from './logger.js';
+
+/** Swap a target's audio for the version a phone call can play. */
+function forPhone<T extends { audioUrl?: string }>(target: T): T {
+    return target.audioUrl ? { ...target, audioUrl: phonePlaybackUrl(target.audioUrl) } : target;
+}
 
 /**
  * Push a creator's voicemail targets, local phone screening rules, forwarding
@@ -46,8 +52,8 @@ export async function syncOwnerConfigToSwitchboard(c: Context, uid: string): Pro
         await client.putScreeningConfig({
             ownerDid,
             ownerUid: uid,
-            defaultTarget: targets.default,
-            options: targets.options,
+            defaultTarget: targets.default && forPhone(targets.default),
+            options: targets.options.map(forPhone),
             bouncerListRules: [],
             localPhoneRules: activeRules.map((r) => ({
                 id: r.id,
