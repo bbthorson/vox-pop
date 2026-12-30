@@ -106,7 +106,7 @@ rule above applies.
 4. Add an entry to `apps/vox-pop-api/CHANGELOG.public.md`, with breaking items
    marked **BREAKING**.
 
-Raising the exact `@antiphony/shared` pin can change the public document too.
+Raising the exact `@phonicfactory/antiphony-shared` pin can change the public document too.
 Classify that diff the same way.
 
 ## What CI enforces

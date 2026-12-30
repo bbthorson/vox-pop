@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { RecordingContent } from './RecordingContent';
 
 /**
- * Stand in for `@antiphony/capture-kit`'s recorder — jsdom has no
+ * Stand in for `@phonicfactory/antiphony-capture-kit`'s recorder — jsdom has no
  * MediaRecorder and no microphone. Same shape as ReplyDot's mock: a state
  * machine, where `stop()` moves `status` to `recorded` and publishes a
  * `Recording`. `recordingOverride` swaps in the take a test wants (an
@@ -22,7 +22,7 @@ const RECORDING = {
 let recordingOverride: Partial<typeof RECORDING> | null = null;
 let recorderOverride: Record<string, unknown> | null = null;
 
-vi.mock('@antiphony/capture-kit', () => ({
+vi.mock('@phonicfactory/antiphony-capture-kit', () => ({
     useAudioRecorder: () => {
         const [status, setStatus] = React.useState<'idle' | 'recording' | 'recorded'>('idle');
         return {

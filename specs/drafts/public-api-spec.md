@@ -190,7 +190,7 @@ publication.
   `energyLevel` use `Positive`/`High`, while `status` and `aiStatus` use
   lowercase.
 - **Protocol leaves pass straight through.** `PostRecordPublic`,
-  `AudioEmbedView`, `AudioEmbed` and `ViewerState` are `@antiphony/shared`
+  `AudioEmbedView`, `AudioEmbed` and `ViewerState` are `@phonicfactory/antiphony-shared`
   shapes, pinned exactly at `0.9.0` (`packages/shared/types/audio.ts`). If they
   are published as-is, every Antiphony contract bump becomes a Vox Pop public
   contract change, decided in another repo. `uri`, `cid` and `record.reply`
@@ -514,7 +514,7 @@ the same rules.
    than the next minor and **≥ 90 days** later once there are named external
    consumers. Before then, the 0.x rule applies.
 8. **Upstream pin raises are contract reviews.** Raising the exact
-   `@antiphony/shared` pin is already deliberate
+   `@phonicfactory/antiphony-shared` pin is already deliberate
    (`packages/shared/types/audio.contract.test.ts`). Under this policy, the
    `openapi.public.json` diff it produces is what gets classified. Making the
    public `Prompt` and `Reply` resources Vox Pop shapes rather than re-exports

@@ -47,14 +47,14 @@ podcasters. It captures high-quality audio responses from their audience.
 *   **Logging:** pino (`apps/vox-pop-api`, `packages/bff-client`).
 *   **Validation:** Zod. Shared schemas in `packages/shared` (`@vox-pop/shared`)
     — records, views, request codecs. Its `types/audio.ts` and `types/blob.ts`
-    re-export the upstream `@antiphony/shared` protocol contract (pinned
+    re-export the upstream `@phonicfactory/antiphony-shared` protocol contract (pinned
     **exactly**, currently `0.20.2`). The two packages are different things: one
     is this app's schemas, the other is the platform wire contract.
 
 > **Protocol and platform work does not happen here.** The open-core
 > protocol/lexicon/platform lives in the standalone
 > [`phonicfactory/antiphony`](https://github.com/phonicfactory/antiphony) repo
-> (`api.antiphony.dev`, `@antiphony/shared` on npm) — **that repo is
+> (`api.antiphony.dev`, `@phonicfactory/antiphony-shared` on npm) — **that repo is
 > authoritative** for it.
 
 ---
@@ -373,7 +373,7 @@ Before touching `.github/workflows/ci.yml`:
 *   **Marketing copy voice:** `docs/voice.md`
 *   **Testing strategy:** `specs/testing-strategy.md`
 *   **Apps catalog:** `apps/README.md` · **Lexicons:** `lexicons/README.md`
-*   **Antiphony contract:** `@antiphony/shared` is pinned **exactly** in
+*   **Antiphony contract:** `@phonicfactory/antiphony-shared` is pinned **exactly** in
     `packages/shared/package.json`, and raising it is a deliberate act.
     `packages/shared/types/audio.contract.test.ts` fails if a `dev.antiphony.*`
     shape is redefined locally or the re-export list stops covering upstream.

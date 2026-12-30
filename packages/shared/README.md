@@ -69,7 +69,7 @@ nothing and fails at the consumer.
 
 ---
 
-## Relation to `@antiphony/shared`
+## Relation to `@phonicfactory/antiphony-shared`
 
-- **`@antiphony/shared` (upstream on npm)**: The published open-core protocol and AT Protocol lexicon contracts defined in `phonicfactory/antiphony`.
+- **`@phonicfactory/antiphony-shared` (upstream on npm)**: The published open-core protocol and AT Protocol lexicon contracts defined in `phonicfactory/antiphony`.
 - **`@vox-pop/shared` (this package)**: Workspace-local contracts carrying app-layer schemas and view compositions on top of the platform protocol.

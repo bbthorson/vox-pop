@@ -8,7 +8,7 @@ Vox Pop is an engagement and productivity tool for content creators, podcasters,
 
 Vox Pop follows an **open-core** model with a clean separation between open and hosted tiers:
 
-- **Open core (MIT, public)** — Maintained in the independent repository [github.com/phonicfactory/antiphony](https://github.com/phonicfactory/antiphony) (deployed at `api.antiphony.dev`), which publishes the platform contract as `@antiphony/shared` on npm.
+- **Open core (MIT, public)** — Maintained in the independent repository [github.com/phonicfactory/antiphony](https://github.com/phonicfactory/antiphony) (deployed at `api.antiphony.dev`), which publishes the platform contract as `@phonicfactory/antiphony-shared` on npm.
 - **Hosted product (this monorepo)** — `apps/web/` (creator dashboard on Cloudflare Workers), `apps/public/` (marketing + audience capture on Cloudflare Pages/Workers), `apps/embed/` (recording widget), `apps/vox-pop-api/` (Hono BFF gateway on Cloudflare Workers with Postgres/PGlite + R2), and `apps/mobile/` (Expo client). Telephony is delegated to the shared Switchboard service (`https://switchboard.bbthorson.workers.dev`; `apps/telephony/` was retired in Phase 2 Step 3).
 
 See [FEATURES.md](docs/FEATURES.md) for the per-feature openness map.

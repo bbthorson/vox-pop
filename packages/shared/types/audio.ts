@@ -2,12 +2,12 @@ import { z } from 'zod';
 import {
     AudioEmbedViewSchema as AntiphonyAudioEmbedViewSchema,
     AudioPostViewSchema as AntiphonyAudioPostViewSchema,
-} from '@antiphony/shared/types/audio';
+} from '@phonicfactory/antiphony-shared/types/audio';
 import { httpsUrl } from './records';
 
 /**
  * Antiphony's canonical audio-post contract (`dev.antiphony.*`) —
- * **re-exported from `@antiphony/shared`**, plus the two scheme-validation
+ * **re-exported from `@phonicfactory/antiphony-shared`**, plus the two scheme-validation
  * tightenings documented below.
  *
  * This module used to be a hand-maintained copy of Antiphony's
@@ -19,9 +19,9 @@ import { httpsUrl } from './records';
  * `packages/bff-client`. The contract is published; this now consumes it.
  *
  * It stays a Vox Pop module rather than the call sites importing
- * `@antiphony/shared/types/audio` directly for the reason given in
+ * `@phonicfactory/antiphony-shared/types/audio` directly for the reason given in
  * `types/blob.ts`: `shared/*` resolves through a tsconfig path alias to
- * source, `@antiphony/shared` through node_modules to built `dist/`. See
+ * source, `@phonicfactory/antiphony-shared` through node_modules to built `dist/`. See
  * `specs/archive/antiphony-contract-adoption.md`.
  *
  * ## What is NOT upstream's, and why
@@ -37,7 +37,7 @@ import { httpsUrl } from './records';
  * this repo maintained by hand and imported nowhere. Upstream's equivalent is
  * `ProcessingViewSchema` in its `types/processing`, and it already arrives
  * through `AudioEmbedView.processing`. Do not re-add a local copy; import from
- * `@antiphony/shared` if you ever need one by name. (Note the name collision if
+ * `@phonicfactory/antiphony-shared` if you ever need one by name. (Note the name collision if
  * you do: upstream's `ProcessingStateSchema` is the much larger *stored* state,
  * carrying the variant CID, duration and peaks. Only the stage map crosses the
  * wire — `toProcessingView` strips the rest — which is why the BFF cannot call
@@ -48,7 +48,7 @@ import { httpsUrl } from './records';
 
 /**
  * The contract, whole — a named list rather than `export *`. That was forced
- * under tsup: it kept `@antiphony/shared` external, and esbuild could not
+ * under tsup: it kept `@phonicfactory/antiphony-shared` external, and esbuild could not
  * resolve a named import through a star re-export it was not allowed to look
  * inside (`api-codecs.ts` importing `AudioEmbedSchema` from here failed the ESM
  * build outright). tsdown's Rolldown does resolve it, so the list is now a
@@ -57,7 +57,7 @@ import { httpsUrl } from './records';
  * A named list is also the classic way a re-export quietly becomes a fork
  * again — the schema added upstream that nobody adds here. So the completeness
  * this list cannot enforce structurally is enforced by a test:
- * `types/audio.contract.test.ts` fails when anything `@antiphony/shared`
+ * `types/audio.contract.test.ts` fails when anything `@phonicfactory/antiphony-shared`
  * publishes stops being reachable from this module.
  *
  * `AudioEmbedViewSchema` and `AudioPostViewSchema` are deliberately absent —
@@ -106,7 +106,7 @@ export {
     PostKindSchema,
     type PostKind,
     // NOTE: if you add a line here, you are catching up to an upstream release.
-} from '@antiphony/shared/types/audio';
+} from '@phonicfactory/antiphony-shared/types/audio';
 
 /**
  * `dev.antiphony.embed.audio#view` — upstream's hydrated embed, with `url`
@@ -117,7 +117,7 @@ export {
  * `z.string().url()`, which is `new URL()` underneath and therefore accepts
  * `javascript:`, `data:` and `file:` — audit finding M7, the reason this repo
  * has an ESLint rule (`vox-pop/prefer-https-url`) banning bare `.url()` at all.
- * As of `@antiphony/shared@0.6.0` the contract applies the same restriction at
+ * As of `@phonicfactory/antiphony-shared@0.6.0` the contract applies the same restriction at
  * the source, with a helper whose rule is character-for-character ours
  * (`.string().trim().url()` anchored on `^https?://`), so this `.extend()` no
  * longer changes what parses.

@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { PROMPT_CLOSED_MESSAGE, ReplyDot } from './ReplyDot';
 
 /**
- * Stand in for `@antiphony/capture-kit`'s recorder — jsdom has no
+ * Stand in for `@phonicfactory/antiphony-capture-kit`'s recorder — jsdom has no
  * MediaRecorder and no microphone.
  *
  * The kit is a state machine where the old brand-ui hook was callbacks, so the
@@ -19,7 +19,7 @@ import { PROMPT_CLOSED_MESSAGE, ReplyDot } from './ReplyDot';
  * literal.
  */
 /**
- * Stand in for `@antiphony/capture-kit`'s recorder — jsdom has no
+ * Stand in for `@phonicfactory/antiphony-capture-kit`'s recorder — jsdom has no
  * MediaRecorder and no microphone.
  *
  * The kit is a state machine where the old brand-ui hook was callbacks, so the
@@ -65,7 +65,7 @@ let recorderOverride: Record<string, unknown> | null = null;
 /** What `useAudioRecorder` was called with — asserted for the analyser opt-in. */
 const recorderOptions = vi.fn();
 
-vi.mock('@antiphony/capture-kit', () => ({
+vi.mock('@phonicfactory/antiphony-capture-kit', () => ({
     useAudioRecorder: (options?: unknown) => {
         recorderOptions(options);
         const [status, setStatus] = React.useState<'idle' | 'recording' | 'recorded'>('recording');
@@ -182,7 +182,7 @@ describe('ReplyDot review phase', () => {
 });
 
 /**
- * The two things the `@antiphony/capture-kit` cutover is responsible for
+ * The two things the `@phonicfactory/antiphony-capture-kit` cutover is responsible for
  * keeping true. The kit classifies and exposes primitives; ReplyDot owns what
  * a person sees, and both of these are places where a wiring mistake is
  * invisible to the compiler.

@@ -22,7 +22,7 @@ import { ReplyCallerProvenanceSchema } from 'shared/types/off-protocol-identity'
  * hand-write that shape as `AntiphonyPostViewSchema`, because
  * `@vox-pop/shared`'s `AudioPostView` still modelled the old nested-`author`
  * shape (stale since #681). That schema is now a re-export of the published
- * `@antiphony/shared` contract, which has always been flat — so the local copy
+ * `@phonicfactory/antiphony-shared` contract, which has always been flat — so the local copy
  * is gone and the two wire schemas below compose the real contract directly.
  *
  * **Identity is app-layer.** With only `authorId`/`authorDid` on the wire, the

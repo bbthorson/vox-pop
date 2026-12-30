@@ -4,7 +4,7 @@
  * ## Why this module exists
  *
  * Space URIs changed form in the atproto Spaces alpha of 2026-11-24, and
- * Antiphony switched with them in contract 0.11.0 (`@antiphony/shared` 0.16.0):
+ * Antiphony switched with them in contract 0.11.0 (`@phonicfactory/antiphony-shared` 0.16.0):
  *
  *     at:space/<authority>/<type>/<skey>/<author>/<collection>/<rkey>    since 2026-11-24
  *     at://<authority>/space/<type>/<skey>/<author>/<collection>/<rkey>  alpha-era, refused now

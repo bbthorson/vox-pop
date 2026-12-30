@@ -67,7 +67,7 @@ in place (it was ~2,900 lines again before the 2026-10-09 pass).
 > is § Telephony greeting from Antiphony's rendition, below.
 
 > **Audited against the tree 2026-09-13** (33 commits since the last pass,
-> covering `@antiphony/shared` adoption, prompt-reach phase 1, and the CI/CD
+> covering `@phonicfactory/antiphony-shared` adoption, prompt-reach phase 1, and the CI/CD
 > hardening run of #941–#956). **No row closed** — every open item was
 > re-verified against source and still stands. **What changed is coverage and
 > citations:** one row added (§ The `analytics` rollup, below — a shipped view
@@ -657,8 +657,8 @@ A storage facet for exactly this exists — **but re-read 2026-09-13, it is not
 ours, and that changes what it is evidence for.** `AudioPostRecordSchema` still
 carries `orgId: z.string().nullable().optional()` and reaching it through
 `packages/shared/types/audio.ts` still works, but since #933 that module is a
-thin **re-export of `@antiphony/shared`** (pinned exactly at `0.5.0`). The field
-is declared upstream — `node_modules/@antiphony/shared/dist/esm/types/audio.d.ts:368`,
+thin **re-export of `@phonicfactory/antiphony-shared`** (pinned exactly at `0.5.0`). The field
+is declared upstream — `node_modules/@phonicfactory/antiphony-shared/dist/esm/types/audio.d.ts:368`,
 under a header calling `authorId`/`orgId` storage-layer facets — so it is
 Antiphony's field on Antiphony's record, not a slot this repo authors.
 

@@ -21,7 +21,7 @@ import { CreateAudioPostRequestSchema } from '../api-codecs';
  *     `AudioEmbedView.url`, and the `CreateAudioPostRequest` codec. Nobody
  *     upstream tests these because they do not exist upstream.
  *  2. **Assertions against the PINNED contract** — the invariants this repo
- *     relies on holding in `@antiphony/shared@0.5.0`. Antiphony tests its own
+ *     relies on holding in `@phonicfactory/antiphony-shared@0.5.0`. Antiphony tests its own
  *     schemas; these exist so raising that pin has to answer for a behaviour
  *     change here rather than discovering it in production. That is the whole
  *     point of pinning exactly, and a test is what makes the pin mean something.

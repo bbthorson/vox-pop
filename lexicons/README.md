@@ -4,7 +4,7 @@ Vox Pop defines no record lexicons of its own. Its posts, replies, audio embeds 
 transcripts are Antiphony's `dev.antiphony.*` records, and the standalone
 [`phonicfactory/antiphony`](https://github.com/phonicfactory/antiphony) repo is authoritative for them
 (its `lexicons/` directory). `@vox-pop/shared` re-exports the matching Zod contract from
-`@antiphony/shared`, pinned exactly.
+`@phonicfactory/antiphony-shared`, pinned exactly.
 
 **Vox Pop's NSID root is `audio.voxpop`**, the reverse of `voxpop.audio`. It names Vox Pop's
 atproto space type for prompt replies, `audio.voxpop.space.replies`

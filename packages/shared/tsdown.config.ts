@@ -60,7 +60,7 @@ const entry = [
 const common: UserConfig = {
   entry,
   deps: {
-    // `zod` and `@antiphony/shared` both stay external so there is a single
+    // `zod` and `@phonicfactory/antiphony-shared` both stay external so there is a single
     // module instance of each. For zod that is the dual-package hazard
     // `@hono/zod-openapi`'s `.openapi()` extension trips over; for the
     // contract it is the same argument one layer up — `types/audio.ts` and
@@ -69,7 +69,7 @@ const common: UserConfig = {
     // the problem adopting it was meant to remove. It is a real `dependency`,
     // so consumers resolve it. (tsdown already externalizes `dependencies`;
     // naming them keeps the intent from depending on that default.)
-    neverBundle: ['zod', '@antiphony/shared', '@phonicfactory/switchboard-shared'],
+    neverBundle: ['zod', '@phonicfactory/antiphony-shared', '@phonicfactory/switchboard-shared'],
   },
   dts: true,
   sourcemap: false,

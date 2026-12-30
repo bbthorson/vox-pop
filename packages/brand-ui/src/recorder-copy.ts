@@ -1,9 +1,9 @@
-import type { RecorderErrorKind, RecorderInterruption } from '@antiphony/capture-kit';
+import type { RecorderErrorKind, RecorderInterruption } from '@phonicfactory/antiphony-capture-kit';
 
 /**
  * Vox Pop's words for a microphone that would not open.
  *
- * `@antiphony/capture-kit` classifies and deliberately stops there — its
+ * `@phonicfactory/antiphony-capture-kit` classifies and deliberately stops there — its
  * `RecorderErrorKind` is a fact about the browser, while *what you say to a
  * person about it* is a product judgement, and one that reads differently in a
  * dashboard than in an iframe on someone else's site. The kit's raw `error` is

@@ -7,7 +7,7 @@
  * `@vox-pop/ui`, which is the generic shadcn/Radix primitive layer underneath.
  *
  * The MediaRecorder state machine it used to own is gone — that is
- * `@antiphony/capture-kit` now (browser primitives, no styling, no protocol
+ * `@phonicfactory/antiphony-capture-kit` now (browser primitives, no styling, no protocol
  * knowledge). What is left here is the half that is a product judgement rather
  * than a fact about the audio: what a record button looks like.
  *
@@ -80,7 +80,7 @@ export { useContainerSize } from './hooks/use-container-size';
 
 /**
  * `useAudioRecorder` used to be exported from here. The MediaRecorder state
- * machine now lives in `@antiphony/capture-kit` — import it from there.
+ * machine now lives in `@phonicfactory/antiphony-capture-kit` — import it from there.
  *
  * Deliberately not re-exported, and neither is `recorderErrorMessage` beside
  * it: no app ever imported the hook (both consumers are components in this

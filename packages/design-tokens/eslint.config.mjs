@@ -27,6 +27,7 @@ export default [
                             "../../apps/**", "../apps/**", "**/apps/**",
                             "@vox-pop/*",
                             "@antiphony/*",
+                            "@phonicfactory/antiphony-*",
                         ],
                         message: "@vox-pop/design-tokens is the bottom of the dependency graph — it must not import from any other workspace package or app. Tokens flow outward only. It is built first by `npm run build:packages`, so such an import would be a build cycle.",
                     },
