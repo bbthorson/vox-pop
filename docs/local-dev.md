@@ -561,7 +561,7 @@ enough. The history is in
 ## Troubleshooting
 
 - **`npm run doctor` fails on Node** — it checks your Node *major* against
-  `.nvmrc` (26.13.1). Volta users get the exact pin, `26.13.1`, from the `volta`
+  `.nvmrc` (26.15.1). Volta users get the exact pin, `26.15.1`, from the `volta`
   field in the root `package.json`. Anyone else can install any Node 26.
 - **BFF exits with "DATABASE_URL is not set"** — it refuses to boot without a
   datastore, deliberately: there is no fallback any more, so the alternative is

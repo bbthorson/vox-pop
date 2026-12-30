@@ -5,6 +5,8 @@ last_validated: 2026-12-16
 
 # CLAUDE.md
 
+Shared rules for every Phonic Factory repo: [engineering standard](https://github.com/phonicfactory/.github/blob/main/FACTORY.md) and [philosophy](https://github.com/phonicfactory/.github/blob/main/PHILOSOPHY.md). Where they disagree with this file, this file wins.
+
 Guidance for Claude Code (claude.ai/code) working in this repository.
 
 ## Project Overview
