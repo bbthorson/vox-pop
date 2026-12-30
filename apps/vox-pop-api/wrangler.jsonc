@@ -378,6 +378,12 @@
     //    (`middleware/admin-auth.ts`). Unset is fail-closed: every admin route
     //    404s, which looks exactly like the console not existing. Put an
     //    operator's own Bluesky DID here, not a uid.
+    //  - XRPC_SERVICE_AUTH_CALLERS configures authorized external service DIDs
+    //    for `/xrpc/*` (`middleware/xrpc-service-auth.ts`). Accepts either
+    //    comma-separated DIDs (role `read`) or JSON mapping DID →
+    //    `'read' | 'provision'` or `{ role?, lxms? }`. Unset, blank, or invalid
+    //    fails closed (403). Optional var VOXPOP_SERVICE_DID overrides the
+    //    expected `aud` (defaults to `did:web:did.voxpop.audio`).
     //  - The two R2_* values are one API token (Account → R2 → Manage API
     //    tokens), scoped to **Object** Read & Write and to these two buckets
     //    only. Nothing here creates, configures or lists a bucket — every

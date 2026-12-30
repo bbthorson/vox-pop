@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
     CARRIER_PHONE_BINDING_TTL_DAYS,
+    GetVoicemailRoutingInputSchema,
     SMS_PHONE_BINDING_TTL_DAYS,
     callerProvenanceLabel,
     isPhoneBindingStale,
@@ -81,5 +82,36 @@ describe('callerProvenanceLabel', () => {
         expect(callerProvenanceLabel({ channel: 'phone', confidence: 'unverified', stirAttestation: 'failed' })).toBe(
             'Unverified caller ID (attestation failed)',
         );
+    });
+});
+
+describe('GetVoicemailRoutingInputSchema', () => {
+    it('accepts did-only or uid-only input with optional screening fields', () => {
+        expect(
+            GetVoicemailRoutingInputSchema.safeParse({ did: 'did:plc:abc123' }).success,
+        ).toBe(true);
+        expect(
+            GetVoicemailRoutingInputSchema.safeParse({
+                uid: 'u-123',
+                callerPhone: '+15551234567',
+                stirVerstat: 'TN-Validation-Passed-A',
+                forwarded: false,
+            }).success,
+        ).toBe(true);
+    });
+
+    it('rejects missing both did and uid, or supplying both', () => {
+        expect(GetVoicemailRoutingInputSchema.safeParse({}).success).toBe(false);
+        expect(
+            GetVoicemailRoutingInputSchema.safeParse({
+                callerPhone: '+15551234567',
+            }).success,
+        ).toBe(false);
+        expect(
+            GetVoicemailRoutingInputSchema.safeParse({
+                did: 'did:plc:abc123',
+                uid: 'u-123',
+            }).success,
+        ).toBe(false);
     });
 });

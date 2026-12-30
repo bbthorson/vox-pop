@@ -30,6 +30,7 @@ const RESULT = {
     stagedObjects: 1,
     privatePrompts: 0,
     idempotencyKeys: 3,
+    seenTokens: 0,
     failed: [] as string[],
     durationMs: 9,
 };

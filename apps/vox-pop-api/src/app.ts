@@ -67,6 +67,7 @@ import { authSessionRoute } from './adapters/inbound/rest/auth-session.js';
 import { antiphonyWebhookRoute } from './adapters/inbound/rest/antiphony-webhook.js';
 import { mcpRoute } from './adapters/inbound/mcp/index.js';
 import { mcpOAuthRoute, mcpSignInHealth } from './adapters/inbound/mcp/authorize.js';
+import { xrpcRoute } from './adapters/inbound/xrpc/index.js';
 
 /**
  * Hono app factory for the Vox Pop BFF (`@vox-pop/api`) — the app-layer
@@ -195,7 +196,7 @@ export const OPENAPI_INFO = {
 };
 
 /** Answers holding a credential or a private recording: never kept by a browser or a proxy. */
-const NO_STORE_PATHS = ['/api/v1/auth/', '/api/v1/users/me/api-keys', '/api/v1/private-prompts'];
+const NO_STORE_PATHS = ['/api/v1/auth/', '/api/v1/users/me/api-keys', '/api/v1/private-prompts', '/xrpc/'];
 
 export function app(): OpenAPIHono {
     // OpenAPIHono, not Hono: `.route()` only merges a sub-app's OpenAPI
@@ -542,6 +543,12 @@ export function app(): OpenAPIHono {
     // Inactive (404) until `OAUTH_KV` is bound on the Worker.
     a.route('/mcp', mcpRoute);
     a.route('/oauth', mcpOAuthRoute);
+
+    // Stage 1 XRPC boundary for Job 2 (off-protocol identity) and voicemail
+    // routing (`docs/decisions/off-protocol-identity.md`). Plain Hono router,
+    // so it contributes nothing to `/openapi.json` or `openapi.public.json` by
+    // construction. Secured with `@bbthorson/atproto-cf-auth/service-auth`.
+    a.route('/xrpc', xrpcRoute);
 
     // 5. Error handler — last, via onError so it catches throws from any
     //    middleware or handler above.

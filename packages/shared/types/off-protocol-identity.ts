@@ -113,6 +113,39 @@ export const ScreeningDecisionSchema = z.object({
 });
 export type ScreeningDecision = z.infer<typeof ScreeningDecisionSchema>;
 
+export const VoicemailRoutingTargetSchema = z.object({
+    postId: z.string().min(1),
+    title: z.string(),
+    audioUrl: z.string().optional(),
+    orgName: z.string().optional(),
+});
+export type VoicemailRoutingTarget = z.infer<typeof VoicemailRoutingTargetSchema>;
+
+export const VoicemailRoutingOptionSchema = VoicemailRoutingTargetSchema.extend({
+    extension: z.string().min(1),
+});
+export type VoicemailRoutingOption = z.infer<typeof VoicemailRoutingOptionSchema>;
+
+export const GetVoicemailRoutingInputSchema = z
+    .object({
+        did: z.string().min(1).max(256).optional(),
+        uid: z.string().min(1).max(128).optional(),
+        callerPhone: z.string().min(1).max(64).optional(),
+        stirVerstat: z.string().optional(),
+        forwarded: z.boolean().optional(),
+    })
+    .refine((v) => Boolean(v.did) !== Boolean(v.uid), {
+        message: 'Exactly one of did or uid must be provided',
+    });
+export type GetVoicemailRoutingInput = z.infer<typeof GetVoicemailRoutingInputSchema>;
+
+export const GetVoicemailRoutingOutputSchema = z.object({
+    default: VoicemailRoutingTargetSchema.nullable(),
+    options: z.array(VoicemailRoutingOptionSchema),
+    screening: ScreeningDecisionSchema.optional(),
+});
+export type GetVoicemailRoutingOutput = z.infer<typeof GetVoicemailRoutingOutputSchema>;
+
 /** Decay window (days) for SMS-verified phone bindings (`sms_otp`, `sms_confirmation`, `legacy_backfill`). */
 export const SMS_PHONE_BINDING_TTL_DAYS = 180;
 

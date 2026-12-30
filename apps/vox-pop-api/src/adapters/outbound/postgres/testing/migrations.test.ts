@@ -133,6 +133,7 @@ describe('the DDL', () => {
             // Caller-ID verification (0031): caller_verifications, sms_opt_outs.
             // AT Protocol follow graph (0032): atproto_profiles_cache, atproto_relationships.
             // Org phase 6 M2 (0033): org_group_write_queue, org_remote_replies.
+            // XRPC service-auth replay guard (0039): seen_tokens.
             expect(rows.map((r) => r.tablename)).toEqual([
                 'admin_audit',
                 'api_keys',
@@ -173,6 +174,7 @@ describe('the DDL', () => {
                 'refresh_tokens',
                 'reply_enrichments',
                 'screening_rules',
+                'seen_tokens',
                 'sms_opt_outs',
                 'user_app_state',
                 'user_sip',

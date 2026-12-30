@@ -2,6 +2,9 @@ import * as postgresRefreshTokens from '../../adapters/outbound/postgres/refresh
 import * as postgresApiKeys from '../../adapters/outbound/postgres/api-keys.js';
 import * as postgresInboundWebhooks from '../../adapters/outbound/postgres/inbound-webhooks.js';
 import * as postgresAtproto from '../../adapters/outbound/postgres/atproto-oauth-store.js';
+import { createPostgresReplayGuard } from '../../adapters/outbound/postgres/xrpc-replay-store.js';
+
+export const createXrpcReplayGuard = createPostgresReplayGuard;
 
 // ===========================================================================
 // Wave 3 — auth state (refresh tokens, AT Protocol OAuth/handoffs, API keys)
