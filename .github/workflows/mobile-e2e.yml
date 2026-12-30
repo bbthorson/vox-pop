@@ -118,7 +118,6 @@ jobs:
           cat > .env <<ENV
           EXPO_PUBLIC_API_URL=http://${HOST_FROM_EMULATOR}:8091
           EXPO_PUBLIC_WEB_URL=http://${HOST_FROM_EMULATOR}:3000
-          EXPO_PUBLIC_TELEPHONY_URL=http://${HOST_FROM_EMULATOR}:8092
           EXPO_PUBLIC_DEV_LOGIN=true
           EXPO_PUBLIC_E2E=true
           ENV

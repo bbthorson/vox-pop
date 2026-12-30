@@ -10,6 +10,9 @@ import type { ErrorCode } from '../../../lib/error-codes.js';
 import { createAppRoute } from '../../../lib/openapi-route.js';
 import { deactivateAccount } from '../../../lib/account-deactivation.js';
 import { jsonResponse, errorResponse, envelopeValidationHook } from '../../../lib/openapi-envelopes.js';
+import { runAfterResponse } from '../../../lib/after-response.js';
+import { getSwitchboardClient } from '../../../lib/switchboard-client.js';
+import { logger } from '../../../lib/logger.js';
 import {
     authUserHasBlueskyIdentity,
     claimHandle,
@@ -327,6 +330,16 @@ app.openapi(unlinkPhoneRoute, async (c) => {
     // unlink" and "there was, and now there isn't" leave the caller in the same
     // state, which is the whole point of an idempotent delete.
     await unbindPhoneFromAuthUser(uid);
+
+    const switchboard = getSwitchboardClient();
+    if (switchboard) {
+        runAfterResponse(
+            c,
+            switchboard.unbindPhone({ uid }).catch((err) => {
+                logger.warn({ err, uid, requestId: c.get('requestId') }, '[users-me] Switchboard unbindPhone failed');
+            }),
+        );
+    }
 
     return c.json({ success: true as const, data: { phoneNumber: null } }, 200);
 });

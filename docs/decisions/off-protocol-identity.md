@@ -1,6 +1,6 @@
 # Off-protocol identity (Job 2) — decision record
 
-**Status:** Bridge 3 implemented (2026-12-29); Stage 1 XRPC boundary live (2026-12-30).
+**Status:** Bridge 3 implemented (2026-12-29); Stage 1 XRPC boundary live (2026-12-30); Phase 2 Step 3 cutover to Switchboard 0.2.0 (`@bbthorson/switchboard-shared` / `@bbthorson/switchboard-client`) and retirement of `apps/telephony` (2026-12-30).
 
 Phone numbers and email addresses are spoofable, recycled, and SIM-swappable.
 Resolving an off-protocol identifier (`+1...`, future email) to a Vox Pop `uid`
@@ -24,12 +24,12 @@ Ordered from weakest to strongest (`packages/shared/types/off-protocol-identity.
 - Shared contract: `packages/shared/types/off-protocol-identity.ts` (Zod schemas including `GetVoicemailRoutingInputSchema` / `GetVoicemailRoutingOutputSchema`, decay constants, pure helpers `parseStirVerstat`, `meetsConfidence`, `isPhoneBindingStale`, `callerProvenanceLabel`).
 - Shared NSIDs: `packages/shared/nsid.ts` defines `VOXPOP_XRPC_NSID.ResolveOffProtocolIdentity` (`audio.voxpop.identity.resolveOffProtocol`) and `VOXPOP_XRPC_NSID.GetVoicemailRouting` (`audio.voxpop.voicemail.getRouting`).
 - Domain module: `apps/vox-pop-api/src/lib/off-protocol-identity.ts` (`resolveOffProtocolIdentity`, `evaluateCallScreening`, `sessionConfidence`, `canAccessDidPrivatePrompt`, `unbindPhoneIdentity`) and shared voicemail target resolver `apps/vox-pop-api/src/lib/voicemail-routing-targets.ts`.
-- Internal HTTP boundary (unchanged): `apps/vox-pop-api/src/adapters/inbound/rest/system-identity.ts` (`POST /api/v1/system/identity/resolve`) and `apps/vox-pop-api/src/adapters/inbound/rest/system-voicemail.ts` (`GET|POST /api/v1/system/voicemail/routing`), called by `apps/telephony` over system-auth so `apps/telephony` stays hard-decoupled from the database.
+- Internal HTTP boundary (legacy, kept for compatibility): `apps/vox-pop-api/src/adapters/inbound/rest/system-identity.ts` (`POST /api/v1/system/identity/resolve`) and `apps/vox-pop-api/src/adapters/inbound/rest/system-voicemail.ts` (`GET|POST /api/v1/system/voicemail/routing`), formerly called by the retired `apps/telephony` over system-auth.
 - `POST /api/v1/system/users/by-phone` delegates to `resolveOffProtocolIdentity` while remaining backward compatible.
 - **Stage 1 XRPC boundary (live):** `apps/vox-pop-api/src/adapters/inbound/xrpc/index.ts` mounts a plain `Hono` router at `/xrpc` (excluded from OpenAPI) secured with `@bbthorson/atproto-cf-auth/service-auth` (`apps/vox-pop-api/src/middleware/xrpc-service-auth.ts`, `seen_tokens` replay guard in migration `0039_xrpc_service_auth_replay.sql`):
   - `POST /xrpc/audio.voxpop.identity.resolveOffProtocol` — defaults `createUnverified` to `false` (unlike the internal telephony route) so external callers cannot accidentally create orphan unverified user rows; `createUnverified: true` is rejected with `403` unless the caller holds the `provision` role in `XRPC_SERVICE_AUTH_CALLERS`.
   - `POST /xrpc/audio.voxpop.voicemail.getRouting` — accepts `{ did }` or `{ uid }` (XOR) plus optional `{ callerPhone, stirVerstat, forwarded }` and returns `{ default, options, screening? }` directly.
-  - All data stays in `apps/vox-pop-api`'s existing Neon Postgres during Stage 1. **Stage 2** will extract these `/xrpc/*` handlers and `apps/telephony` into a standalone Telecom Bridge with only a URL/DID swap for callers.
+  - All data stays in `apps/vox-pop-api`'s existing Neon Postgres. **Phase 2 Step 3** retired `apps/telephony` and cut telephony over to the standalone Switchboard service (`https://switchboard.bbthorson.workers.dev`), with recording/verification/SMS-confirm callbacks arriving at `/xrpc/audio.voxpop.telephony.*`.
 
 ## Call screening & voicemail policy
 

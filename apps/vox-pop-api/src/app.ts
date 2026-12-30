@@ -7,6 +7,9 @@ import { DOCS_HTML } from './lib/docs-page.js';
 import { appDidKeyHealth } from './lib/antiphony-service-auth.js';
 import { piiKeysHealth } from './lib/pii-crypto.js';
 import { twilioVerifyHealth } from './lib/twilio-verify.js';
+import { switchboardHealth } from './lib/switchboard-client.js';
+import { callForwardingRoute } from './adapters/inbound/rest/call-forwarding.js';
+import { phoneLookupRoute } from './adapters/inbound/rest/phone-lookup.js';
 import { webPushHealth } from './adapters/outbound/push/web-push.js';
 import { connectorsRoute } from './adapters/inbound/rest/connectors.js';
 import { connectorsSystemRoute } from './adapters/inbound/rest/connectors-system.js';
@@ -275,6 +278,8 @@ export function app(): OpenAPIHono {
             // Whether TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN and
             // TWILIO_VERIFY_SERVICE_SID are bound (without exposing them).
             twilioVerify: twilioVerifyHealth(),
+            // Whether Switchboard service-auth client is configured.
+            switchboard: switchboardHealth(),
             // Whether MCP_ATPROTO_SECRET is set (32+ characters), without it.
             // Unset, MCP sign-in answers 503.
             mcpSignIn: mcpSignInHealth(),
@@ -341,6 +346,9 @@ export function app(): OpenAPIHono {
     // extensions. The owner-facing half of what `system-voicemail.ts` serves to
     // an inbound channel. No settings UI yet; the API is the contract.
     a.route('/api/v1/users/me/voicemail', voicemailConfigRoute);
+    // Call forwarding & phone line-type lookup (Switchboard-backed).
+    a.route('/api/v1/users/me/call-forwarding', callForwardingRoute);
+    a.route('/api/v1/users/me/phone-lookup', phoneLookupRoute);
     // Avatar upload (`users/me/avatar`) — the browser never writes blob storage
     // directly; the bytes come through here.
     a.route('/api/v1/users/me/avatar', usersAvatarRoute);

@@ -76,7 +76,6 @@ const WORKERS = [
     { name: 'vox-pop-public', includes: ['apps/public/**', ...SHARED] },
     { name: 'vox-pop-embed', includes: ['apps/embed/**', ...SHARED] },
     { name: 'vox-pop-api', includes: ['apps/vox-pop-api/**', ...SHARED] },
-    { name: 'vox-pop-telephony', includes: ['apps/telephony/**', ...SHARED] },
 ];
 
 function parseArgs(argv) {

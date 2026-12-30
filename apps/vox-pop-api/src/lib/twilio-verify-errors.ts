@@ -1,3 +1,5 @@
+import { SwitchboardError } from './switchboard-client.js';
+
 /**
  * Turn a Twilio Verify failure on `POST /auth/otp/send` into an answer the
  * client can act on.
@@ -86,17 +88,39 @@ const MISCONFIGURED = new Set([
 ]);
 
 /**
- * Read Twilio's numeric error code off whatever `verifications.create` threw.
- * The SDK throws a `RestException` carrying `code`. A network failure throws a
- * plain `Error` without one, and gets `undefined`.
+ * Read Twilio's numeric error code off whatever OTP dispatch threw.
+ * Supports SwitchboardError (`providerCode`), TwilioVerifyError / RestException
+ * (`code`), and plain network errors (`undefined`).
  */
 function twilioCodeOf(err: unknown): number | undefined {
+    if (err instanceof SwitchboardError && typeof err.providerCode === 'number' && Number.isInteger(err.providerCode)) {
+        return err.providerCode;
+    }
     if (typeof err !== 'object' || err === null || !('code' in err)) return undefined;
     const code = err.code;
     return typeof code === 'number' && Number.isInteger(code) ? code : undefined;
 }
 
 export function classifyOtpSendFailure(err: unknown): OtpSendFailure {
+    if (err instanceof SwitchboardError) {
+        if (err.code === 'NotConfigured') {
+            return {
+                status: 503,
+                code: 'SMS_NOT_CONFIGURED',
+                message: 'SMS verification is temporarily unavailable',
+                ...(err.providerCode !== undefined ? { twilioCode: err.providerCode } : {}),
+            };
+        }
+        if (err.code === 'GeoBlocked') {
+            return {
+                status: 400,
+                code: 'SMS_BLOCKED',
+                message: 'Verification codes cannot be sent to this phone number right now',
+                ...(err.providerCode !== undefined ? { twilioCode: err.providerCode } : {}),
+            };
+        }
+    }
+
     const twilioCode = twilioCodeOf(err);
     const failure = (
         status: OtpSendFailure['status'],

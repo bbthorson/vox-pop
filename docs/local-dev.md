@@ -310,7 +310,7 @@ Phone sign-in on the public prompt page and phone linking in Settings both go
 through Twilio Verify (`apps/vox-pop-api/src/adapters/inbound/rest/auth-otp.ts`),
 which needs **all three** of `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and
 `TWILIO_VERIFY_SERVICE_SID` set as Worker secrets (`wrangler secret put`); the
-first two are shared with `apps/telephony`.
+first two were shared with the retired `apps/telephony`.
 
 **Locally you need nothing.** In dev the routes skip the SMS entirely and accept
 the magic code `123456`. That fallback is gated on the *environment* being a dev

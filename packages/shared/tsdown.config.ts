@@ -69,7 +69,7 @@ const common: UserConfig = {
     // the problem adopting it was meant to remove. It is a real `dependency`,
     // so consumers resolve it. (tsdown already externalizes `dependencies`;
     // naming them keeps the intent from depending on that default.)
-    neverBundle: ['zod', '@antiphony/shared'],
+    neverBundle: ['zod', '@antiphony/shared', '@bbthorson/switchboard-shared'],
   },
   dts: true,
   sourcemap: false,

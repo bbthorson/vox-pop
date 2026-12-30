@@ -5,7 +5,7 @@ last_validated: 2026-12-23
 
 # Connector ingestion contract (system-auth plane)
 
-> **Audience:** authors of a **connector** app (`apps/telephony`, future ingress
+> **Audience:** authors of a **connector** app (Switchboard, formerly `apps/telephony`, and future ingress
 > connectors). **Status:** descriptive — documents the existing `system/*` +
 > system-auth surface as a deliberate, connector-author-facing contract (Plan B,
 > B5). Not part of the public OpenAPI, and no stability promise.
@@ -51,7 +51,7 @@ POST /api/v1/system/replies        (system-auth)
 ```
 The canonical inbound write. A connector turns a captured modality artifact
 (e.g. a voicemail recording + transcription) into a `ReplyRecord`. This is how
-`apps/telephony` lands a voicemail as a reply on the right prompt.
+Switchboard (formerly `apps/telephony`) lands a voicemail as a reply on the right prompt.
 
 Around it, a connector without a user bearer also uses:
 

@@ -14,10 +14,10 @@
  * same base is just two names for one thing, and the `isVoxPopBffConfigured()`
  * gate that used to branch between them has nothing left to branch on.
  *
- * One sibling service (`telephonyApi`) remains, because it is genuinely a
- * different origin with root-mounted paths. `relationshipsApi` used to sit
- * beside it; its routes moved onto the BFF under `/api/v1/people/*`, so CRM
- * notes/tags now go through `api` like everything else.
+ * One base remains: the Vox Pop BFF. `telephonyApi` (and `relationshipsApi`
+ * before it) are gone — call forwarding and phone lookup now go through the
+ * BFF (`/api/v1/users/me/call-forwarding`, `/api/v1/users/me/phone-lookup`),
+ * which delegates Twilio operations to Switchboard.
  */
 
 import { unwrapEnvelope } from './envelope';
@@ -53,79 +53,14 @@ export function resolveBase(
 const BASE = resolveBase();
 const BASE_UNVERSIONED = '/api';
 
-/**
- * Normalize a root-mounted sibling service's base URL for browser fetches.
- *
- * Shared by telephony and relationships: both are separate origins whose
- * routes are root-mounted (NOT under `/api/v1`), and both fall back to
- * same-origin when their env var is unset so local dev works without the
- * service running.
- *
- * That fallback is a landmine in production. Same-origin means the request
- * lands on apps/web, which has no such route, so it 404s — and every caller
- * treats a 404 as "no data" rather than "misconfigured": notes/tags render
- * empty, optimistic tag writes roll back, and the only trace is a
- * `console.error` in the user's browser. The telephony version of exactly
- * this cost a debugging cycle already (see the `ALLOWED_ORIGINS` postmortem
- * in commit da723de). So: keep the dev fallback, but say so loudly once at
- * module init when it engages in a production build, naming the variable to
- * set. Behavior is otherwise unchanged.
- */
-function resolveSiblingServiceBase(
-    baseUrl: string | undefined,
-    envVarName: string,
-    serviceName: string,
-): string {
-    // Strip trailing slash so concatenation with root-mounted paths
-    // (`/users/me/...`, `/people/...`) doesn't yield a double slash.
-    const normalized = (baseUrl || '').replace(/\/$/, '');
-
-    if (!normalized && process.env.NODE_ENV === 'production') {
-        console.error(
-            `[bff-client] ${envVarName} is not set. Calls to the ${serviceName} service will ` +
-                `resolve same-origin and 404 silently. Set ${envVarName} to the deployed ` +
-                `${serviceName} origin.`,
-        );
-    }
-
-    return normalized;
-}
-
-/**
- * Resolve the telephony service's base URL for browser-side fetches.
- *
- * Mobile + dashboard browser callers hit telephony directly (no proxy)
- * post-PR-E4. Path shape on telephony does NOT use `/api/v1` — routes
- * are root-mounted (`/users/me/call-forwarding`, `/webhooks/sip`, etc.).
- *
- * If `NEXT_PUBLIC_TELEPHONY_BASE_URL` is unset, falls back to same-origin
- * (i.e. the apps/web origin) — primarily for local dev when telephony
- * isn't running. Production MUST set the env var.
- *
- * Exported for unit tests.
- */
-export function resolveTelephonyBase(
-    telephonyBaseUrl: string | undefined = process.env.NEXT_PUBLIC_TELEPHONY_BASE_URL,
-): string {
-    return resolveSiblingServiceBase(
-        telephonyBaseUrl,
-        'NEXT_PUBLIC_TELEPHONY_BASE_URL',
-        'telephony',
-    );
-}
-
-const TELEPHONY_BASE = resolveTelephonyBase();
-
 /*
- * There is deliberately NO `resolveRelationshipsBase` here anymore.
+ * There is deliberately NO `resolveTelephonyBase` or `resolveRelationshipsBase`
+ * here anymore.
  *
- * Per-viewer CRM state (notes/tags, identity-merge) used to live behind its own
- * origin at `apps/relationships`, reached via `NEXT_PUBLIC_RELATIONSHIPS_BASE_URL`.
- * That service was never deployed and the variable was set nowhere, so every
- * call fell through to the same-origin dev fallback and 404'd silently. The
- * routes now live on the BFF under `/api/v1/people/*` alongside the audience
- * list they belong with, so they go through the plain `api` client below — one
- * origin, no extra env var, no fallback to get wrong.
+ * Per-viewer CRM state (`/api/v1/people/*`) and call-forwarding / phone-lookup
+ * (`/api/v1/users/me/*`, backed by Switchboard) both live on the BFF, so every
+ * call goes through the plain `api` client below — one origin, no extra env var,
+ * no fallback to get wrong.
  */
 
 /**
@@ -164,9 +99,8 @@ const TELEPHONY_BASE = resolveTelephonyBase();
  * `/auth/session/foo`, and `/auth/session?refresh=true` all qualify;
  * `/auth/session-other` does not.
  *
- * Note: the IVR / call-forwarding paths used to live here (when apps/web
- * proxied them to telephony) — PR-E4 retires the proxy, so callers must
- * use `telephonyApi` below instead.
+ * Note: the IVR / call-forwarding paths are served by the BFF under `/api/v1`
+ * (delegating Twilio operations to Switchboard), so callers use `api` above.
  */
 const SAME_ORIGIN_PATHS = [
     '/auth/session',
@@ -423,57 +357,6 @@ export const api = {
             request<T>(path, { ...init, method: 'POST', body: body != null ? JSON.stringify(body) : undefined }, BASE_UNVERSIONED),
         get: <T = unknown>(path: string, init?: RequestInit) =>
             request<T>(path, { ...init, method: 'GET' }, BASE_UNVERSIONED),
-    },
-};
-
-/**
- * Telephony-service browser client. Used by the dashboard's
- * call-forwarding setup component to hit apps/telephony directly
- * (no apps/web proxy as of PR-E4). Paths are root-mounted on
- * telephony, NOT under `/api/v1` — e.g. `/users/me/call-forwarding`
- * resolves to `https://telephony.example/users/me/call-forwarding`.
- *
- * Auth: browser sends the BFF-issued session token via the
- * `authenticatedApi` wrapper at call sites. CORS preflight is handled
- * by telephony's `/users/me/*` middleware.
- *
- * If `NEXT_PUBLIC_TELEPHONY_BASE_URL` is unset (dev fallback), requests
- * resolve to same-origin which will 404 — set the env var, or run
- * telephony locally and point at it.
- */
-export const telephonyApi = {
-    get: <T = unknown>(path: string, init?: RequestInit) =>
-        request<T>(path, { ...init, method: 'GET' }, TELEPHONY_BASE),
-
-    post: <T = unknown>(path: string, body?: unknown, init?: RequestInit) =>
-        request<T>(
-            path,
-            { ...init, method: 'POST', body: body != null ? JSON.stringify(body) : undefined },
-            TELEPHONY_BASE,
-        ),
-
-    delete: <T = unknown>(path: string, init?: RequestInit) =>
-        request<T>(path, { ...init, method: 'DELETE' }, TELEPHONY_BASE),
-
-    // ---- Envelope-aware variants ---- (see `api.getData` etc. above)
-
-    getData: async <T>(path: string, init?: RequestInit): Promise<T> => {
-        const body = await request<unknown>(path, { ...init, method: 'GET' }, TELEPHONY_BASE);
-        return unwrapEnvelope<T>(body);
-    },
-
-    postData: async <T>(path: string, body?: unknown, init?: RequestInit): Promise<T> => {
-        const raw = await request<unknown>(
-            path,
-            { ...init, method: 'POST', body: body != null ? JSON.stringify(body) : undefined },
-            TELEPHONY_BASE,
-        );
-        return unwrapEnvelope<T>(raw);
-    },
-
-    deleteData: async <T>(path: string, init?: RequestInit): Promise<T> => {
-        const body = await request<unknown>(path, { ...init, method: 'DELETE' }, TELEPHONY_BASE);
-        return unwrapEnvelope<T>(body);
     },
 };
 

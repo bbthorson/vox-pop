@@ -126,7 +126,7 @@ There are two `requireCreatorPro()` implementations, and that is deliberate:
 
 | Service | File | Resolves the viewer by |
 | :--- | :--- | :--- |
-| `apps/telephony` | [`verified-user.ts`](../apps/telephony/src/middleware/verified-user.ts) | asking the BFF over HTTP (no database access) |
+| `apps/vox-pop-api` (call-forwarding & dedicated numbers; formerly `apps/telephony`) | [`require-tier.ts`](../apps/vox-pop-api/src/middleware/require-tier.ts) | verifying the session itself + reading profile from Postgres |
 | `apps/vox-pop-api` | [`require-tier.ts`](../apps/vox-pop-api/src/middleware/require-tier.ts) | verifying the session itself + reading profile from Postgres |
 
 They cannot share a resolver, but they **must** share an answer: both build

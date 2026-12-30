@@ -29,14 +29,13 @@ Internal endpoints, webhooks, and BFF (Backend-for-Frontend) endpoints are docum
     *   **Versioning and stability**: only `openapi.public.json` is versioned and carries a stability promise; see [`docs/api-versioning.md`](api-versioning.md) for what counts as breaking, how `info.version` moves and how deprecation is announced. The internal `openapi.json` carries no promise.
     *   **Location**: [apps/vox-pop-api/](../apps/vox-pop-api/) (Hono route declarations in `src/adapters/inbound/rest/`).
 *   **Internal System API (`/api/v1/system/*`)**:
-    *   Shared-secret bearer authenticated callbacks between trusted sibling services (`apps/web`, `apps/telephony`).
+    *   Shared-secret bearer authenticated callbacks between trusted sibling services (`apps/web`, `apps/public`; formerly `apps/telephony`).
     *   **Location**: Documented in [`docs/system-api.md`](system-api.md) (intentionally excluded from `openapi.json`).
 *   **Creator Dashboard Same-Origin Endpoints (`apps/web/`)**:
     *   Endpoints that must remain origin-bound: session cookie minting and teardown (`/api/v1/auth/session`), the AT Protocol OAuth cluster (`/api/v1/atproto/*`), and CSP violation reporting (`/api/v1/csp-report`).
     *   **Location**: `apps/web/src/app/api/v1/*` (authoritative list in `SAME_ORIGIN_PATHS` in `packages/bff-client/client.ts`).
-*   **Telephony Connector (`apps/telephony/`)**:
-    *   Root-mounted Twilio webhooks, SIP lookups, call forwarding configuration, and dedicated numbers.
-    *   **Location**: [apps/telephony/](../apps/telephony/) (Hono route handlers in `src/adapters/inbound/rest/`).
+*   **Telephony Integration (Switchboard + BFF)**:
+    *   Call-forwarding configuration and phone lookup live on the BFF (`/api/v1/users/me/call-forwarding`, `/api/v1/users/me/phone-lookup`), delegating Twilio operations to the shared Switchboard service (`https://switchboard.bbthorson.workers.dev`). Inbound recording handoff, forwarding verification, and caller SMS confirmation arrive at `/xrpc/audio.voxpop.telephony.*` (retired standalone `apps/telephony/`).
 *   **Public Site Endpoints (`apps/public/`)**:
     *   Public oEmbed discovery (`/api/oembed`) and CSP reporting (`/api/csp-report`).
     *   **Location**: `apps/public/src/pages/api/*`.

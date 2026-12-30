@@ -388,3 +388,76 @@ describe('POST /xrpc/audio.voxpop.voicemail.getRouting', () => {
         expect((await second.json()).error).toBe('TokenReplayed');
     });
 });
+
+describe('Switchboard inbound callback XRPC procedures', () => {
+    it('handleForwardingVerification marks connector config verified and enabled', async () => {
+        await harness.seedUsers('u-owner');
+        await setBlueskyIdentity('u-owner', { handle: 'owner.bsky.social', did: 'did:plc:owner123456789012345' });
+        await harness.db.query(
+            `INSERT INTO connector_configs (owner_id, connector_type, enabled, settings, status, created_at, updated_at)
+             VALUES ($1, 'telephony', false, '{"phoneNumber":"+15551234567"}'::jsonb, '{"state":"pending"}'::jsonb, now(), now())`,
+            ['u-owner'],
+        );
+
+        const res = await xrpcPost(VOXPOP_XRPC_NSID.HandleForwardingVerification, {
+            ownerDid: 'did:plc:owner123456789012345',
+            ownerUid: 'u-owner',
+            verified: true,
+        });
+        expect(res.status).toBe(200);
+        expect(await res.json()).toEqual({ ok: true });
+
+        const { rows } = await harness.db.query<{ enabled: boolean; state: string; vstatus: string }>(
+            `SELECT enabled, status->>'state' AS state, status->'data'->>'verificationStatus' AS vstatus
+             FROM connector_configs WHERE owner_id = $1 AND connector_type = 'telephony'`,
+            ['u-owner'],
+        );
+        expect(rows[0]).toEqual({ enabled: true, state: 'active', vstatus: 'verified' });
+    });
+
+    it('handleCallerSmsConfirm upgrades reply provenance from unverified to sms_verified', async () => {
+        await harness.db.query(
+            `INSERT INTO reply_enrichments (post_id, caller_channel, caller_confidence, caller_stir_attestation)
+             VALUES ('reply_sms_1', 'phone', 'unverified', 'none')`,
+        );
+
+        const res = await xrpcPost(VOXPOP_XRPC_NSID.HandleCallerSmsConfirm, {
+            uid: 'u-caller',
+            promptPostId: 'p_1',
+            replyPostId: 'reply_sms_1',
+            verifiedAt: '2026-12-30T12:00:00.000Z',
+        });
+        expect(res.status).toBe(200);
+        expect(await res.json()).toEqual({ ok: true });
+
+        const { rows } = await harness.db.query<{ caller_confidence: string }>(
+            `SELECT caller_confidence FROM reply_enrichments WHERE post_id = 'reply_sms_1'`,
+        );
+        expect(rows[0]?.caller_confidence).toBe('sms_verified');
+    });
+
+    it('ingestRecording rejects missing audio file with 400 InvalidRequest', async () => {
+        const token = await signServiceAuth({
+            iss: READ_CALLER,
+            aud: DEFAULT_XRPC_SERVICE_DID,
+            lxm: VOXPOP_XRPC_NSID.IngestTelephonyRecording,
+            privateKey: readKey.privateKey,
+        });
+        const form = new FormData();
+        form.append(
+            'metadata',
+            JSON.stringify({
+                ownerDid: 'did:plc:owner123456789012345',
+                targetId: 'p_default',
+                provenance: { channel: 'phone', confidence: 'unverified', stirAttestation: 'none' },
+            }),
+        );
+        const res = await app().request(`/xrpc/${VOXPOP_XRPC_NSID.IngestTelephonyRecording}`, {
+            method: 'POST',
+            headers: { authorization: `Bearer ${token}` },
+            body: form,
+        });
+        expect(res.status).toBe(400);
+        expect((await res.json()).error).toBe('InvalidRequest');
+    });
+});

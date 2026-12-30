@@ -70,7 +70,7 @@ function tierRefusal(err: unknown): boolean {
 
 export default function CallForwardingSetup() {
     const authenticatedApi = useAuthenticatedApi();
-    const api = authenticatedApi.telephony;
+    const api = authenticatedApi;
     // Read up front so a free account never starts a wizard it can't finish.
     // This is copy, not the gate — enforcement is `requireCreatorPro()` on the
     // two telephony routes that spend. See the hook's docblock.
@@ -191,8 +191,9 @@ export default function CallForwardingSetup() {
         setLoading(true);
         setError(null);
         try {
-            const res = await api.get<{ data: { lineType: string | null; carrier: string | null } }>(
-                `/users/me/phone-lookup?phone=${encodeURIComponent(e164)}`,
+            const res = await api.post<{ data: { lineType: string | null; carrier: string | null } }>(
+                '/users/me/phone-lookup',
+                { phone: e164 },
             );
             setLineInfo(res.data);
             setStep('tier-select');

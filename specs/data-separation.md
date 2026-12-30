@@ -34,7 +34,7 @@ Today and near-term:
 |---|---|---|---|
 | **Web** | Browser records audio | Session JWT / AT Protocol OAuth (dashboard); responder SMS/OTP (public) | Split: creator dashboard recording UI in `apps/web`; public audience recording UI in `apps/public`. Both POST to the BFF's `POST /api/v1/replies` (prompts: `POST /api/v1/prompts`). |
 | **Embed** | Browser on a third-party website embeds a recorder | Anonymous / guest / per-prompt token | `apps/embed` (Vite SPA at `embed.voxpop.audio`) |
-| **Phone (IVR)** | Caller dials a Twilio number, leaves a voicemail | Phone number + optional CNAM | `apps/telephony` (Hono Cloudflare Worker `telephony.voxpop.audio`) |
+| **Phone (IVR)** | Caller dials a Twilio number, leaves a voicemail | Phone number + optional CNAM | Switchboard (`https://switchboard.bbthorson.workers.dev`; `apps/telephony` retired in Phase 2 Step 3) |
 | **Mobile** | Mobile app user records audio | Session JWT / AT Protocol OAuth | `apps/mobile` (Expo) |
 | **API** (future) | Programmatic POST | Bearer token | The BFF, or Antiphony itself |
 

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { resolveBase, resolveTelephonyBase, isSameOriginPath, api, telephonyApi, ApiError } from './client';
+import { resolveBase, isSameOriginPath, api, ApiError } from './client';
 
 // Since F7 H the ONE browser base is the Vox Pop BFF
 // (NEXT_PUBLIC_VOXPOP_API_BASE_URL). It used to be core-api, which is exactly
@@ -27,63 +27,6 @@ describe('resolveBase', () => {
         expect(resolveBase('https://vox-pop-api.example.com/api/v1')).toBe(
             'https://vox-pop-api.example.com/api/v1/api/v1',
         );
-    });
-});
-
-describe('resolveTelephonyBase', () => {
-    it('returns empty string (same-origin) when the env var is undefined', () => {
-        expect(resolveTelephonyBase(undefined)).toBe('');
-    });
-
-    it('treats an empty-string env var as unset (same-origin)', () => {
-        expect(resolveTelephonyBase('')).toBe('');
-    });
-
-    it('returns the configured origin verbatim (root-mounted, no /api/v1)', () => {
-        expect(resolveTelephonyBase('https://telephony.example.com')).toBe(
-            'https://telephony.example.com',
-        );
-    });
-
-    it('strips a single trailing slash so paths concatenate cleanly', () => {
-        expect(resolveTelephonyBase('https://telephony.example.com/')).toBe(
-            'https://telephony.example.com',
-        );
-    });
-
-    // The same-origin fallback is a silent 404 in production — every caller
-    // reads it as "no data" rather than "misconfigured". Keep the fallback
-    // (dev needs it) but make it announce itself in a production build.
-    describe('unset in production', () => {
-        it('logs an actionable error naming the missing env var', () => {
-            vi.stubEnv('NODE_ENV', 'production');
-            const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
-
-            expect(resolveTelephonyBase(undefined)).toBe('');
-
-            expect(spy).toHaveBeenCalledOnce();
-            expect(spy.mock.calls[0][0]).toContain('NEXT_PUBLIC_TELEPHONY_BASE_URL');
-        });
-
-        it('stays quiet when the env var IS set', () => {
-            vi.stubEnv('NODE_ENV', 'production');
-            const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
-
-            expect(resolveTelephonyBase('https://telephony.example.com')).toBe(
-                'https://telephony.example.com',
-            );
-
-            expect(spy).not.toHaveBeenCalled();
-        });
-
-        it('stays quiet outside production, where same-origin is the dev default', () => {
-            vi.stubEnv('NODE_ENV', 'development');
-            const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
-
-            expect(resolveTelephonyBase(undefined)).toBe('');
-
-            expect(spy).not.toHaveBeenCalled();
-        });
     });
 });
 
@@ -165,9 +108,9 @@ describe('isSameOriginPath', () => {
     // The atproto OAuth-flow endpoints (callback, client-metadata.json) stay
     // same-origin because the callback URL is PDS-registered to apps/web.
     // `disconnect` ported to core-api in PR-F3b stage 2 and is no longer in the
-    // carve-out. (IVR / call-forwarding / phone-lookup paths were also
-    // same-origin pre-PR-E4, but PR-E4 moved them to apps/telephony — callers
-    // now use `telephonyApi` directly, not the same-origin carve-out.)
+    // carve-out. (IVR / call-forwarding / phone-lookup paths moved to
+    // apps/vox-pop-api backed by Switchboard, so callers use `api` directly,
+    // not the same-origin carve-out.)
     it('returns true for the atproto OAuth-flow endpoints that stay on apps/web', () => {
         expect(isSameOriginPath('/atproto/authorize-login')).toBe(true);
         expect(isSameOriginPath('/atproto/callback')).toBe(true);
@@ -319,35 +262,6 @@ describe('api.postData / patchData / deleteData', () => {
         mockFetch({ body: { success: true, data: { deleted: 1 } } });
         const result = await api.deleteData<{ deleted: number }>('/prompts/p1');
         expect(result.deleted).toBe(1);
-    });
-});
-
-describe('telephonyApi *Data variants', () => {
-    beforeEach(() => {
-        vi.resetAllMocks();
-    });
-
-    it('getData unwraps the envelope', async () => {
-        mockFetch({ body: { success: true, data: { phoneNumber: '+1555' } } });
-
-        const result = await telephonyApi.getData<{ phoneNumber: string }>('/users/me/call-forwarding');
-        expect(result.phoneNumber).toBe('+1555');
-    });
-
-    it('postData serializes + unwraps', async () => {
-        const fn = mockFetch({ body: { success: true, data: { ok: true } } });
-
-        await telephonyApi.postData('/users/me/call-forwarding/verify', { code: '123' });
-
-        const [, init] = fn.mock.calls[0];
-        expect((init as RequestInit).method).toBe('POST');
-        expect((init as RequestInit).body).toBe(JSON.stringify({ code: '123' }));
-    });
-
-    it('deleteData unwraps', async () => {
-        mockFetch({ body: { success: true, data: { removed: true } } });
-        const result = await telephonyApi.deleteData<{ removed: boolean }>('/users/me/call-forwarding');
-        expect(result.removed).toBe(true);
     });
 });
 
