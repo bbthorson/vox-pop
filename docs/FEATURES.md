@@ -157,7 +157,7 @@ Where tier boundaries cross, and what's left:
 | Auth tightly Firebase-specific | **Resolved.** Session JWTs are issued by the BFF (jose / Ed25519) and session cookies are managed same-origin. Firebase Auth is completely removed. | BFF ships the verifier; apps/web ships the issuance |
 | Storage Firebase-specific | **Resolved.** Audio blobs are stored in Antiphony and Cloudflare R2; staged audio is stored via `staged-audio-store.ts`. Firebase Storage is completely removed. | `apps/vox-pop-api/src/adapters/outbound/r2/staged-audio-store.ts` |
 | Two copies of the shared contract | **Resolved.** Upstream `@antiphony/shared` is pinned exactly in `packages/shared/package.json` and re-exported by `@vox-pop/shared` for protocol contracts; app-layer types remain local. | `packages/shared` |
-| Logging stack split | **Resolved.** Unified on pino across `apps/vox-pop-api`, `apps/telephony`, and `packages/bff-client`. | All deployed services |
+| Logging stack split | **Resolved.** Unified on pino across `apps/vox-pop-api` and `packages/bff-client` (formerly `apps/telephony`). | All deployed services |
 
 ### Strategy going forward
 

@@ -53,7 +53,6 @@ jobs:
     outputs:
       sha: ${{ steps.filter.outputs.sha }}
       api: ${{ steps.filter.outputs.api }}
-      telephony: ${{ steps.filter.outputs.telephony }}
       web: ${{ steps.filter.outputs.web }}
       public: ${{ steps.filter.outputs.public }}
       embed: ${{ steps.filter.outputs.embed }}
@@ -129,7 +128,6 @@ jobs:
 
           # Each Worker checks only the packages it actually consumes:
           decide api       "^(apps/vox-pop-api/|packages/(shared|hosted)/)|$ROOT_MANIFESTS"                                   https://api.voxpop.audio/health
-          decide telephony "^(apps/telephony/|packages/shared/)|$ROOT_MANIFESTS"                                              https://telephony.voxpop.audio/health
           decide web       "^(apps/web/|packages/)|$ROOT_MANIFESTS"                                                           https://inbox.voxpop.audio/api/version
           decide public    "^(apps/public/|packages/(shared|ui|brand-ui|design-tokens|bff-client|web-auth)/)|$ROOT_MANIFESTS" https://voxpop.audio/api/version
           decide embed     "^(apps/embed/|packages/(brand-ui|design-tokens|shared)/)|$ROOT_MANIFESTS"                         https://embed.voxpop.audio/version.json
@@ -256,49 +254,6 @@ jobs:
           if ! echo "$BODY" | grep -q '"code":"INVALID_CAPTCHA"'; then
               echo "::warning::The bot check on phone sign-in is not being enforced: ${BODY}"
           fi
-
-  # ── Telephony Worker (apps/telephony) ──────────────────────────────────────
-  deploy_telephony:
-    name: Deploy Telephony (telephony.voxpop.audio)
-    needs: [changes]
-    if: needs.changes.outputs.telephony == 'true'
-    runs-on: ubuntu-latest
-    environment:
-      name: production
-      url: https://telephony.voxpop.audio
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ needs.changes.outputs.sha }}
-
-      - uses: ./.github/actions/setup-node
-
-      - name: Install scoped to apps/telephony
-        run: npm ci --workspace=apps/telephony
-
-      - name: Stamp the build time
-        id: stamp
-        run: echo "time=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
-
-      - name: Deploy the Worker
-        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          workingDirectory: apps/telephony
-          command: >-
-            deploy
-            --var COMMIT_SHA:${{ needs.changes.outputs.sha }}
-            --var BUILD_TIME:${{ steps.stamp.outputs.time }}
-
-      - name: Verify the deployed Worker is this commit
-        uses: ./.github/actions/assert-deployed-version
-        with:
-          url: https://telephony.voxpop.audio/health
-          sha: ${{ needs.changes.outputs.sha }}
-          build-time: ${{ steps.stamp.outputs.time }}
-          label: telephony
 
   # ── Inbox Worker (apps/web) ────────────────────────────────────────────────
   deploy_inbox:

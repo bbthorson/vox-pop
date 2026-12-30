@@ -16,16 +16,16 @@ voicemail lands in the inbox as a reply hung off a prompt.
 - Creator sets it up in settings —
   [`CallForwardingSetup.tsx`](../../apps/web/src/components/features/user/CallForwardingSetup.tsx)
 - Served by
-  [`call-forwarding.ts`](../../apps/telephony/src/adapters/inbound/rest/call-forwarding.ts)
-  on the telephony service, over
-  [`forwarding.ts`](../../apps/telephony/src/lib/forwarding.ts)
+  [`call-forwarding.ts`](../../apps/vox-pop-api/src/adapters/inbound/rest/call-forwarding.ts)
+  on the BFF, synced to Switchboard via
+  [`switchboard-sync.ts`](../../apps/vox-pop-api/src/lib/switchboard-sync.ts)
 - Config record persisted via
   [`packages/hosted/services/call-forwarding.ts`](../../packages/hosted/services/call-forwarding.ts)
 
 ## The gate
 
 Enforced server-side in
-[`verified-user.ts`](../../apps/telephony/src/middleware/verified-user.ts) by
+[`require-tier.ts`](../../apps/vox-pop-api/src/middleware/require-tier.ts) by
 `requireCreatorPro()`, which guards exactly the two routes that spend money:
 
 | Route | Gated | Why |

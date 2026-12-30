@@ -15,14 +15,14 @@
  * The default methods target the **Vox Pop BFF** (Stream 4 F7 H — before that
  * they went to core-api, and a caller who wanted the BFF had to reach for a
  * separate `.voxPop` namespace, now removed as one name too many for one base).
- * `.telephony` remains: that is genuinely another origin. `.relationships` is
- * gone — its routes moved onto the BFF under `/api/v1/people/*`, so CRM
- * notes/tags go through the default methods like every other BFF call.
+ * `.telephony` and `.relationships` are gone — their routes now live on the
+ * BFF under `/api/v1/users/me/*` and `/api/v1/people/*`, so every call goes
+ * through the default methods.
  *
  * @see specs/auth-architecture.md "Client-Side Token Handling"
  */
 
-import { api, telephonyApi, ApiError } from './client';
+import { api, ApiError } from './client';
 
 /**
  * Pluggable token source — decoupled from Firebase.
@@ -163,53 +163,6 @@ export function createAuthenticatedApi(tokenProvider: TokenProvider) {
          * Prefer using the API methods above; this is an escape hatch.
          */
         getToken: (forceRefresh?: boolean) => tokenProvider.getToken(forceRefresh),
-
-        /**
-         * Authenticated wrapper for the telephony service. Uses the same
-         * token provider + 401-retry plumbing as the default methods
-         * above; the only difference is the underlying `telephonyApi`
-         * client targets telephony's host (and doesn't auto-prepend
-         * `/api/v1`).
-         *
-         * Use this for browser-direct calls to apps/telephony from the
-         * dashboard (call-forwarding setup + phone-lookup). PR-E4
-         * retired the apps/web proxy that previously fronted these
-         * paths; same-origin cookie auth no longer works here.
-         */
-        telephony: {
-            get: <T = unknown>(path: string, init?: RequestInit) =>
-                withAuth<T>((headers) =>
-                    telephonyApi.get<T>(path, { ...init, headers: { ...init?.headers as Record<string, string>, ...headers } }),
-                ),
-
-            post: <T = unknown>(path: string, body?: unknown, init?: RequestInit) =>
-                withAuth<T>((headers) =>
-                    telephonyApi.post<T>(path, body, { ...init, headers: { ...init?.headers as Record<string, string>, ...headers } }),
-                ),
-
-            delete: <T = unknown>(path: string, init?: RequestInit) =>
-                withAuth<T>((headers) =>
-                    telephonyApi.delete<T>(path, { ...init, headers: { ...init?.headers as Record<string, string>, ...headers } }),
-                ),
-
-            // ---- Envelope-aware variants for telephony ----
-
-            getData: <T = unknown>(path: string, init?: RequestInit) =>
-                withAuth<T>((headers) =>
-                    telephonyApi.getData<T>(path, { ...init, headers: { ...init?.headers as Record<string, string>, ...headers } }),
-                ),
-
-            postData: <T = unknown>(path: string, body?: unknown, init?: RequestInit) =>
-                withAuth<T>((headers) =>
-                    telephonyApi.postData<T>(path, body, { ...init, headers: { ...init?.headers as Record<string, string>, ...headers } }),
-                ),
-
-            deleteData: <T = unknown>(path: string, init?: RequestInit) =>
-                withAuth<T>((headers) =>
-                    telephonyApi.deleteData<T>(path, { ...init, headers: { ...init?.headers as Record<string, string>, ...headers } }),
-                ),
-        },
-
     };
 }
 

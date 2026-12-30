@@ -857,7 +857,7 @@ pass.
   `ALLOWED_ORIGINS=http://localhost:3000,http://localhost:3002`.
   *Follow-up (not done — wider blast radius):* the `:9002` fallback is still
   wrong, and its docstring still claims it exists "so first-run dev works". It's
-  duplicated in `apps/telephony/src/app.ts:46` and pinned by tests in both apps,
+  duplicated in the former `apps/telephony/src/app.ts:46` and pinned by tests in both apps,
   so correcting the default is its own change. Flag for the BFF audit.
 
 - **L2 — `dev-login` can't exercise any client-side write locally.** — ✅

@@ -22,6 +22,8 @@ import { optionalAuth, requireAuth } from '../../../middleware/auth.js';
 import { ConflictError } from 'shared/errors';
 import { createAppRoute } from '../../../lib/openapi-route.js';
 import { jsonResponse, errorResponse, envelopeValidationHook } from '../../../lib/openapi-envelopes.js';
+import { getSwitchboardClient } from '../../../lib/switchboard-client.js';
+import { runAfterResponse } from '../../../lib/after-response.js';
 import {
     ensureUserForPhone,
     linkPhoneToUser,
@@ -143,6 +145,17 @@ function isDevOtpFallbackAllowed(): boolean {
  * read as an error path when it is the normal local flow.
  */
 async function isOtpCodeValid(phoneNumber: string, code: string): Promise<boolean> {
+    const switchboard = getSwitchboardClient();
+    if (switchboard && !isLocalDevStack()) {
+        try {
+            const check = await switchboard.verifyOtp({ to: phoneNumber, code });
+            return check.approved;
+        } catch (err) {
+            logger.error({ err, phoneNumber: maskPhoneNumber(phoneNumber) }, '[auth-otp] Switchboard OTP verification check failed');
+            return false;
+        }
+    }
+
     const twilioConfig = getTwilioVerifyConfig();
 
     if (!twilioConfig || isLocalDevStack()) {
@@ -333,7 +346,40 @@ authOtpRouter.openapi(
             );
         }
 
-        // 3. Twilio Verify API dispatch
+        // 3. Switchboard OTP dispatch (falls back to local Twilio Verify when unconfigured)
+        const switchboard = getSwitchboardClient();
+        if (switchboard && !isLocalDevStack()) {
+            try {
+                const verification = await switchboard.sendOtp({
+                    to: body.phoneNumber,
+                    channel: 'sms',
+                });
+                return c.json(
+                    {
+                        success: true as const,
+                        data: {
+                            status: verification.status,
+                            phoneNumber: body.phoneNumber,
+                        },
+                    },
+                    200,
+                );
+            } catch (err) {
+                const failure = classifyOtpSendFailure(err);
+                logger.error(
+                    {
+                        err,
+                        twilioCode: failure.twilioCode,
+                        responseCode: failure.code,
+                        phoneNumber: maskPhoneNumber(body.phoneNumber),
+                    },
+                    '[auth-otp] Failed to send SMS OTP via Switchboard',
+                );
+                return c.json(errorEnvelope(c, failure.message, { code: failure.code }), failure.status);
+            }
+        }
+
+        // 4. Twilio Verify API fallback
         const twilioConfig = getTwilioVerifyConfig();
         if (!twilioConfig || isLocalDevStack()) {
             if (!isDevOtpFallbackAllowed()) {
@@ -451,6 +497,28 @@ authOtpRouter.openapi(
 
         // 3. Hydrate user self-profile
         const profile = await loadUserProfile(uid);
+
+        const switchboard = getSwitchboardClient();
+        if (switchboard && !isLocalDevStack()) {
+            const did = profile?.bluesky?.did;
+            runAfterResponse(
+                c,
+                switchboard
+                    .bindPhone({
+                        uid,
+                        ...(did ? { did } : {}),
+                        phone: body.phoneNumber,
+                        method: 'sms_otp',
+                    })
+                    .catch((err) => {
+                        logger.warn(
+                            { err, uid, requestId: c.get('requestId') },
+                            '[auth-otp] Switchboard bindPhone sync failed on /verify',
+                        );
+                    }),
+            );
+        }
+
         const userSelfProfile = {
             id: uid,
             phoneNumber: body.phoneNumber,
@@ -563,6 +631,28 @@ authOtpRouter.openapi(
                 return c.json(errorEnvelope(c, err.message, { code: 'PHONE_IN_USE' }), 409);
             }
             throw err;
+        }
+
+        const switchboard = getSwitchboardClient();
+        if (switchboard && !isLocalDevStack()) {
+            const profile = await loadUserProfile(uid).catch(() => null);
+            const did = profile?.bluesky?.did;
+            runAfterResponse(
+                c,
+                switchboard
+                    .bindPhone({
+                        uid,
+                        ...(did ? { did } : {}),
+                        phone: body.phoneNumber,
+                        method: 'sms_otp',
+                    })
+                    .catch((err) => {
+                        logger.warn(
+                            { err, uid, requestId: c.get('requestId') },
+                            '[auth-otp] Switchboard bindPhone sync failed on /link',
+                        );
+                    }),
+            );
         }
 
         return c.json(

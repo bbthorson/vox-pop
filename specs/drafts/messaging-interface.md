@@ -22,7 +22,7 @@ Extend Vox Pop with three cohesive capabilities without bloating the core produc
 Following [`specs/data-separation.md`](../data-separation.md) § 2 (*"Don't reify every door into its own deployable; only when channel infrastructure demands it"*), [`specs/drafts/mcp-server.md`](mcp-server.md) § 2, and [`specs/plan-d-repo-split.md`](../plan-d-repo-split.md):
 
 - **Phase 1 stays inside `apps/telephony` (transport door) and `apps/vox-pop-api` (BFF routing, auth, confirmation, and tool execution).**
-- Twilio enforces one SMS webhook per phone number, and [`apps/telephony`](../../apps/telephony/src/app.ts) already owns the shared number, dedicated number provisioning, Twilio signature verification, and `POST /webhooks/sms` (TCPA `STOP`/`START` + caller-ID `YES`).
+- Twilio enforces one SMS webhook per phone number, and `apps/telephony` (`src/app.ts`) already owns the shared number, dedicated number provisioning, Twilio signature verification, and `POST /webhooks/sms` (TCPA `STOP`/`START` + caller-ID `YES`).
 - Running the orchestration inside `apps/vox-pop-api` gives direct in-process access to the existing MCP tool handlers, `replyAppEnrichmentService`, `beginAdminAudit`, and Postgres stores without introducing a new Worker, CI job, DNS origin, or cross-Worker impersonation surface.
 
 ### Graduation triggers for a standalone `apps/messaging` Worker
@@ -198,7 +198,7 @@ All replier identities pass through `toMcpAuthor` ([`apps/vox-pop-api/src/adapte
 
 ### Existing Inbound SMS Compatibility
 
-[`webhooksSmsRoute`](../../apps/telephony/src/adapters/inbound/rest/webhooks-sip.ts) already handles TCPA opt-out (`STOP`/`START`) and post-call caller-ID confirmation (`YES`) via [`systemCallerVerificationRoute`](../../apps/vox-pop-api/src/adapters/inbound/rest/caller-verification.ts). The BFF precedence router preserves both verbatim as steps 1 and 2 before producer or admin routing runs.
+`webhooksSmsRoute` (`apps/telephony/src/adapters/inbound/rest/webhooks-sip.ts`) already handles TCPA opt-out (`STOP`/`START`) and post-call caller-ID confirmation (`YES`) via [`systemCallerVerificationRoute`](../../apps/vox-pop-api/src/adapters/inbound/rest/caller-verification.ts). The BFF precedence router preserves both verbatim as steps 1 and 2 before producer or admin routing runs.
 
 ---
 
@@ -207,11 +207,11 @@ All replier identities pass through `toMcpAuthor` ([`apps/vox-pop-api/src/adapte
 | Topology | Monthly / Setup Cost (US) | A2P 10DLC & Throughput | Routing & Mode Handling |
 | :--- | :--- | :--- | :--- |
 | **Shared Brand Number (Base `creator_pro` — Phase 1)** | ~$1.15/mo for 1 local number + 1 A2P Brand ($4–$46 one-time) + 1 Standard/Mixed Campaign ($10/mo) + ~$0.0079/segment | Single A2P 10DLC (and later RCS RBM) registration covers the entire platform; Standard brand starts ~4.5–75 MPS depending on trust score | Route inbound `From` via `blindIndex('users.phone', from)` → verified `users` row (`phone_verified = true`, active, `creator_pro`, `producer_sms_enabled = true`) |
-| **Dedicated Per-Show Number (Premium Add-On — Phase 3)** | ~$1.15/mo per show number + ~$0.0079/SMS segment + voice minutes | Attach all dedicated numbers to the **same** Twilio Messaging Service / A2P Campaign Sender Pool (up to 400 numbers per Standard Campaign before number-pooling approval) | Look up `To` via `findUidByDedicatedNumber(to)` ([`call-forwarding-lookup.ts`](../../apps/vox-pop-api/src/adapters/inbound/rest/call-forwarding-lookup.ts)). Update `provisionDedicatedNumber` ([`twilio-numbers.ts`](../../apps/telephony/src/lib/twilio-numbers.ts)) to set `smsEnabled: true`, `smsUrl`, and Sender Pool membership. Flip into **Owner/Command mode** only when `verifiedSenderUid === showOwnerUid`; otherwise stay in **Listener mode** (capture link / caller-ID confirm, zero owner tools) |
+| **Dedicated Per-Show Number (Premium Add-On — Phase 3)** | ~$1.15/mo per show number + ~$0.0079/SMS segment + voice minutes | Attach all dedicated numbers to the **same** Twilio Messaging Service / A2P Campaign Sender Pool (up to 400 numbers per Standard Campaign before number-pooling approval) | Look up `To` via `findUidByDedicatedNumber(to)` ([`call-forwarding-lookup.ts`](../../apps/vox-pop-api/src/adapters/inbound/rest/call-forwarding-lookup.ts)). Update `provisionDedicatedNumber` (`apps/telephony/src/lib/twilio-numbers.ts`) to set `smsEnabled: true`, `smsUrl`, and Sender Pool membership. Flip into **Owner/Command mode** only when `verifiedSenderUid === showOwnerUid`; otherwise stay in **Listener mode** (capture link / caller-ID confirm, zero owner tools) |
 
 ### Abuse & Cost Safeguards
 
-1. **Geo-gating:** Reuse `isAllowedDestination` ([`apps/telephony/src/lib/geo-permissions.ts`](../../apps/telephony/src/lib/geo-permissions.ts), US/CA `+1` initially) on every outbound SMS/RCS send to block IRSF / international SMS pumping.
+1. **Geo-gating:** Reuse `isAllowedDestination` (`apps/telephony/src/lib/geo-permissions.ts`, US/CA `+1` initially) on every outbound SMS/RCS send to block IRSF / international SMS pumping.
 2. **Per-sender & per-tenant rate limits:** Dedicated buckets in `rateLimitStore` — e.g., 20 inbound producer commands/hour and 100/day per `uid`. Unknown, unverified, or free-tier senders trigger **zero** LLM calls and at most one rate-limited help reply per 24h (silent `<Response/>` thereafter).
 3. **LLM step & SMS segment budgets:** Cap tool loop at 3–4 rounds (`stepCountIs(4)`) and cap outbound SMS at 320–480 characters (2–3 GSM-7 segments max), always attaching a `dashboardUrl` deep-link for full transcripts and audio playback.
 4. **Dedicated-line spoofing mitigation:** Carrier-asserted SMS `From` is not cryptographic. Pairing `To === dedicatedNumber` + `From === verifiedOwnerPhone` + mandatory 2-step confirmation for public-impact actions + excluding destructive/billing/PII-reveal operations bounds blast radius.
@@ -426,7 +426,7 @@ CREATE INDEX IF NOT EXISTS kinship_outbox_viewer_unacked_idx
    - Existing MCP read tools reused in-process: `list_prompts`, `search_replies`, `get_reply`, `get_person_history`.
    - New reversible triage tools: `triage_reply` (`status`, `isRead`, `starred`), `tag_reply` (add/remove `producer_tags`), `update_reply_notes`.
    - Confirmation-gated tool: `close_prompt` (`setPromptStatus('archived')` via `CONFIRM <4-digit>`).
-5. **Telephony door (`apps/telephony`):** `src/lib/messaging/{channel-adapter,twilio-sms-adapter}.ts` and updated [`webhooksSmsRoute`](../../apps/telephony/src/adapters/inbound/rest/webhooks-sip.ts) returning immediate `200 <Response/>` + `deferFor(c)` handoff and outbound delivery using `From = inbound.to`.
+5. **Telephony door (`apps/telephony`):** `src/lib/messaging/{channel-adapter,twilio-sms-adapter}.ts` and updated `webhooksSmsRoute` (`apps/telephony/src/adapters/inbound/rest/webhooks-sip.ts`) returning immediate `200 <Response/>` + `deferFor(c)` handoff and outbound delivery using `From = inbound.to`.
 
 ### Phase 1 Verification Matrix
 
@@ -443,5 +443,5 @@ CREATE INDEX IF NOT EXISTS kinship_outbox_viewer_unacked_idx
 ### Phases 2–4 Milestones
 
 - **Phase 2 — Admin Triage:** `0036_admin_alert_codes.sql`, `admin-triage.ts`, `POST /system/messaging/send` on `apps/telephony`, `OutboundMessagePort`, and SMS fan-out in [`report-alerts.ts`](../../apps/vox-pop-api/src/lib/report-alerts.ts).
-- **Phase 3 — Dedicated-Number Owner Mode & RCS:** Extend [`provisionDedicatedNumber`](../../apps/telephony/src/lib/twilio-numbers.ts) (`smsEnabled: true`, `smsUrl`, A2P Sender Pool), `To`-based Owner vs Listener routing, and `twilio-rcs-adapter.ts` rendering `cards` and `quickReplies` with automatic SMS fallback. (Also evaluate `AI_SEARCH` if accounts exceed 100 replies.)
+- **Phase 3 — Dedicated-Number Owner Mode & RCS:** Extend `provisionDedicatedNumber` (`apps/telephony/src/lib/twilio-numbers.ts`) (`smsEnabled: true`, `smsUrl`, A2P Sender Pool), `To`-based Owner vs Listener routing, and `twilio-rcs-adapter.ts` rendering `cards` and `quickReplies` with automatic SMS fallback. (Also evaluate `AI_SEARCH` if accounts exceed 100 replies.)
 - **Phase 4 — Opt-In Kinship Boundary:** `0037_kinship_opt_in.sql`, `packages/shared/types/kinship.ts`, `POST /api/v1/people/:personUid/kinship`, `kinship_outbox` hooks on reply creation/starring/DID-linking, and pull-feed endpoints (`GET /api/v1/kinship/events`, `POST /api/v1/kinship/events/ack`).

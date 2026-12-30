@@ -18,7 +18,7 @@ picks "Dedicated Number" instead of the shared one, which sends
 `numberKind: 'dedicated'` in the setup body (the kind of number — shared vs.
 dedicated, `NumberKindSchema` in `packages/shared/types/records.ts` — not the
 account plan). Served by
-[`call-forwarding.ts`](../../apps/telephony/src/adapters/inbound/rest/call-forwarding.ts);
+[`call-forwarding.ts`](../../apps/vox-pop-api/src/adapters/inbound/rest/call-forwarding.ts);
 the switch constant lives in
 [`packages/shared/types/channels.ts`](../../packages/shared/types/channels.ts).
 
@@ -29,7 +29,7 @@ This is the distinction most worth getting right about this feature.
 ### 1. The tier gate — `requireCreatorPro()`
 
 Same gate as call forwarding, same middleware
-([`verified-user.ts`](../../apps/telephony/src/middleware/verified-user.ts)),
+([`require-tier.ts`](../../apps/vox-pop-api/src/middleware/require-tier.ts)),
 because it is the same route. Answers *"is this account allowed to spend?"*
 
 ### 2. The cost kill-switch — `DEDICATED_NUMBERS_ENABLED`

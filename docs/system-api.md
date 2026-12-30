@@ -73,7 +73,7 @@ token.
 
 There were four callers and one secret. `apps/public` — the anonymous capture
 surface — held a value that also minted creator sessions, granted paid tiers and
-wrote AT Protocol OAuth state; `apps/telephony` held the same one behind
+wrote AT Protocol OAuth state; the former `apps/telephony` held the same one behind
 unauthenticated Twilio webhooks. Blast radius of any leak: everything.
 
 The callers are now principals (`SYSTEM_CALLERS` in the middleware), each with
@@ -313,7 +313,7 @@ normalized STIR/SHAKEN attestation, forwarding flag, and binding freshness.
 
 #### `POST /api/v1/system/caller-verification/start`
 Issue a single-use post-call confirmation token for an unverified caller (unless
-opted out via STOP). Suppressed by `apps/telephony` when STIR/SHAKEN explicitly
+opted out via STOP). Suppressed by Switchboard (formerly `apps/telephony`) when STIR/SHAKEN explicitly
 failed (`TN-Validation-Failed*`).
 
 - **Caller:** `telephony` only.
@@ -702,12 +702,12 @@ errors return `{ error, message }`.
   when `did` has no linked account). `screening` is included when `callerPhone`
   is provided, reusing `evaluateCallScreening`.
 
-**`apps/telephony` cutover:** `apps/telephony` serves `GET /.well-known/did.json`
-and automatically switches `resolveOffProtocol` and `getRouting` to `/xrpc/*`
-once `TELEPHONY_DID_SIGNING_KEY` (P-256 private JWK) is bound on
-`vox-pop-telephony` and `did:web:telephony.voxpop.audio` is configured in
-`vox-pop-api`'s `XRPC_SERVICE_AUTH_CALLERS` with role `provision`. Until then,
-it keeps using `/api/v1/system/*` with zero downtime.
+**Switchboard cutover (Phase 2 Step 3):** `apps/telephony` was retired and telephony
+cut over to `https://switchboard.bbthorson.workers.dev` (`did:web:switchboard.bbthorson.workers.dev`).
+Configure `did:web:switchboard.bbthorson.workers.dev` in `vox-pop-api`'s
+`XRPC_SERVICE_AUTH_CALLERS` with role `provision` so Switchboard can call
+`/xrpc/audio.voxpop.telephony.*` callbacks (`ingestRecording`,
+`handleForwardingVerification`, `handleCallerSmsConfirm`).
 
 ---
 

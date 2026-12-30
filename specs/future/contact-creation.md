@@ -98,7 +98,7 @@ field on this form.
 
 There was previously an outbound SMS sender (`sendCallerInviteSms`, formerly in
 `apps/telephony/src/lib/sms.ts` and retired from the SIP flow in PR #1175;
-[`ivr-service.ts`](../../apps/telephony/src/lib/ivr-service.ts) now only creates
+`apps/telephony/src/lib/ivr-service.ts` (retired in Phase 2 Step 3 cutover to Switchboard) now only creates
 the reply). Its consent basis was that *the recipient dialled your number and left a
 voicemail*. Manual contact creation would still be the first path putting a person into
 the system **without any inbound act on their part**. If an invite/notify/

@@ -91,7 +91,7 @@ extraction (which appears in pricing copy but has no implementation).
 > `consumer-call-app.md`. The scheduled-callback escape hatch keeps its deep design in
 > [`specs/future/callback-scheduling.md`](../specs/future/callback-scheduling.md); the relationships-service CRM +
 > discovery-directory work is in [`specs/archive/people-enrichment-split.md`](../specs/archive/people-enrichment-split.md).
-> The telephony/IVR plumbing this builds on ships in `apps/telephony/`.
+> The telephony/IVR plumbing this builds on now lives in Switchboard (`apps/telephony/` was retired in Phase 2 Step 3).
 
 Replace the disruptive phone call with async voice messaging (trustworthy escape hatch so an urgent
 call can still happen without inconveniencing the receiver) **and** replace the contacts app with a

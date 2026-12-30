@@ -250,7 +250,7 @@ a fast stopgap, never as the fix.
 
 ## Related
 
-- [`apps/telephony/README.md`](../apps/telephony/README.md) — the same shape, for
+- `apps/telephony/README.md` (retired in Phase 2 Step 3 cutover to Switchboard) — the same shape, for
   the service that made this move first.
 - [`specs/future/cloudflare-migration.md`](../specs/future/cloudflare-migration.md)
   § 13 — which deploy systems retire when, and what is left on Google.

@@ -189,6 +189,11 @@
         // TELEPHONY_ALLOWED_CALLING_CODES to prevent IRSF / SMS pumping.
         "OTP_ALLOWED_CALLING_CODES": "1",
 
+        // Shared Switchboard service (telecom, call screening, OTP, off-protocol identity).
+        "SWITCHBOARD_BASE_URL": "https://switchboard.bbthorson.workers.dev",
+        "SWITCHBOARD_SERVICE_DID": "did:web:switchboard.bbthorson.workers.dev#switchboard",
+        "TELEPHONY_SHARED_NUMBER": "+12628103616",
+
         // Hostnames whose Turnstile tokens phone sign-in accepts. Unset, every
         // check is refused. Never list localhost here.
         "TURNSTILE_HOSTNAMES": "voxpop.audio",

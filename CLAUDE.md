@@ -44,8 +44,7 @@ podcasters. It captures high-quality audio responses from their audience.
     one) — sentiment, energy and engagement scoring. No tags or summaries since
     2026-10-07: Clef cannot write text. **Not transcription;** see
     § What belongs to Antiphony.
-*   **Logging:** pino (`apps/vox-pop-api`, `apps/telephony`,
-    `packages/bff-client`).
+*   **Logging:** pino (`apps/vox-pop-api`, `packages/bff-client`).
 *   **Validation:** Zod. Shared schemas in `packages/shared` (`@vox-pop/shared`)
     — records, views, request codecs. Its `types/audio.ts` and `types/blob.ts`
     re-export the upstream `@antiphony/shared` protocol contract (pinned
@@ -138,7 +137,7 @@ adding a rule to `.oxlintrc.json`, check ESLint does not own it already.
 |------|-----------|------|
 | **Platform** | Antiphony (`api.antiphony.dev`, **separate repo**) | Canonical audio posts/replies/blobs, the atproto lexicon layer, audio processing. Called by the BFF over HTTP. Not in this repo. |
 | **App API (BFF)** | `apps/vox-pop-api/` (Hono on a Cloudflare Worker) | App-layer composition; owns app data in Neon Postgres. The single API origin for every client. |
-| **Hosted** | `apps/telephony/` (Worker, `telephony.voxpop.audio`) | The SIP/telephony channel adapter. The only thing Twilio reaches; there is no rollback deployable. |
+| **Hosted** | Switchboard (`https://switchboard.bbthorson.workers.dev`, **separate repo**) | Shared Twilio/telephony service; calls `/xrpc/audio.voxpop.telephony.*` (`apps/telephony/` retired in Phase 2 Step 3). |
 | **Clients** | `apps/web/`, `apps/public/`, `apps/embed/`, `apps/mobile/` | UI surfaces; pure HTTP consumers of the BFF. |
 
 There are no background jobs, no Firestore triggers and no transcoder in this

@@ -89,9 +89,23 @@ export const SPACE_NSID = {
 export const VOXPOP_XRPC_NSID = {
     ResolveOffProtocolIdentity: 'audio.voxpop.identity.resolveOffProtocol',
     GetVoicemailRouting: 'audio.voxpop.voicemail.getRouting',
+    IngestTelephonyRecording: 'audio.voxpop.telephony.ingestRecording',
+    HandleForwardingVerification: 'audio.voxpop.telephony.handleForwardingVerification',
+    HandleCallerSmsConfirm: 'audio.voxpop.telephony.handleCallerSmsConfirm',
 } as const;
 
 export type VoxPopXrpcNsidValue = typeof VOXPOP_XRPC_NSID[keyof typeof VOXPOP_XRPC_NSID];
+
+/**
+ * Switchboard's XRPC method NSIDs (`com.phonicfactory.switchboard.*`) —
+ * re-exported from `@phonicfactory/switchboard-shared/nsid`.
+ */
+export {
+    SWITCHBOARD_METHOD,
+    SWITCHBOARD_NS,
+    SWITCHBOARD_SERVICE_ID,
+    type SwitchboardMethod,
+} from '@phonicfactory/switchboard-shared/nsid';
 
 /**
  * Antiphony's XRPC method NSIDs (`dev.antiphony.audio.*`,

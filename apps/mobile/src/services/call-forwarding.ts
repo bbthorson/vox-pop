@@ -1,6 +1,6 @@
 import type { NumberKind } from '@vox-pop/shared/types/records';
 import { ApiError } from '@/lib/api-error';
-import { telephonyClient } from '@/lib/telephony-client';
+import { apiClient } from '@/lib/api-client';
 import {
     ForwardingConfigSchema,
     ForwardingInstructionsSchema,
@@ -13,16 +13,11 @@ import {
 } from './call-forwarding-wire';
 
 /**
- * Call-forwarding service — the setup wizard's four calls.
+ * Call-forwarding service — the setup wizard's calls.
  *
- * These go to **apps/telephony**, not the BFF: forwarding is a tier-2 concern
- * (`specs/data-separation.md` § 5) and telephony owns the Twilio side of it —
- * the line lookup, the number provisioning, and the test call. Telephony
- * persists the canonical config back through the BFF's connector control plane
- * itself, so there is nothing for this client to write twice.
- *
- * This is `telephony-client.ts`'s first consumer; the client shipped with the
- * Phase-0 scaffold ahead of a screen to use it.
+ * These go to the BFF (`apps/vox-pop-api`), which delegates Twilio
+ * operations (line lookup, number provisioning, verification calls, routing)
+ * to Switchboard via `@phonicfactory/switchboard-client`.
  */
 
 /**
@@ -35,7 +30,7 @@ import {
  */
 export async function fetchForwardingConfig(): Promise<ForwardingConfig | null> {
     try {
-        const data = await telephonyClient.getData<unknown>('/users/me/call-forwarding');
+        const data = await apiClient.getData<unknown>('/users/me/call-forwarding');
         return ForwardingConfigSchema.parse(data);
     } catch (err) {
         if (err instanceof ApiError && err.status === 404) return null;
@@ -52,7 +47,7 @@ export async function fetchForwardingConfig(): Promise<ForwardingConfig | null> 
  */
 export async function fetchForwardingInstructions(): Promise<ForwardingInstructions | null> {
     try {
-        const data = await telephonyClient.getData<unknown>(
+        const data = await apiClient.getData<unknown>(
             '/users/me/call-forwarding/instructions',
         );
         return ForwardingInstructionsSchema.parse(data);
@@ -67,12 +62,13 @@ export async function fetchForwardingInstructions(): Promise<ForwardingInstructi
  *
  * Run before setup so the user is told which carrier we matched — the setup
  * steps they get next are carrier-specific, and a wrong match is much easier to
- * spot as a name than as a wrong USSD code.
+ * spot as a name than as a wrong USSD code. Sent as POST JSON so phone numbers
+ * never appear in URLs or query strings.
  */
 export async function lookupPhone(e164: string): Promise<PhoneLookup> {
-    const data = await telephonyClient.getData<unknown>(
-        `/users/me/phone-lookup?phone=${encodeURIComponent(e164)}`,
-    );
+    const data = await apiClient.postData<unknown>('/users/me/phone-lookup', {
+        phone: e164,
+    });
     return PhoneLookupSchema.parse(data);
 }
 
@@ -88,7 +84,7 @@ export async function setupForwarding(
     e164: string,
     numberKind: NumberKind,
 ): Promise<ForwardingSetup> {
-    const data = await telephonyClient.postData<unknown>('/users/me/call-forwarding', {
+    const data = await apiClient.postData<unknown>('/users/me/call-forwarding', {
         phoneNumber: e164,
         numberKind,
     });
@@ -99,15 +95,16 @@ export async function setupForwarding(
  * Place the test call that proves the carrier is actually forwarding.
  *
  * Returns as soon as the call is placed; the *result* arrives asynchronously
- * via telephony's SIP callback, which is why the caller then polls the config.
+ * via Switchboard's verification callback, which is why the caller then polls
+ * the config.
  */
 export async function startVerification(): Promise<void> {
-    await telephonyClient.postData<unknown>('/users/me/call-forwarding/verify');
+    await apiClient.postData<unknown>('/users/me/call-forwarding/verify');
 }
 
 /** Remove forwarding, releasing a dedicated number if one was provisioned. */
 export async function removeForwarding(): Promise<void> {
     // 204 No Content — `delete` rather than `deleteData`, since there is no
     // envelope to unwrap and `unwrapEnvelope` would throw on the empty body.
-    await telephonyClient.delete<null>('/users/me/call-forwarding');
+    await apiClient.delete<null>('/users/me/call-forwarding');
 }
