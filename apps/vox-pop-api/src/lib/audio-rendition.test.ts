@@ -11,7 +11,7 @@ import type { Context } from 'hono';
 const { fetchAntiphonyAudio } = vi.hoisted(() => ({ fetchAntiphonyAudio: vi.fn() }));
 vi.mock('./antiphony-client.js', () => ({ fetchAntiphonyAudio }));
 
-const { antiphonyServesRenditions, isRenditionReady } = await import('./audio-rendition.js');
+const { antiphonyServesRenditions, isRenditionReady, phonePlaybackUrl } = await import('./audio-rendition.js');
 
 const SOURCE = { blobPath: 'blobs/voxpop/bafkreiabc', cid: 'bafkreiabc' };
 const c = {} as Context;
@@ -79,4 +79,27 @@ describe('isRenditionReady', () => {
         fetchAntiphonyAudio.mockResolvedValue({ ok: false, status: 404, code: 'AUDIO_NOT_FOUND', message: 'x' });
         await expect(isRenditionReady(c, SOURCE, 'u1')).resolves.toBe(false);
     });
+});
+
+describe('phonePlaybackUrl', () => {
+    const proxied = 'https://api.antiphony.dev/api/v1/audio?url=blobs%2Fvoxpop%2Fbafy';
+
+    it('asks Antiphony for the mp3', () => {
+        vi.stubEnv('ANTIPHONY_RENDITIONS', 'true');
+        const url = new URL(phonePlaybackUrl(proxied));
+        expect(url.searchParams.get('format')).toBe('mp3');
+        expect(url.searchParams.get('url')).toBe('blobs/voxpop/bafy');
+    });
+
+    it('leaves the url alone when renditions are off', () => {
+        expect(phonePlaybackUrl(proxied)).toBe(proxied);
+    });
+
+    it.each(['https://signed.example/a.mp3', 'https://api.antiphony.dev/api/v1/audio', 'not a url'])(
+        'leaves %s alone',
+        (url) => {
+            vi.stubEnv('ANTIPHONY_RENDITIONS', 'true');
+            expect(phonePlaybackUrl(url)).toBe(url);
+        },
+    );
 });
