@@ -120,15 +120,15 @@
   description: Route your personal phone into your Vox Pop inbox, so missed calls arrive as voice replies.
   layer: hosted
   surfaces:
-    - apps/telephony/src/adapters/inbound/rest/call-forwarding.ts
-    - apps/telephony/src/lib/forwarding.ts
+    - apps/vox-pop-api/src/adapters/inbound/rest/call-forwarding.ts
+    - apps/vox-pop-api/src/lib/switchboard-sync.ts
     - apps/web/src/components/features/user/CallForwardingSetup.tsx
     - packages/hosted/services/call-forwarding.ts
     - apps/mobile/src/components/settings/CallForwardingSetup.tsx
   status: shipped
   paid: true
   tier: creator_pro
-  enforced_at: apps/telephony/src/middleware/verified-user.ts
+  enforced_at: apps/vox-pop-api/src/middleware/require-tier.ts
   rationale: recurring_cost
   ties_into: [telephony.dedicated-numbers, telephony.ivr-door, capture.sms-verification]
   doc: docs/features/telephony-call-forwarding.md
@@ -138,12 +138,12 @@
   description: Your own Twilio number that listeners dial directly, instead of the shared forwarding number.
   layer: hosted
   surfaces:
-    - apps/telephony/src/adapters/inbound/rest/call-forwarding.ts
+    - apps/vox-pop-api/src/adapters/inbound/rest/call-forwarding.ts
     - packages/shared/types/channels.ts
   status: building
   paid: true
   tier: creator_pro
-  enforced_at: apps/telephony/src/middleware/verified-user.ts
+  enforced_at: apps/vox-pop-api/src/middleware/require-tier.ts
   rationale: recurring_cost
   ties_into: [telephony.call-forwarding]
   doc: docs/features/telephony-dedicated-numbers.md
@@ -151,7 +151,7 @@
     Code and tier gate exist, but provisioning is switched off until it has been
     tested end to end: DEDICATED_NUMBERS_ENABLED is false in
     packages/shared/types/channels.ts (apps/web greys the option out) and
-    TELEPHONY_DEDICATED_NUMBERS_ENABLED is off on the telephony service, so
+    TELEPHONY_DEDICATED_NUMBERS_ENABLED is off on the BFF, so
     setup 503s even for a paying account. The kill-switch is a cost guard, not a
     tier gate — see the doc. The pricing page marks it "coming soon". Flip to
     shipped when both switches are on.
@@ -161,13 +161,16 @@
   description: The call flow that answers a dialled number, records a voicemail, and files it as a reply.
   layer: hosted
   surfaces:
-    - apps/telephony/src/lib/ivr-service.ts
+    - apps/vox-pop-api/src/adapters/inbound/xrpc/index.ts
   status: shipped
   paid: false
   ties_into: [telephony.call-forwarding]
   note: >-
-    Inbound calls are not themselves gated — the gate sits on setup, so only a
-    paid account can route a number in to begin with.
+    Inbound calls are handled by the shared Switchboard service, which hands
+    completed recordings to Vox Pop's XRPC callback
+    `audio.voxpop.telephony.ingestRecording`. Inbound calls are not themselves
+    gated — the gate sits on setup, so only a paid account can route a number
+    in to begin with.
 
 - id: telephony.sip
   name: Answer in the app (SIP)
@@ -176,7 +179,7 @@
   surfaces:
     - packages/shared/types/settings.ts
     - apps/vox-pop-api/src/adapters/outbound/postgres/user-sip-enrichment.ts
-    - apps/telephony/src/lib/ivr-service.ts
+    - apps/vox-pop-api/src/adapters/inbound/xrpc/index.ts
   status: planned
   paid: false
   ties_into: [telephony.ivr-door, telephony.call-forwarding]

@@ -14,6 +14,8 @@ import {
     EXTENSION_PATTERN,
 } from '../../../lib/ports/bindings.js';
 import { errorEnvelope } from '../../../lib/error-envelope.js';
+import { runAfterResponse } from '../../../lib/after-response.js';
+import { syncOwnerConfigToSwitchboard } from '../../../lib/switchboard-sync.js';
 
 /**
  * Voicemail routing config, mounted at `/api/v1/users/me/voicemail` (Stream 4
@@ -149,6 +151,7 @@ app.openapi(setDefaultRoute, async (c) => {
     }
 
     await setDefaultPrompt(uid, promptId);
+    runAfterResponse(c, syncOwnerConfigToSwitchboard(c, uid));
     return c.json({ success: true as const, data: { defaultPromptId: promptId } }, 200);
 });
 
@@ -204,6 +207,7 @@ app.openapi(setExtensionRoute, async (c) => {
         throw err;
     }
 
+    runAfterResponse(c, syncOwnerConfigToSwitchboard(c, uid));
     return c.json({ success: true as const, data: { promptId, extension } }, 200);
 });
 

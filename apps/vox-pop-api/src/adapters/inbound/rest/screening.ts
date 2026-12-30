@@ -6,6 +6,8 @@ import { createAppRoute } from '../../../lib/openapi-route.js';
 import { jsonResponse, errorResponse, envelopeValidationHook } from '../../../lib/openapi-envelopes.js';
 import { screeningService } from '../../../lib/ports/bindings.js';
 import { ScreeningRuleRecord } from '../../../lib/openapi-components.js';
+import { runAfterResponse } from '../../../lib/after-response.js';
+import { syncOwnerConfigToSwitchboard } from '../../../lib/switchboard-sync.js';
 
 /**
  * Screening-allowlist CRUD, mounted at `/api/v1/users/me/screening`.
@@ -78,6 +80,7 @@ const createRuleRoute = createAppRoute({
 app.openapi(createRuleRoute, async (c) => {
     const uid = c.get('viewerUid')!;
     const rule = await screeningService.createRule(uid, c.req.valid('json'));
+    runAfterResponse(c, syncOwnerConfigToSwitchboard(c, uid));
     return c.json({ success: true as const, data: rule }, 200);
 });
 
@@ -110,6 +113,7 @@ app.openapi(updateRuleRoute, async (c) => {
     const { ruleId } = c.req.valid('param');
     // NotFoundError (unknown ruleId) is mapped to 404 by the error handler.
     const rule = await screeningService.updateRule(uid, ruleId, c.req.valid('json'));
+    runAfterResponse(c, syncOwnerConfigToSwitchboard(c, uid));
     return c.json({ success: true as const, data: rule }, 200);
 });
 
@@ -134,6 +138,7 @@ app.openapi(deleteRuleRoute, async (c) => {
     const uid = c.get('viewerUid')!;
     const { ruleId } = c.req.valid('param');
     await screeningService.deleteRule(uid, ruleId);
+    runAfterResponse(c, syncOwnerConfigToSwitchboard(c, uid));
     return c.json({ success: true as const, data: null }, 200);
 });
 

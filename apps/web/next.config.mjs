@@ -178,18 +178,6 @@ const nextConfig = {
     // CSP-blocked. Stream 4 F7 H repointed BOTH from core-api to the BFF; core-api
     // is no longer reachable from the browser at all.
     const voxPopApiBaseUrl = process.env.NEXT_PUBLIC_VOXPOP_API_BASE_URL;
-    // Same deal for the telephony service (`@vox-pop/telephony`, a Cloudflare
-    // Worker at telephony.voxpop.audio since its Cloud Run service was deleted
-    // 2026-08-19):
-    // the Settings → call-forwarding flow calls it cross-origin from the
-    // browser via `telephonyApi` (client.ts's TELEPHONY_BASE), so its origin
-    // must be in `connect-src` or every setup/verify/lookup request is blocked
-    // before it leaves the page. Keep this in sync with
-    // `NEXT_PUBLIC_TELEPHONY_BASE_URL` where the deploy sets it — that was
-    // `apphosting.web.yaml` and is now `apps/web/wrangler.jsonc` vars; same env
-    // var either way, which is why it's read here rather than hardcoded. When unset the client
-    // falls back to same-origin, which `'self'` already covers.
-    const telephonyBaseUrl = process.env.NEXT_PUBLIC_TELEPHONY_BASE_URL;
 
     // Antiphony's origin, and it belongs in `media-src` because since its
     // contract 0.5.0 `AudioEmbedView.url` IS its audio proxy
@@ -216,7 +204,6 @@ const nextConfig = {
       // Push needs no entry: Web Push subscription is the browser's own
       // request, not a page `fetch`.
       voxPopApiBaseUrl,
-      telephonyBaseUrl,
       // Bluesky's public AppView, for the /login handle typeahead and the
       // profile lookup behind its remembered-account cards
       // (`@bbthorson/atproto-cf-auth/client`). Disclosed on apps/public's

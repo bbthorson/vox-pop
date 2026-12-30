@@ -4,6 +4,8 @@ import { requireSystemAuth } from '../../../middleware/system-auth.js';
 import { rateLimit, RATE_LIMITS } from '../../../middleware/rate-limit.js';
 import { errorEnvelope } from '../../../lib/error-envelope.js';
 import { logger } from '../../../lib/logger.js';
+import { getSwitchboardClient } from '../../../lib/switchboard-client.js';
+import { upgradeReplyProvenanceToSmsVerified } from '../../outbound/postgres/reply-app-enrichment.js';
 import {
     confirmCallerVerificationToken,
     confirmLatestCallerVerificationByPhone,
@@ -91,6 +93,27 @@ callerVerificationRoute.get('/:token', rateLimit(RATE_LIMITS.read), async (c) =>
     const parsed = TokenSchema.safeParse(c.req.param('token'));
     if (!parsed.success) return c.json(errorEnvelope(c, 'Invalid token'), 400);
 
+    const switchboard = getSwitchboardClient();
+    if (switchboard) {
+        try {
+            const remote = await switchboard.getCallerVerification({ token: parsed.data });
+            if (remote.status !== 'not_found') {
+                return c.json(
+                    {
+                        success: true as const,
+                        data: {
+                            status: remote.status,
+                            creatorHandle: remote.creatorHandle ?? null,
+                        },
+                    },
+                    200,
+                );
+            }
+        } catch (err) {
+            logger.warn({ err, requestId: c.get('requestId') }, '[caller-verification] Switchboard getCallerVerification failed');
+        }
+    }
+
     const status = await getCallerVerification(parsed.data);
     if (!status) return c.json(errorEnvelope(c, 'Verification link not found'), 404);
     return c.json({ success: true as const, data: status }, 200);
@@ -99,6 +122,27 @@ callerVerificationRoute.get('/:token', rateLimit(RATE_LIMITS.read), async (c) =>
 callerVerificationRoute.post('/:token/confirm', rateLimit(RATE_LIMITS.write), async (c) => {
     const parsed = TokenSchema.safeParse(c.req.param('token'));
     if (!parsed.success) return c.json(errorEnvelope(c, 'Invalid token'), 400);
+
+    const switchboard = getSwitchboardClient();
+    if (switchboard) {
+        try {
+            const remote = await switchboard.verifyCallerToken({ token: parsed.data });
+            if (remote.verified) {
+                if (remote.replyPostId) {
+                    await upgradeReplyProvenanceToSmsVerified([remote.replyPostId]);
+                }
+                return c.json({ success: true as const, data: { status: 'verified' as const } }, 200);
+            }
+            if (remote.reason === 'expired') {
+                return c.json(errorEnvelope(c, 'Verification link has expired'), 410);
+            }
+            if (remote.reason === 'already_verified') {
+                return c.json({ success: true as const, data: { status: 'verified' as const } }, 200);
+            }
+        } catch (err) {
+            logger.warn({ err, requestId: c.get('requestId') }, '[caller-verification] Switchboard verifyCallerToken failed');
+        }
+    }
 
     const result = await confirmCallerVerificationToken(parsed.data);
     if (result.status === 'not_found') {

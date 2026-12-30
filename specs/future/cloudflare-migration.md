@@ -645,9 +645,9 @@ production traffic, a real third-party webhook, and zero data-layer risk. If
 something about the runtime is going to surprise us, this is where it should.
 
 **What the port actually took:** three files —
-[`src/worker.ts`](../../apps/telephony/src/worker.ts) (the entry),
-[`wrangler.jsonc`](../../apps/telephony/wrangler.jsonc), and a `browser` block in
-[`lib/logger.ts`](../../apps/telephony/src/lib/logger.ts). No route, middleware,
+`apps/telephony/src/worker.ts` (the entry),
+`apps/telephony/wrangler.jsonc`, and a `browser` block in
+`apps/telephony/src/lib/logger.ts`. No route, middleware,
 Twilio, or BFF-client code changed. `src/index.ts` and `Dockerfile.telephony`
 stay as the rollback path.
 
@@ -688,7 +688,7 @@ standby rather than the live path — so that workflow deploys the thing Twilio 
   running code until someone runs `wrangler deploy`.
 
 Of the two traps written up in
-[`apps/telephony/README.md`](../../apps/telephony/README.md#cloudflare-workers-phase-b--live-the-worker-serves-twilio),
+`apps/telephony/README.md` (`#cloudflare-workers-phase-b--live-the-worker-serves-twilio`),
 one is closed and one is now the gate:
 
 - **Build identity — closed in code.** `deploy:cf` passes

@@ -156,7 +156,7 @@ New file: `src/adapters/inbound/rest/billing.ts`, mounted at `/api/v1/billing`.
   events. Stripe retries, but do not rely on that.
 
 **Signature verification is the entire security boundary.** Model it on
-[`apps/telephony/src/middleware/twilio-signature.ts`](../../apps/telephony/src/middleware/twilio-signature.ts),
+`apps/telephony/src/middleware/twilio-signature.ts` (retired in Phase 2 Step 3 cutover to Switchboard),
 which already establishes the house pattern including the fail-closed behaviour
 when the secret is unset. Two Hono-specific traps:
 

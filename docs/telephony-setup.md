@@ -114,7 +114,7 @@ account including ones added to this repo later. Do this even if you never touch
 layer 2.
 
 **2. `TELEPHONY_ALLOWED_CALLING_CODES` (the one that explains itself).** A
-comma-separated list of E.164 calling codes in `apps/telephony/wrangler.jsonc`,
+comma-separated list of E.164 calling codes in Switchboard (formerly `apps/telephony/wrangler.jsonc`),
 defaulting to `1` (NANP) when unset — deliberately a value rather than
 "everything", because an unset variable on a service that spends money per
 destination must not mean *any destination on earth*. It fails the request

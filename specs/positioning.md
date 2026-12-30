@@ -211,7 +211,7 @@ individual and the producer are one buyer at two levels of seriousness.
 | PDS | `/mvno` | *(unlinked — BD only)* | Enterprise & Telecoms |
 
 `Hobby` is a display name only. The plan `id` stays `free`, because it is a tier
-identifier read by the BFF's `require-tier` middleware, `apps/telephony` and
+identifier read by the BFF's `require-tier` middleware (formerly `apps/telephony`) and
 `docs/features.yaml` — renaming the display name is copy, renaming the tier is
 gating. `Creator Pro` keeps its name for the same reason.
 

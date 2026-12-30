@@ -20,8 +20,7 @@
       },
       "env": {
         "EXPO_PUBLIC_API_URL": "https://api.voxpop.audio",
-        "EXPO_PUBLIC_WEB_URL": "https://inbox.voxpop.audio",
-        "EXPO_PUBLIC_TELEPHONY_URL": "https://telephony.voxpop.audio"
+        "EXPO_PUBLIC_WEB_URL": "https://inbox.voxpop.audio"
       }
     },
     "production": {
@@ -29,8 +28,7 @@
       "autoIncrement": true,
       "env": {
         "EXPO_PUBLIC_API_URL": "https://api.voxpop.audio",
-        "EXPO_PUBLIC_WEB_URL": "https://inbox.voxpop.audio",
-        "EXPO_PUBLIC_TELEPHONY_URL": "https://telephony.voxpop.audio"
+        "EXPO_PUBLIC_WEB_URL": "https://inbox.voxpop.audio"
       }
     }
   },
