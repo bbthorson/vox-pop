@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { NeonNotConfiguredError, getSql, isNeonConfigured, resetNeonForTests } from './neon.js';
+import { NeonNotConfiguredError, getPool, getSql, isNeonConfigured, resetNeonForTests } from './neon.js';
 
 /**
  * Config-only tests. Nothing here opens a connection — `neon()` and `new Pool()`
@@ -41,6 +41,67 @@ describe('neon config', () => {
         it('accepts the postgres:// spelling as well as postgresql://', () => {
             vi.stubEnv('DATABASE_URL', VALID.replace('postgresql://', 'postgres://'));
             expect(isNeonConfigured()).toBe(true);
+        });
+    });
+
+    describe('getPool', () => {
+        /** Stands in for the driver's WebSocket client, so no socket is opened. */
+        function stubClients() {
+            const opened: { ended: boolean }[] = [];
+            class FakeClient {
+                ended = false;
+                // The pool discards a client without this, which would hide reuse.
+                _queryable = true;
+                constructor() {
+                    opened.push(this);
+                }
+                connect(cb: (err?: Error) => void) {
+                    queueMicrotask(() => cb());
+                }
+                end(cb?: () => void) {
+                    this.ended = true;
+                    cb?.();
+                }
+                on() {
+                    return this;
+                }
+                once() {
+                    return this;
+                }
+                removeListener() {
+                    return this;
+                }
+            }
+            (getPool() as unknown as { Client: unknown }).Client = FakeClient;
+            return opened;
+        }
+
+        // On Workers a socket belongs to the request that opened it. Handing it
+        // to a later request hangs that request until the runtime kills it.
+        it('never hands one checkout the connection another one used', async () => {
+            vi.stubEnv('DATABASE_URL', VALID);
+            const opened = stubClients();
+
+            const first = await getPool().connect();
+            first.release();
+            const second = await getPool().connect();
+            second.release();
+
+            expect(second).not.toBe(first);
+            expect(opened).toHaveLength(2);
+            expect(opened.every((c) => c.ended)).toBe(true);
+        });
+
+        it('never queues a checkout behind another one', async () => {
+            vi.stubEnv('DATABASE_URL', VALID);
+            const opened = stubClients();
+
+            // More than the driver's default limit of 10, none released.
+            const clients = await Promise.all(Array.from({ length: 25 }, () => getPool().connect()));
+
+            expect(new Set(clients).size).toBe(25);
+            expect(opened).toHaveLength(25);
+            clients.forEach((c) => c.release());
         });
     });
 
