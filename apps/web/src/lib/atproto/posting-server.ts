@@ -82,7 +82,7 @@ export async function getKeptSessionScope(did: string): Promise<string | null> {
 }
 
 /**
- * Check whether a kept `@bbthorson/atproto-cf-auth` session exists for `did`
+ * Check whether a kept `@phonicfactory/atproto-cf-auth` session exists for `did`
  * with Atmosphere posting scope without triggering a PDS token refresh.
  *
  * Backwards-compatible: if `oauth:${did}` exists and `oauth-scope:${did}` is

@@ -1,18 +1,18 @@
 import {
     createServiceAuthSigner,
     importPrivateKeyJwk,
-} from '@bbthorson/atproto-cf-auth/service-auth';
+} from '@phonicfactory/atproto-cf-auth/service-auth';
 import {
     SwitchboardClient,
     SwitchboardError,
     createServiceAuthSwitchboardTransport,
-} from '@bbthorson/switchboard-client';
+} from '@phonicfactory/switchboard-client';
 import { logger } from './logger.js';
 
 /**
- * Service-auth client for the shared Switchboard Worker (`org.phonicfactory.switchboard.*`).
+ * Service-auth client for the shared Switchboard Worker (`com.phonicfactory.switchboard.*`).
  *
- * Imports strictly from `@bbthorson/atproto-cf-auth/service-auth` so OAuth deps
+ * Imports strictly from `@phonicfactory/atproto-cf-auth/service-auth` so OAuth deps
  * never enter the Cloudflare Worker bundle. Signs ES256 ATProto service-auth
  * JWTs (with `jti`, required by Switchboard) using Vox Pop's existing
  * `APP_DID_SIGNING_KEY` (`iss: did:web:did.voxpop.audio`).

@@ -866,7 +866,7 @@ moot** now that there's no publish path at all.
 > alpha, explicitly not for production, with breaking changes and schema changes
 > *without clean migrations*; (c) where the audio lives and who may sync it is a
 > platform-tier fact, so adopting spaces would be a
-> [`bbthorson/antiphony`](https://github.com/bbthorson/antiphony) decision, not
+> [`phonicfactory/antiphony`](https://github.com/phonicfactory/antiphony) decision, not
 > one taken here. Re-check when spaces leave alpha **and** a product need (gated
 > or subscriber-only audio) actually wants a non-public data plane.
 >
@@ -1580,7 +1580,7 @@ test that asserts the invariant directly.
   - *Real deletion (platform tier)* — destroying the Antiphony post — is **not**
     scheduled. If "purge this recording from my account" is ever asked for (spam
     or abusive voicemail is the plausible trigger), it starts as a lexicon/API
-    change in `bbthorson/antiphony`, not here.
+    change in `phonicfactory/antiphony`, not here.
 
   State of the code, which already matches: `apps/web` has no delete action (the
   one that shipped always 400'd and was removed 2026-07-25), and the client status

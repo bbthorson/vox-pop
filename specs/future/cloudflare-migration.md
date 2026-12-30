@@ -276,7 +276,7 @@ Phase B for what that took and what it proved.
 
 ### Antiphony
 
-`bbthorson/antiphony` (separate repo, `api.antiphony.dev`) carries
+`phonicfactory/antiphony` (separate repo, `api.antiphony.dev`) carries
 `firebase-admin`, `ffmpeg-static`, and 12 `getSignedUrl` calls, on Cloud Run
 behind Cloudflare with an origin lock already in place. It has the same two
 problems as this repo — a document store and a transcoder — and should follow

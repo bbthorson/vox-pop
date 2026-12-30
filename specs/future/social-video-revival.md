@@ -343,7 +343,7 @@ most of the risk for a small fraction of the value lost.
 [`bluesky-posting.md`](bluesky-posting.md) (2026-12-20), which supersedes the
 rest of this paragraph. One-click "Share to Bluesky", composing the
 two-post thread. The session plumbing has gone backwards: since 2026-11-22
-sign-in runs `@bbthorson/atproto-cf-auth` in identity mode
+sign-in runs `@phonicfactory/atproto-cf-auth` in identity mode
 (`apps/web/src/lib/atproto/auth.ts`), which revokes the OAuth tokens once the DID
 is proved, and `atproto_oauth_sessions` is gone (migration 0019). Posting would need
 the library's session mode (it keeps and refreshes sessions) for the users who

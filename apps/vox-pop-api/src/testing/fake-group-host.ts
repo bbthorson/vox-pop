@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { Lexicons, type LexiconDoc } from '@atproto/lexicon';
-import type { OAuthSession } from '@bbthorson/atproto-cf-auth/server';
+import type { OAuthSession } from '@phonicfactory/atproto-cf-auth/server';
 import { z } from 'zod';
 
 /**

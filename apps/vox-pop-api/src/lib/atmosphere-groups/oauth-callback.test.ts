@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { AuthStore, createAtprotoAuth, SignInEvent } from '@bbthorson/atproto-cf-auth/server';
+import type { AuthStore, createAtprotoAuth, SignInEvent } from '@phonicfactory/atproto-cf-auth/server';
 import { ATGRP_DIALECT } from './dialect.js';
 
 /**
@@ -11,8 +11,8 @@ import { ATGRP_DIALECT } from './dialect.js';
 type AuthOptions = Parameters<typeof createAtprotoAuth>[0];
 let options: AuthOptions;
 const restore = vi.fn();
-vi.mock('@bbthorson/atproto-cf-auth/server', async (orig) => ({
-    ...(await orig<typeof import('@bbthorson/atproto-cf-auth/server')>()),
+vi.mock('@phonicfactory/atproto-cf-auth/server', async (orig) => ({
+    ...(await orig<typeof import('@phonicfactory/atproto-cf-auth/server')>()),
     createAtprotoAuth: (o: AuthOptions) => {
         options = o;
         return { restore };

@@ -7,7 +7,7 @@ last_validated: 2026-12-09
 
 > [!IMPORTANT]
 > **Authoritative Specification:** The canonical data model for call-and-response posts has been unified and migrated to Antiphony. 
-> The authoritative specification is the standalone [`bbthorson/antiphony`](https://github.com/bbthorson/antiphony) repo: its `lexicons/` and `specs/`. The 2026-06 design session that produced it is archived at [`archive/antiphony-data-model.md`](archive/antiphony-data-model.md).
+> The authoritative specification is the standalone [`phonicfactory/antiphony`](https://github.com/phonicfactory/antiphony) repo: its `lexicons/` and `specs/`. The 2026-06 design session that produced it is archived at [`archive/antiphony-data-model.md`](archive/antiphony-data-model.md).
 
 ## Overview
 

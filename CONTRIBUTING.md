@@ -50,7 +50,7 @@ pull request that passes CI; there are no direct pushes. No approving review is
 required, so CI is the gate.
 
 Protocol and platform work (the lexicons, audio storage, transcription) happens
-in [`bbthorson/antiphony`](https://github.com/bbthorson/antiphony), not here.
+in [`phonicfactory/antiphony`](https://github.com/phonicfactory/antiphony), not here.
 
 ## Licence
 

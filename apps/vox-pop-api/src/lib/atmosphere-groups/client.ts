@@ -1,4 +1,4 @@
-import type { OAuthSession } from '@bbthorson/atproto-cf-auth/server';
+import type { OAuthSession } from '@phonicfactory/atproto-cf-auth/server';
 import { z } from 'zod';
 import { logger } from '../logger.js';
 import { spaceUri } from '../space-uri.js';

@@ -49,7 +49,7 @@
   },
 
   // REQUIRED, not optional: OpenNext's Next.js runtime needs Node built-ins.
-  // The AT Proto sign-in no longer does — `@bbthorson/atproto-cf-auth` runs on
+  // The AT Proto sign-in no longer does — `@phonicfactory/atproto-cf-auth` runs on
   // Web Crypto and `fetch` alone; `@atproto/oauth-client-node`, which pulled in
   // `node:crypto`, `node:dns/promises` and `node:net`, is gone (2026-11-22).
   //

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { OAuthSession } from '@bbthorson/atproto-cf-auth/server';
+import type { OAuthSession } from '@phonicfactory/atproto-cf-auth/server';
 import { blobCid, FakeGroupHost } from '../../testing/fake-group-host.js';
 
 const mockRecordGroupWriteError = vi.fn();

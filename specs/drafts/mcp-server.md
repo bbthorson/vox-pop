@@ -18,7 +18,7 @@ This fills the generative-AI gap left intentionally open when reply scoring move
 ### In scope (V1)
 - Remote **Streamable HTTP** MCP endpoint mounted inside `apps/vox-pop-api` (`/mcp`).
 - **Read-only** tools for prompts, replies (transcripts + Clef scores + filters), and non-PII listener/CRM context.
-- **AT Protocol OAuth** via `@bbthorson/atproto-cf-auth` (reusing the creator DID-first identity model).
+- **AT Protocol OAuth** via `@phonicfactory/atproto-cf-auth` (reusing the creator DID-first identity model).
 - Strict **PII omission** on all MCP responses (no phone numbers, emails, or raw contact identifiers sent to third-party LLMs).
 
 ### Out of scope (V1)
@@ -36,7 +36,7 @@ Mount the MCP server at **`https://api.voxpop.audio/mcp`** as an inbound adapter
 ### Why inside the BFF (rather than a separate Worker)
 1. **Direct access to composed views and domain helpers.** MCP handlers can call [`readInboxPage`](../../apps/vox-pop-api/src/lib/reply-feed.ts), [`composeRepliesForView`](../../apps/vox-pop-api/src/lib/composed-reply-view.ts), `listPeople`, `personEnrichmentsService`, and `getPromptAppStates` directly—no extra Worker hop and no pressure to prematurely expose internal REST schemas in `openapi.public.json`.
 2. **Excluded from OpenAPI by construction.** `apps/vox-pop-api` already mounts plain `Hono` routers (system, admin, auth/session) alongside `OpenAPIHono` so they never leak into `openapi.json` or `openapi.public.json` (`apps/vox-pop-api/src/app.ts`).
-3. **One deployable, local DB for auth state.** `apps/vox-pop-api` already owns the Postgres connection (for `@bbthorson/atproto-cf-auth` ephemeral state) and DID → `viewerUid` resolution, avoiding the HTTP round-trip `apps/web` has to make via `/api/v1/system/atproto-state`.
+3. **One deployable, local DB for auth state.** `apps/vox-pop-api` already owns the Postgres connection (for `@phonicfactory/atproto-cf-auth` ephemeral state) and DID → `viewerUid` resolution, avoiding the HTTP round-trip `apps/web` has to make via `/api/v1/system/atproto-state`.
 
 ### Stateless Streamable HTTP transport
 Follow the stateless pattern from `bbthorson/cotidal` (`src/lib/mcp/serve.ts`) using `@modelcontextprotocol/sdk`:
@@ -63,11 +63,11 @@ Follow the two-layer OAuth pattern proven in `bbthorson/cotidal` (`src/lib/mcp/m
    - **Scopes:** `voxpop:read` (baseline and only scope in V1). Grant `userId` is `encodeURIComponent(did)` (`workers-oauth-provider` rejects `:` in `userId`).
    - **Sealed grant props:** `{ did: string }`. On authenticated `/mcp` requests, the provider injects `ctx.props` and `ctx.auth`; `/mcp` reads the caller's identity exclusively from `ctx.props.did`.
 
-2. **Creator Identity Proof (`@bbthorson/atproto-cf-auth` in identity mode):**
+2. **Creator Identity Proof (`@phonicfactory/atproto-cf-auth` in identity mode):**
    - Vox Pop is the OAuth authorization server the assistant talks to; AT Protocol is *only* how the creator proves their DID on `/oauth/authorize`.
    - **The assistant never holds an AT Protocol token**, and because V1 is read-only against Vox Pop's BFF/Antiphony, Vox Pop does **not** need to retain an AT Protocol PDS session past `/oauth/callback` (same identity mode `apps/web/src/lib/atproto/auth.ts` already uses).
    - `/oauth/authorize` renders a minimal, script-free HTML consent page showing the assistant's name (flagged unverified if dynamically registered), redirect host, a warning for local/loopback redirects, and the read-only scope. Consent handle and upstream `state` are bound to the browser via single-use `__Host-` cookies.
-   - On `/oauth/callback`, `@bbthorson/atproto-cf-auth` verifies the DID, revokes the upstream AT-Proto tokens, and calls `completeAuthorization({ props: { did }, userId: encodeURIComponent(did), ... })`.
+   - On `/oauth/callback`, `@phonicfactory/atproto-cf-auth` verifies the DID, revokes the upstream AT-Proto tokens, and calls `completeAuthorization({ props: { did }, userId: encodeURIComponent(did), ... })`.
 
 3. **DID → Vox Pop account resolution & authorization:**
    - On each `/mcp` request (and ideally also on `/oauth/callback` before granting), resolve `did` → existing Vox Pop creator `uid`.
@@ -177,17 +177,17 @@ Following [`specs/testing-strategy.md`](../testing-strategy.md):
 
 ### Settled decisions
 - **Endpoint:** `https://api.voxpop.audio/mcp` inside `apps/vox-pop-api`.
-- **Auth & transport:** `@cloudflare/workers-oauth-provider` (`OAUTH_KV`) + `@bbthorson/atproto-cf-auth` (identity mode) + stateless `WebStandardStreamableHTTPServerTransport` (JSON responses), mirroring `bbthorson/cotidal`.
+- **Auth & transport:** `@cloudflare/workers-oauth-provider` (`OAUTH_KV`) + `@phonicfactory/atproto-cf-auth` (identity mode) + stateless `WebStandardStreamableHTTPServerTransport` (JSON responses), mirroring `bbthorson/cotidal`.
 - **V1 tool cut:** Read-only — `list_prompts`, `search_replies` (100-reply bounded scan + Clef score filters), `get_reply`, and `get_person_history`.
 - **PII policy:** Omit `phoneNumber` and `email` from all MCP responses, even for phone-only callers.
 
 ### Implementation outline
 1. **Dependencies & bindings (`apps/vox-pop-api`):**
-   - Add `@modelcontextprotocol/sdk`, `@cloudflare/workers-oauth-provider`, and `@bbthorson/atproto-cf-auth` to `apps/vox-pop-api/package.json`.
+   - Add `@modelcontextprotocol/sdk`, `@cloudflare/workers-oauth-provider`, and `@phonicfactory/atproto-cf-auth` to `apps/vox-pop-api/package.json`.
    - Provision a Cloudflare KV namespace (`vox-pop-oauth`) and bind it as `OAUTH_KV` in `apps/vox-pop-api/wrangler.jsonc`.
 2. **OAuth wrapper & consent flow (`apps/vox-pop-api/src/adapters/inbound/mcp/`):**
    - `oauth.ts` — per-origin `OAuthProvider` wrapper around the Worker's `fetch` handler (no-op pass-through when `OAUTH_KV` is unbound), `voxpop:read` scope, `grantUserId(did)`.
-   - `authorize.ts` — server-rendered HTML consent page (`/oauth/authorize`) + `@bbthorson/atproto-cf-auth` identity-mode callback (`/oauth/callback`) backed by Postgres state storage and `__Host-` cookies.
+   - `authorize.ts` — server-rendered HTML consent page (`/oauth/authorize`) + `@phonicfactory/atproto-cf-auth` identity-mode callback (`/oauth/callback`) backed by Postgres state storage and `__Host-` cookies.
 3. **MCP server & read-only tools:**
    - `serve.ts` — stateless `WebStandardStreamableHTTPServerTransport` handler reading `ctx.props.did`, resolving `did` → `viewerUid` (no auto-provisioning, account-status check, rate limit).
    - `tools.ts` — `list_prompts`, `search_replies`, `get_reply`, `get_person_history` with strict PII allowlist projection and transcript truncation on list/search.

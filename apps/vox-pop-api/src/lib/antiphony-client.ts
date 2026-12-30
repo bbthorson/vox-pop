@@ -21,13 +21,13 @@ import { isPrivatePostUri, postIdFromUri } from './space-uri.js';
 
 /**
  * Thin HTTP client for the Antiphony platform service (standalone
- * `bbthorson/antiphony` repo, deployed at `api.antiphony.dev`). The BFF calls
+ * `phonicfactory/antiphony` repo, deployed at `api.antiphony.dev`). The BFF calls
  * Antiphony over HTTP rather than importing `@antiphony/core` — the
  * load-bearing dependency boundary (specs/archive/vox-pop-bff.md § "The dependency
  * boundary").
  *
  * **Auth (F1):** the BFF authenticates to Antiphony as an *application*, per
- * the service-to-service contract in `bbthorson/antiphony`'s
+ * the service-to-service contract in `phonicfactory/antiphony`'s
  * `specs/service-auth.md` (PR #12) — a static per-app service token
  * (`ANTIPHONY_SERVICE_TOKEN`, matching this app's entry in Antiphony's
  * `ANTIPHONY_APP_TOKENS`), with the acting end user asserted via

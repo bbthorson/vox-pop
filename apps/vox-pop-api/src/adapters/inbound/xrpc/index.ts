@@ -39,7 +39,7 @@ import { logger } from '../../../lib/logger.js';
  *
  * Plain `Hono` (never `OpenAPIHono`) so nothing leaks into `/openapi.json` or
  * `openapi.public.json`. Secured with ATProto inter-service JWT auth via
- * `@bbthorson/atproto-cf-auth/service-auth`. Responses follow standard XRPC
+ * `@phonicfactory/atproto-cf-auth/service-auth`. Responses follow standard XRPC
  * JSON shapes directly (not wrapped in `{ success, data }`).
  */
 

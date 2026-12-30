@@ -16,7 +16,7 @@ import type {
  *      (`/oauth/register`), token issuance (`/oauth/token`), and bearer token
  *      verification on `/mcp`. Clients, grants, and tokens are stored hashed
  *      and sealed in the `OAUTH_KV` namespace.
- *   2. `@bbthorson/atproto-cf-auth` (in `authorize.ts`) is used *only* on
+ *   2. `@phonicfactory/atproto-cf-auth` (in `authorize.ts`) is used *only* on
  *      `/oauth/authorize` → `/oauth/callback` in identity mode to prove the
  *      creator's AT Protocol DID. The assistant never holds an AT-Proto token,
  *      and no AT-Proto PDS session is retained.

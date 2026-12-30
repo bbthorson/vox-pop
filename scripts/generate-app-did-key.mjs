@@ -19,7 +19,7 @@
  *     half — which it *already* snapshots at deploy time via `validate-pins.ts`,
  *     so verification needs no request-path network I/O.
  *  2. **Repo-level attestation**, later. The "unsigned-repo gap" deferred in
- *     `atproto-authority-model.md` (bbthorson/antiphony) is closed by signing
+ *     `atproto-authority-model.md` (phonicfactory/antiphony) is closed by signing
  *     commits with this same key. Nothing here commits us to that.
  *
  * ## Why P-256 (ES256) and not Ed25519

@@ -9,7 +9,7 @@ import { SIGNED_IN_ACCOUNT_COOKIE, decodeSignedInAccount } from '@/lib/atproto/r
 /**
  * `GET /api/v1/atproto/callback`, run end to end: each sign-in starts on its
  * real authorize route and finishes here, through the real
- * `@bbthorson/atproto-cf-auth` flow. Only the user's authorization server
+ * `@phonicfactory/atproto-cf-auth` flow. Only the user's authorization server
  * (`fakePds`) and the BFF's system endpoints (`fakeBff`) are stand-ins.
  *
  * The library's own checks (state, nonce, redirect URI) are tested in the

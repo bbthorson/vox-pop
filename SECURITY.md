@@ -19,7 +19,7 @@ the web, public, embed and mobile clients, and the telephony adapter
 
 Vox Pop is built on the Antiphony platform (`api.antiphony.dev`), which owns the
 audio posts, replies, blobs and audio processing. Vulnerabilities in that layer
-belong to [`bbthorson/antiphony`](https://github.com/bbthorson/antiphony). If you
+belong to [`phonicfactory/antiphony`](https://github.com/phonicfactory/antiphony). If you
 are not sure which side an issue is on, send it here and it will be routed.
 
 ## More

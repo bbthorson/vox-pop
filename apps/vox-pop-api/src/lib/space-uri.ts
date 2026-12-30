@@ -14,7 +14,7 @@
  * change touches only this file. Don't write a new `` `at://${…}` `` template or
  * a `uri.slice(uri.lastIndexOf('/') + 1)` anywhere else in the BFF.
  *
- * Space URIs are spelled by `@bbthorson/atproto-cf-auth/spaces`, which every app of
+ * Space URIs are spelled by `@phonicfactory/atproto-cf-auth/spaces`, which every app of
  * ours that uses spaces shares. It throws on a part that isn't valid (an authority
  * that isn't a DID, say) instead of building a broken URI.
  *
@@ -36,7 +36,7 @@
  * than importing the BFF. Those copies are also format-independent.
  */
 
-import * as spaces from '@bbthorson/atproto-cf-auth/spaces';
+import * as spaces from '@phonicfactory/atproto-cf-auth/spaces';
 import { SPACE_NSID } from 'shared/nsid';
 import type { SpaceKey } from 'shared/types/spaces';
 

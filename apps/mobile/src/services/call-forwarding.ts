@@ -17,7 +17,7 @@ import {
  *
  * These go to the BFF (`apps/vox-pop-api`), which delegates Twilio
  * operations (line lookup, number provisioning, verification calls, routing)
- * to Switchboard via `@bbthorson/switchboard-client`.
+ * to Switchboard via `@phonicfactory/switchboard-client`.
  */
 
 /**

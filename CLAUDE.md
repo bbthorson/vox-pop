@@ -53,7 +53,7 @@ podcasters. It captures high-quality audio responses from their audience.
 
 > **Protocol and platform work does not happen here.** The open-core
 > protocol/lexicon/platform lives in the standalone
-> [`bbthorson/antiphony`](https://github.com/bbthorson/antiphony) repo
+> [`phonicfactory/antiphony`](https://github.com/phonicfactory/antiphony) repo
 > (`api.antiphony.dev`, `@antiphony/shared` on npm) — **that repo is
 > authoritative** for it.
 
@@ -356,7 +356,7 @@ Before touching `.github/workflows/ci.yml`:
 *   **System boundaries & topology:** `specs/architecture.md`
 *   **Three-tier data separation:** `specs/data-separation.md`
 *   **Database model:** `specs/data-model.md`; the post/record contract is upstream in
-    `bbthorson/antiphony`
+    `phonicfactory/antiphony`
 *   **Authentication & identity:** `specs/auth-architecture.md`
 *   **System API (internal `/api/v1/system/*` callbacks):** `docs/system-api.md`
 *   **Audio pipeline (record → upload → AI):** `specs/audio-pipeline.md`

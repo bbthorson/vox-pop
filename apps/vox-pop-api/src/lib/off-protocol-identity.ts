@@ -28,7 +28,7 @@ import type { VerifiedSession } from './identity/ports.js';
  * Designed to stay cleanly behind an internal HTTP boundary today
  * (`/api/v1/system/identity/resolve`) so it can later graduate to an XRPC
  * service (`audio.voxpop.identity.resolveOffProtocol`) secured with
- * `@bbthorson/atproto-cf-auth/service-auth`.
+ * `@phonicfactory/atproto-cf-auth/service-auth`.
  */
 
 function isLiveStatus(status: string): boolean {

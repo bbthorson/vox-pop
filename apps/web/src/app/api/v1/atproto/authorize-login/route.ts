@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server';
 import { rateLimit, RATE_LIMITS } from '@vox-pop/bff-client/rate-limit';
 import { jsonData, jsonError } from '@vox-pop/bff-client/route-envelope';
 import { z } from 'zod';
-import type { AuthorizeResult } from '@bbthorson/atproto-cf-auth/server';
+import type { AuthorizeResult } from '@phonicfactory/atproto-cf-auth/server';
 import { MOBILE_CALLBACK_PATH, canonicalRequest, getAtprotoAuth } from '@/lib/atproto/auth';
 import logger from '@vox-pop/bff-client/logger';
 
@@ -31,7 +31,7 @@ const BodySchema = z.object({
  *
  * ## The browser flow
  *
- * Runs on `@bbthorson/atproto-cf-auth` (`lib/atproto/auth.ts`): `authorize`
+ * Runs on `@phonicfactory/atproto-cf-auth` (`lib/atproto/auth.ts`): `authorize`
  * normalises and checks the handle, keeps `{ mode: 'login' }` as the flow's
  * context, and returns the nonce cookie that ties the callback to this browser
  * (login CSRF, RFC 6749 § 10.12). The callback hands the verified DID to

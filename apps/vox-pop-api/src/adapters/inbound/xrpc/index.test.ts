@@ -3,7 +3,7 @@ import {
     resetDidKeyCache,
     seedDidKeyCache,
     signServiceAuth,
-} from '@bbthorson/atproto-cf-auth/service-auth';
+} from '@phonicfactory/atproto-cf-auth/service-auth';
 import { VOXPOP_XRPC_NSID } from 'shared/nsid';
 import { createPgHarness } from '../../outbound/postgres/testing/harness.js';
 import { antiphonyOk, makeAntiphonyPost } from '../../../testing/factories.js';

@@ -2,7 +2,7 @@
  * Job 2 — Off-Protocol Identity Verification & Binding contract.
  *
  * Canonical schemas, constants, and pure helpers live in
- * `@bbthorson/switchboard-shared` and are re-exported here so existing Vox Pop
+ * `@phonicfactory/switchboard-shared` and are re-exported here so existing Vox Pop
  * imports keep working with a single source of truth.
  *
  * See `docs/decisions/off-protocol-identity.md`.
@@ -59,4 +59,4 @@ export {
     type GetRoutingInput as GetVoicemailRoutingInput,
     GetRoutingOutputSchema as GetVoicemailRoutingOutputSchema,
     type GetRoutingOutput as GetVoicemailRoutingOutput,
-} from '@bbthorson/switchboard-shared';
+} from '@phonicfactory/switchboard-shared';

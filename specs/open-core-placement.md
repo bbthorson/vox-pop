@@ -10,7 +10,7 @@ last_validated: 2026-12-22
 > ([handbook](https://handbook.opencoreventures.com/startup-manual/fundamentals/buyer-based-open-core)).
 > The tree changes it called for landed with it (§ 7), except free denoise, which waits on
 > Antiphony (§ 8, decision 3). No proprietary feature exists yet. The companion document for the platform is Antiphony's
-> [`specs/open-core-placement.md`](https://github.com/bbthorson/antiphony/blob/master/specs/open-core-placement.md):
+> [`specs/open-core-placement.md`](https://github.com/phonicfactory/antiphony/blob/master/specs/open-core-placement.md):
 > Antiphony is open source plus a managed service, and **Vox Pop is the open-core product.**
 
 ## 1. The position in one paragraph
@@ -229,7 +229,7 @@ entry; and a public page stating rules 1–4 in the buyer's words (`docs/voice.m
    for. This also answers `specs/organizations.md` § 10, question 3.
 3. **Free denoise: shipped 2026-12-22.** Hobby gets Antiphony's RNNoise and Creator Pro keeps
    ElevenLabs isolation, on prompts and on the replies to them, picked per post by Antiphony's
-   processing classes (the processing-classes spec in `bbthorson/antiphony`, contract 0.12.8). The payer's plan picks
+   processing classes (the processing-classes spec in `phonicfactory/antiphony`, contract 0.12.8). The payer's plan picks
    the class (`apps/vox-pop-api/src/lib/denoise-class.ts`); the replier is never the payer.
 4. **CSV contact export is free** when built (`crm.contact-export`).
 5. **Hiding "powered by Vox Pop" is org white-label only.** Widget colours and logo are free.

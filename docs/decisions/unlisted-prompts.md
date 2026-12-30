@@ -53,7 +53,7 @@ profile, but the link is not private").
 
 ## Who else can list them (checked 2026-12-14)
 
-Read from the `bbthorson/antiphony` source and its storage contract tests, not
+Read from the `phonicfactory/antiphony` source and its storage contract tests, not
 against the live API:
 
 - **Another Antiphony tenant cannot.** The acting-actor header is an unverified

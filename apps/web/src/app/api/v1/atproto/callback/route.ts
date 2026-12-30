@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
  * GET /api/v1/atproto/callback
  *
  * Where a browser comes back from the user's authorization server, for both
- * browser flows. `@bbthorson/atproto-cf-auth` (`lib/atproto/auth.ts`) checks the
+ * browser flows. `@phonicfactory/atproto-cf-auth` (`lib/atproto/auth.ts`) checks the
  * code, the state and the nonce cookie that ties the callback to the browser
  * that started it (login CSRF, RFC 6749 § 10.12; the responder flow is bound
  * by its verifier instead), revokes the OAuth tokens, and hands the verified

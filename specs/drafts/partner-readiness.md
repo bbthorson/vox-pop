@@ -9,7 +9,7 @@ last_validated: 2026-10-28
 > Phase 0 is done: 0.1–0.3 on 2026-10-19, 0.4 on 2026-10-20 (#1092). 2.1, the
 > subprocessor page, is built and waiting on Brad's checks before it's linked
 > from anything a partner signs (see 2.1). 2.3 shipped in Antiphony (contract
-> 0.10.0, bbthorson/antiphony#220) and 2.4 is built on it (2026-10-28).
+> 0.10.0, phonicfactory/antiphony#220) and 2.4 is built on it (2026-10-28).
 > Nothing else later is built.
 > **Owner:** Brad. Items marked **(lawyer)** need legal review before they ship.
 > **Partner** means a station, network or brand that airs or reuses listener
@@ -196,7 +196,7 @@ legacy GCS files would remove the last one.
 **2.2 DPA (lawyer).** A standard data processing agreement a partner can sign,
 referencing 2.1.
 
-**2.3 Erasure in Antiphony** (`bbthorson/antiphony`; protocol work belongs
+**2.3 Erasure in Antiphony** (`phonicfactory/antiphony`; protocol work belongs
 there). Add tenant-scoped delete operations:
 - for a post;
 - for its audio blob and everything derived from it: the transcript, renditions
@@ -319,7 +319,7 @@ up:
 | 4 | 1.2–1.4 release on web, embed and phone, and the per-reply record | Claude | step 3 |
 | 5 | 2.1 subprocessor page (built; Brad's checks in 2.1 open) | Claude, Brad checks | nothing (decision 5 made) |
 | 6 | 2.2 DPA | Brad + lawyer | step 5 |
-| 7 | ~~2.3 Antiphony delete operations~~ (done, bbthorson/antiphony#220) | Claude, in `bbthorson/antiphony` | — |
+| 7 | ~~2.3 Antiphony delete operations~~ (done, phonicfactory/antiphony#220) | Claude, in `phonicfactory/antiphony` | — |
 | 8 | ~~2.4 reply and account erasure~~ (built 2026-10-28) | Claude | — |
 | 9 | 3.1 dedicated numbers | Claude, Brad runs the Twilio test | a signed partner |
 | 10 | Phase 4 branding | Claude | a partner who needs it |

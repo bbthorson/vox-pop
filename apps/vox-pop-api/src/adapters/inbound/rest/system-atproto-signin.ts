@@ -31,7 +31,7 @@ import {
  * ## The handle is optional
  *
  * Sign-in proves the DID. The handle is whatever the DID document claims,
- * kept only if it verifies both ways, and `@bbthorson/atproto-cf-auth` drops it
+ * kept only if it verifies both ways, and `@phonicfactory/atproto-cf-auth` drops it
  * when it doesn't, which is common for `did:web` accounts and custom domains
  * mid-setup. apps/web then sends `handle: ''` (or, once it is updated, none),
  * and this route used to 400 on it: the person could not sign in at all. Now

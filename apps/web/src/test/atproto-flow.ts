@@ -3,7 +3,7 @@ import { vi } from 'vitest';
 
 /**
  * Stand-ins for the two things an AT Protocol sign-in talks to, so route tests
- * can run the real `@bbthorson/atproto-cf-auth` flow end to end: start a
+ * can run the real `@phonicfactory/atproto-cf-auth` flow end to end: start a
  * sign-in on one route, finish it on the callback.
  *
  * - {@link fakePds}: the user's authorization server. `authorize` answers with

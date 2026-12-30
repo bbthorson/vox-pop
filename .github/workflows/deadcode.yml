@@ -36,7 +36,7 @@ name: Dead code
 # own eslint.config.mjs, through a resolution knip cannot follow), plus
 # unlisted-dependency and config-hint noise.
 #
-# The sibling repo had already written the lesson down. bbthorson/antiphony's
+# The sibling repo had already written the lesson down. phonicfactory/antiphony's
 # knip.jsonc: "It is deliberately NOT wired into CI: a meaningful share of what
 # it reports on this repo is either a false positive or an `export` keyword
 # that is redundant but harmless, and gating merges on that trades real review

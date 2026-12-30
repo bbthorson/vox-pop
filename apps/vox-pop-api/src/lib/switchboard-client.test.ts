@@ -72,7 +72,7 @@ describe('switchboard-client', () => {
         expect(result).toEqual({ cleared: true });
         expect(capturedMethod).toBe('POST');
         expect(capturedUrl).toBe(
-            `${DEFAULT_SWITCHBOARD_BASE_URL}/xrpc/org.phonicfactory.switchboard.unbindPhone`,
+            `${DEFAULT_SWITCHBOARD_BASE_URL}/xrpc/com.phonicfactory.switchboard.unbindPhone`,
         );
         expect(JSON.parse(capturedBody)).toEqual({ uid: 'user123' });
         expect(capturedAuth.startsWith('Bearer ')).toBe(true);
@@ -80,7 +80,7 @@ describe('switchboard-client', () => {
         const claims = decodeJwtPayload(capturedAuth.slice(7));
         expect(claims.iss).toBe(DEFAULT_VOXPOP_SERVICE_DID);
         expect(claims.aud).toBe(DEFAULT_SWITCHBOARD_SERVICE_DID);
-        expect(claims.lxm).toBe('org.phonicfactory.switchboard.unbindPhone');
+        expect(claims.lxm).toBe('com.phonicfactory.switchboard.unbindPhone');
         expect(typeof claims.jti).toBe('string');
         expect((claims.jti as string).length).toBeGreaterThan(0);
     });

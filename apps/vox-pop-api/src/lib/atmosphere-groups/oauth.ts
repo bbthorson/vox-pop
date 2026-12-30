@@ -6,8 +6,8 @@ import {
     type OAuthSession,
     type SignInErrorEvent,
     type SignInEvent,
-} from '@bbthorson/atproto-cf-auth/server';
-import { grantsScope } from '@bbthorson/atproto-cf-auth/spaces';
+} from '@phonicfactory/atproto-cf-auth/server';
+import { grantsScope } from '@phonicfactory/atproto-cf-auth/spaces';
 import { httpsUrl, type OrgGroupConnection, type OrgGroupSessionStatus } from '@vox-pop/shared/types/records';
 import { z } from 'zod';
 import {
@@ -231,7 +231,7 @@ function drainQueueAfterResponse(orgId: string, options: GroupOAuthClientOptions
 }
 
 /**
- * Build the `@bbthorson/atproto-cf-auth` client for Atmosphere Group sessions.
+ * Build the `@phonicfactory/atproto-cf-auth` client for Atmosphere Group sessions.
  * Returns `null` when `ATPROTO_GROUP_OAUTH_SECRET` is unset or too short.
  */
 export function getGroupOAuthClient(options: GroupOAuthClientOptions = {}): AtprotoAuth | null {
