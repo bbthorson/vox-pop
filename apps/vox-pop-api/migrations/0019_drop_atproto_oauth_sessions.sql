@@ -7,7 +7,7 @@
 -- with apps/web's SESSION_ENCRYPTION_KEY. Nothing ever used them past sign-in:
 -- no code path called a user's PDS.
 --
--- Sign-in moved to `@phonicfactory/atproto-cf-auth` in identity mode (2026-11-22,
+-- Sign-in moved to `@bbthorson/atproto-cf-auth` in identity mode (2026-11-22,
 -- #1139 and #1140), which revokes the OAuth tokens as soon as the DID is proved
 -- and keeps no session. The BFF route that read and wrote this table went with
 -- #1140. What is left is a store of refresh tokens nobody reads, each one still
