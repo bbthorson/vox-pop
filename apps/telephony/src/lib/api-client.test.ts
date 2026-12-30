@@ -60,6 +60,28 @@ describe('apiRequest', () => {
         });
     });
 
+    it('signs and attaches a service-auth Bearer JWT for xrpc requests', async () => {
+        const pair = await crypto.subtle.generateKey(
+            { name: 'ECDSA', namedCurve: 'P-256' },
+            true,
+            ['sign', 'verify'],
+        );
+        const privateJwk = await crypto.subtle.exportKey('jwk', pair.privateKey);
+        vi.stubEnv('TELEPHONY_DID_SIGNING_KEY', JSON.stringify(privateJwk));
+
+        const fn = mockFetch({ body: { default: null, options: [] } });
+        await apiRequest('/xrpc/audio.voxpop.voicemail.getRouting', {
+            method: 'POST',
+            auth: { mode: 'xrpc', lxm: 'audio.voxpop.voicemail.getRouting' },
+            body: { uid: 'u1' },
+        });
+
+        const [url, init] = fn.mock.calls[0];
+        expect(url).toBe(`${BASE}/xrpc/audio.voxpop.voicemail.getRouting`);
+        const auth = (init as RequestInit).headers as Record<string, string>;
+        expect(auth.authorization).toMatch(/^Bearer [A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/);
+    });
+
     it('does not double-wrap a Bearer-prefixed user token', async () => {
         const fn = mockFetch({ body: { success: true } });
 

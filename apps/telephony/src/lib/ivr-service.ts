@@ -5,7 +5,9 @@ import { fetchTwilioRecording, RECORDING_MIME_TYPE } from './twilio-recording.js
 import { sendTransactionalSms } from './twilio-sms.js';
 import { isTwilioPlayable } from './playable-audio.js';
 import { buildRenditionUrl } from './config.js';
+import { isXrpcServiceAuthConfigured } from './xrpc-service-auth.js';
 import type { Defer } from './after-response.js';
+import { VOXPOP_XRPC_NSID } from 'shared/nsid';
 import { ANONYMOUS_REPLIER_UID } from 'shared/types/records';
 import { REPLY_MAX_DURATION_SECONDS } from 'shared/types/audio-limits';
 import {
@@ -195,6 +197,22 @@ async function fetchVoicemailRouting(
     evidence?: { callerPhoneNumber?: string; stirVerstat?: string; forwarded?: boolean },
 ): Promise<VoicemailRouting> {
     try {
+        if (isXrpcServiceAuthConfigured()) {
+            const lxm = VOXPOP_XRPC_NSID.GetVoicemailRouting;
+            return await apiRequest<VoicemailRouting>(`/xrpc/${lxm}`, {
+                method: 'POST',
+                auth: { mode: 'xrpc', lxm },
+                body: {
+                    uid,
+                    ...(evidence?.callerPhoneNumber
+                        ? { callerPhone: evidence.callerPhoneNumber }
+                        : {}),
+                    ...(evidence?.stirVerstat ? { stirVerstat: evidence.stirVerstat } : {}),
+                    ...(evidence?.forwarded !== undefined ? { forwarded: evidence.forwarded } : {}),
+                },
+            });
+        }
+
         const res = await apiRequest<Envelope<VoicemailRouting>>(
             '/api/v1/system/voicemail/routing',
             {
@@ -220,7 +238,9 @@ async function fetchVoicemailRouting(
 }
 
 /**
- * Resolve the caller via Job 2 (`POST /api/v1/system/identity/resolve`).
+ * Resolve the caller via Job 2 (`POST /xrpc/audio.voxpop.identity.resolveOffProtocol`,
+ * falling back to `POST /api/v1/system/identity/resolve` until `TELEPHONY_DID_SIGNING_KEY`
+ * is provisioned).
  * Never collapses identity to a boolean: returns explicit confidence tier,
  * normalized STIR attestation, forwarding flag, and freshness state.
  */
@@ -240,27 +260,40 @@ async function resolveCallerIdentity(
         };
     }
 
+    const requestBody = {
+        channel: 'phone' as const,
+        identifier: callerPhoneNumber,
+        evidence: {
+            ...(stirVerstat ? { stirVerstat } : {}),
+            ...(forwarded !== undefined ? { forwarded } : {}),
+        },
+        createUnverified: true,
+    };
+
     try {
-        const res = await apiRequest<Envelope<OffProtocolIdentityResolution>>(
-            '/api/v1/system/identity/resolve',
-            {
+        let resolution: OffProtocolIdentityResolution;
+        if (isXrpcServiceAuthConfigured()) {
+            const lxm = VOXPOP_XRPC_NSID.ResolveOffProtocolIdentity;
+            resolution = await apiRequest<OffProtocolIdentityResolution>(`/xrpc/${lxm}`, {
                 method: 'POST',
-                auth: { mode: 'system' },
-                body: {
-                    channel: 'phone',
-                    identifier: callerPhoneNumber,
-                    evidence: {
-                        ...(stirVerstat ? { stirVerstat } : {}),
-                        ...(forwarded !== undefined ? { forwarded } : {}),
-                    },
-                    createUnverified: true,
+                auth: { mode: 'xrpc', lxm },
+                body: requestBody,
+            });
+        } else {
+            const res = await apiRequest<Envelope<OffProtocolIdentityResolution>>(
+                '/api/v1/system/identity/resolve',
+                {
+                    method: 'POST',
+                    auth: { mode: 'system' },
+                    body: requestBody,
                 },
-            },
-        );
+            );
+            resolution = res.data;
+        }
         return {
-            ...res.data,
-            uid: res.data.uid ?? ANONYMOUS_CALLER_UID,
-            stirAttestation: res.data.stirAttestation ?? stirAttestation,
+            ...resolution,
+            uid: resolution.uid ?? ANONYMOUS_CALLER_UID,
+            stirAttestation: resolution.stirAttestation ?? stirAttestation,
         };
     } catch (err) {
         // Never fail the call over identity. An un-attributed voicemail the owner

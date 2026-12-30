@@ -25,6 +25,7 @@ describe('telephony app scaffold', () => {
             ok: true,
             sha: 'dev',
             deployedAt: null,
+            didKey: { configured: false, valid: false },
         });
     });
 
