@@ -702,6 +702,13 @@ errors return `{ error, message }`.
   when `did` has no linked account). `screening` is included when `callerPhone`
   is provided, reusing `evaluateCallScreening`.
 
+**`apps/telephony` cutover:** `apps/telephony` serves `GET /.well-known/did.json`
+and automatically switches `resolveOffProtocol` and `getRouting` to `/xrpc/*`
+once `TELEPHONY_DID_SIGNING_KEY` (P-256 private JWK) is bound on
+`vox-pop-telephony` and `did:web:telephony.voxpop.audio` is configured in
+`vox-pop-api`'s `XRPC_SERVICE_AUTH_CALLERS` with role `provision`. Until then,
+it keeps using `/api/v1/system/*` with zero downtime.
+
 ---
 
 ## Summary

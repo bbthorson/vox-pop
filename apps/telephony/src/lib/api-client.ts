@@ -1,4 +1,5 @@
 import { logger } from './logger.js';
+import { signTelephonyXrpcAuth } from './xrpc-service-auth.js';
 
 /**
  * HTTP client for reaching the **Vox Pop BFF** (`@vox-pop/api`) from the
@@ -12,7 +13,7 @@ import { logger } from './logger.js';
  * `system/users/*`, `system/audio/upload`, `system/replies`), so there is
  * nothing left to disambiguate.
  *
- * Two auth modes:
+ * Auth modes:
  *
  *   - **`user`** — forward an end-user's bearer token (received on an inbound
  *     user-auth route in telephony). Used for routes that mutate a specific
@@ -24,11 +25,16 @@ import { logger } from './logger.js';
  *     telephony resolves the inbound number → uid, and writes the captured
  *     voicemail as a reply — all system-auth.
  *
+ *   - **`xrpc`** — ES256 ATProto inter-service JWT signed by
+ *     `TELEPHONY_DID_SIGNING_KEY` for `/xrpc/*` procedures (`lxm`-bound with
+ *     random `jti`).
+ *
  * Config:
  *   - `VOXPOP_API_BASE_URL` — required, no default.
  *   - `SYSTEM_AUTH_TOKEN_TELEPHONY` — required for system-auth requests. A missing env var
  *     throws a config-shaped error before any HTTP call, so the mistake surfaces
  *     as a 500 in the inbound route rather than a confusing upstream 401.
+ *   - `TELEPHONY_DID_SIGNING_KEY` — required for `xrpc` requests.
  *
  * Envelope handling: this helper exposes the parsed JSON verbatim — unwrapping
  * `{success, data}` is the caller's job, because the envelope key still differs
@@ -60,6 +66,7 @@ export class ApiClientError extends Error {
 type AuthMode =
     | { mode: 'user'; bearer: string }
     | { mode: 'system' }
+    | { mode: 'xrpc'; lxm: string }
     | { mode: 'none' };
 
 interface ApiRequestOptions {
@@ -111,7 +118,7 @@ function resolveSystemToken(): string {
     return token;
 }
 
-function buildAuthHeader(auth: AuthMode): string | null {
+async function buildAuthHeader(auth: AuthMode): Promise<string | null> {
     switch (auth.mode) {
         case 'user':
             // Caller passes the raw token string (without the "Bearer " prefix).
@@ -120,6 +127,8 @@ function buildAuthHeader(auth: AuthMode): string | null {
             return auth.bearer.startsWith('Bearer ') ? auth.bearer : `Bearer ${auth.bearer}`;
         case 'system':
             return `Bearer ${resolveSystemToken()}`;
+        case 'xrpc':
+            return `Bearer ${await signTelephonyXrpcAuth(auth.lxm)}`;
         case 'none':
             return null;
     }
@@ -132,7 +141,7 @@ export async function apiRequest<T = unknown>(path: string, options: ApiRequestO
     const headers: Record<string, string> = {
         accept: 'application/json',
     };
-    const authHeader = buildAuthHeader(options.auth);
+    const authHeader = await buildAuthHeader(options.auth);
     if (authHeader) headers.authorization = authHeader;
     // Only for JSON — a multipart body must let `fetch` set Content-Type itself.
     if (options.body !== undefined) {

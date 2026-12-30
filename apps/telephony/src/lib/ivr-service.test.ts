@@ -686,4 +686,62 @@ describe('handleRecordingComplete', () => {
             await ivr.resolveUserFromCall({ toAddress: 'sips:bbthorson.bsky.social@sip.voxpop.audio' }),
         ).toEqual({ id: 'u-bb', handle: 'bbthorson.bsky.social', displayName: 'Ben' });
     });
+
+    it('uses /xrpc/* with service-auth when TELEPHONY_DID_SIGNING_KEY is configured', async () => {
+        const pair = await crypto.subtle.generateKey(
+            { name: 'ECDSA', namedCurve: 'P-256' },
+            true,
+            ['sign', 'verify'],
+        );
+        const privateJwk = await crypto.subtle.exportKey('jwk', pair.privateKey);
+        vi.stubEnv('TELEPHONY_DID_SIGNING_KEY', JSON.stringify(privateJwk));
+
+        routeApi({
+            '/xrpc/audio.voxpop.voicemail.getRouting': {
+                default: DEFAULT_TARGET,
+                options: [EXT_TARGET],
+                screening: { action: 'allow_bypass', matchedRuleId: 'r1', reason: 'allowlist_attested' },
+            },
+            '/xrpc/audio.voxpop.identity.resolveOffProtocol': {
+                uid: 'uid_xrpc',
+                confidence: 'carrier_attested',
+                stirAttestation: 'passed_a',
+                stale: false,
+                created: false,
+            },
+        });
+
+        await ivr.handleIncomingCall({
+            toAddress: 'sip:alice@voxpop',
+            callerPhoneNumber: '+15551234567',
+            stirVerstat: 'TN-Validation-Passed-A',
+        });
+        expect(callTo('/xrpc/audio.voxpop.voicemail.getRouting').options).toMatchObject({
+            method: 'POST',
+            auth: { mode: 'xrpc', lxm: 'audio.voxpop.voicemail.getRouting' },
+            body: {
+                uid: 'owner',
+                callerPhone: '+15551234567',
+                stirVerstat: 'TN-Validation-Passed-A',
+            },
+        });
+
+        await ivr.handleRecordingComplete({
+            ...ctx,
+            stirVerstat: 'TN-Validation-Passed-A',
+        });
+        expect(callTo('/xrpc/audio.voxpop.identity.resolveOffProtocol').options).toMatchObject({
+            method: 'POST',
+            auth: { mode: 'xrpc', lxm: 'audio.voxpop.identity.resolveOffProtocol' },
+            body: {
+                channel: 'phone',
+                identifier: ctx.callerPhoneNumber,
+                evidence: { stirVerstat: 'TN-Validation-Passed-A' },
+                createUnverified: true,
+            },
+        });
+        expect(callTo('/api/v1/system/replies').options).toMatchObject({
+            body: { authorUid: 'uid_xrpc' },
+        });
+    });
 });

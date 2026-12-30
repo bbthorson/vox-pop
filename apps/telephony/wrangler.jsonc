@@ -171,6 +171,12 @@
     //   npx wrangler secret put TWILIO_ACCOUNT_SID  --name vox-pop-telephony
     //   npx wrangler secret put TWILIO_AUTH_TOKEN   --name vox-pop-telephony
     //   npx wrangler secret put TWILIO_PHONE_NUMBER --name vox-pop-telephony
+    //   npx wrangler secret put TELEPHONY_DID_SIGNING_KEY --name vox-pop-telephony
+    //     (optional P-256 private JWK; when set, publishes /.well-known/did.json
+    //     and switches resolveOffProtocol + getRouting to /xrpc/* service-auth.
+    //     Pair with `did:web:telephony.voxpop.audio` granted role `provision`
+    //     in vox-pop-api's XRPC_SERVICE_AUTH_CALLERS. Optional vars
+    //     TELEPHONY_SERVICE_DID and VOXPOP_SERVICE_DID override defaults.)
     //
     // TWILIO_AUTH_TOKEN is the webhook-signature key as well as the API
     // credential, so a wrong value fails BOTH directions at once — outbound
