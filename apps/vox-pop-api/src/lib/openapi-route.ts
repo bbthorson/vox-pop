@@ -1,4 +1,4 @@
-import { createRoute } from '@hono/zod-openapi';
+import { createRoute, type RouteConfig } from '@hono/zod-openapi';
 import { errorResponse } from './openapi-envelopes.js';
 import { effectsOf, type RouteEffect } from './route-effects.js';
 import { ERROR_CODES, isErrorCode, type ErrorCode } from './error-codes.js';
@@ -237,6 +237,12 @@ function derivedAccess(
 }
 
 /**
+ * `createRoute`'s own check, which the library doesn't export: a misspelled key
+ * such as `middlewares` is a type error. Keep it the same as the library's.
+ */
+type NoUnknownKeys<R> = { [K in Exclude<keyof R, keyof RouteConfig | 'getRoutingPath'>]: never };
+
+/**
  * Typed passthrough to `createRoute` with the derived responses, audiences and
  * security merged in.
  *
@@ -244,7 +250,7 @@ function derivedAccess(
  * `app.openapi(route, handler)` still type-checks the handler exactly as it
  * did with a bare `createRoute`.
  */
-export function createAppRoute<R extends Parameters<typeof createRoute>[0]>(config: R) {
+export function createAppRoute<R extends Parameters<typeof createRoute>[0]>(config: R & NoUnknownKeys<R>) {
     const label = `${config.method.toUpperCase()} ${config.path} (${config.operationId ?? 'no operationId'})`;
     const { audiences, security } = derivedAccess(config as unknown as Parameters<typeof derivedAccess>[0], label);
     const middleware = (config as { middleware?: unknown }).middleware;
@@ -266,5 +272,5 @@ export function createAppRoute<R extends Parameters<typeof createRoute>[0]>(conf
         'x-voxpop-audiences': audiences,
         ...(errorCodes ? { 'x-voxpop-error-codes': errorCodes } : {}),
         responses,
-    } as R);
+    } as R & NoUnknownKeys<R>);
 }
