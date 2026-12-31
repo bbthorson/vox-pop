@@ -75,7 +75,7 @@ const CreateRecordResultSchema = z.object({
 async function callGroupHostXrpc(
     session: OAuthSession,
     orgId: string,
-    path: string,
+    path: `/${string}`,
     body: unknown,
 ): Promise<GroupHostResult<unknown>> {
     return sendToGroupHost(session, orgId, path, {
@@ -98,7 +98,7 @@ async function refreshWasInterrupted(session: OAuthSession, res: Response): Prom
 async function sendToGroupHost(
     session: OAuthSession,
     orgId: string,
-    path: string,
+    path: `/${string}`,
     request: { contentType: string; body: BodyInit; timeoutMs: number },
 ): Promise<GroupHostResult<unknown>> {
     let res: Response;
@@ -289,7 +289,7 @@ export async function putGroupReplyRecord(input: {
 }
 
 async function writeGroupReplyRecord(
-    path: string,
+    path: `/${string}`,
     input: {
         session: OAuthSession;
         orgId: string;
