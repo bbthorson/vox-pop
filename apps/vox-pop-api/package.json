@@ -47,7 +47,7 @@
   "devDependencies": {
     "@atproto/lexicon": "^0.7.24",
     "@electric-sql/pglite": "^0.6.4",
-    "@eslint/js": "^9.39.5",
+    "@eslint/js": "^10.0.1",
     "@types/node": "^26.6.11",
     "esbuild": "^0.28.2",
     "eslint": "^9.39.5",
