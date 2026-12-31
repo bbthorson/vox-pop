@@ -18,9 +18,9 @@ import { logger } from './logger.js';
  * `APP_DID_SIGNING_KEY` (`iss: did:web:did.voxpop.audio`).
  */
 
-export const DEFAULT_SWITCHBOARD_BASE_URL = 'https://switchboard.bbthorson.workers.dev';
+export const DEFAULT_SWITCHBOARD_BASE_URL = 'https://switchboard.phonicfactory.com';
 export const DEFAULT_SWITCHBOARD_SERVICE_DID =
-    'did:web:switchboard.bbthorson.workers.dev#switchboard';
+    'did:web:switchboard.phonicfactory.com#switchboard';
 export const DEFAULT_VOXPOP_SERVICE_DID = 'did:web:did.voxpop.audio';
 
 export { SwitchboardClient, SwitchboardError };

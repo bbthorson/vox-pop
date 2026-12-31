@@ -703,8 +703,8 @@ errors return `{ error, message }`.
   is provided, reusing `evaluateCallScreening`.
 
 **Switchboard cutover (Phase 2 Step 3):** `apps/telephony` was retired and telephony
-cut over to `https://switchboard.bbthorson.workers.dev` (`did:web:switchboard.bbthorson.workers.dev`).
-Configure `did:web:switchboard.bbthorson.workers.dev` in `vox-pop-api`'s
+cut over to `https://switchboard.phonicfactory.com` (`did:web:switchboard.phonicfactory.com`).
+Configure `did:web:switchboard.phonicfactory.com` in `vox-pop-api`'s
 `XRPC_SERVICE_AUTH_CALLERS` with role `provision` so Switchboard can call
 `/xrpc/audio.voxpop.telephony.*` callbacks (`ingestRecording`,
 `handleForwardingVerification`, `handleCallerSmsConfirm`).

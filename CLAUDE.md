@@ -139,7 +139,7 @@ adding a rule to `.oxlintrc.json`, check ESLint does not own it already.
 |------|-----------|------|
 | **Platform** | Antiphony (`api.antiphony.dev`, **separate repo**) | Canonical audio posts/replies/blobs, the atproto lexicon layer, audio processing. Called by the BFF over HTTP. Not in this repo. |
 | **App API (BFF)** | `apps/vox-pop-api/` (Hono on a Cloudflare Worker) | App-layer composition; owns app data in Neon Postgres. The single API origin for every client. |
-| **Hosted** | Switchboard (`https://switchboard.bbthorson.workers.dev`, **separate repo**) | Shared Twilio/telephony service; calls `/xrpc/audio.voxpop.telephony.*` (`apps/telephony/` retired in Phase 2 Step 3). |
+| **Hosted** | Switchboard (`https://switchboard.phonicfactory.com`, **separate repo**) | Shared Twilio/telephony service; calls `/xrpc/audio.voxpop.telephony.*` (`apps/telephony/` retired in Phase 2 Step 3). |
 | **Clients** | `apps/web/`, `apps/public/`, `apps/embed/`, `apps/mobile/` | UI surfaces; pure HTTP consumers of the BFF. |
 
 There are no background jobs, no Firestore triggers and no transcoder in this

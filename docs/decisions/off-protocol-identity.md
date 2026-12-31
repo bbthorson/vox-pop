@@ -29,7 +29,7 @@ Ordered from weakest to strongest (`packages/shared/types/off-protocol-identity.
 - **Stage 1 XRPC boundary (live):** `apps/vox-pop-api/src/adapters/inbound/xrpc/index.ts` mounts a plain `Hono` router at `/xrpc` (excluded from OpenAPI) secured with `@phonicfactory/atproto-cf-auth/service-auth` (`apps/vox-pop-api/src/middleware/xrpc-service-auth.ts`, `seen_tokens` replay guard in migration `0039_xrpc_service_auth_replay.sql`):
   - `POST /xrpc/audio.voxpop.identity.resolveOffProtocol` — defaults `createUnverified` to `false` (unlike the internal telephony route) so external callers cannot accidentally create orphan unverified user rows; `createUnverified: true` is rejected with `403` unless the caller holds the `provision` role in `XRPC_SERVICE_AUTH_CALLERS`.
   - `POST /xrpc/audio.voxpop.voicemail.getRouting` — accepts `{ did }` or `{ uid }` (XOR) plus optional `{ callerPhone, stirVerstat, forwarded }` and returns `{ default, options, screening? }` directly.
-  - All data stays in `apps/vox-pop-api`'s existing Neon Postgres. **Phase 2 Step 3** retired `apps/telephony` and cut telephony over to the standalone Switchboard service (`https://switchboard.bbthorson.workers.dev`), with recording/verification/SMS-confirm callbacks arriving at `/xrpc/audio.voxpop.telephony.*`.
+  - All data stays in `apps/vox-pop-api`'s existing Neon Postgres. **Phase 2 Step 3** retired `apps/telephony` and cut telephony over to the standalone Switchboard service (`https://switchboard.phonicfactory.com`), with recording/verification/SMS-confirm callbacks arriving at `/xrpc/audio.voxpop.telephony.*`.
 
 ## Call screening & voicemail policy
 
