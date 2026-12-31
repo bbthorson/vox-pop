@@ -174,117 +174,45 @@ jobs:
       if: steps.filter.outputs.code == 'true'
       run: npm ci
 
-    # THESE TWO STEPS MUST STAY FIRST, immediately after `npm ci`.
+    # Every core check, in the order package.json's `verify` lists them. Add or
+    # change a check THERE, never here: the same command runs on a laptop and on
+    # any other CI. (phonicfactory/.github, FACTORY.md § 2)
     #
-    # Nothing in CI ever ran a production build, so the only thing that
-    # exercised it was the deploy — after merge. #825 added bare
-    # `@vox-pop/shared` imports (the package resolves through `exports` into
-    # `dist/`, which no install step builds), and every deploy failed for six
-    # consecutive merges while CI stayed green the whole time. Production ran a
-    # build from before #825 for that entire window.
+    # ⚠️ THE ORDER INSIDE `verify` IS LOAD-BEARING:
     #
-    # The ordering is the whole point. `pretypecheck` runs `build:packages`, so
-    # once the Typecheck step has run, `packages/*/dist` exists and a build check
-    # below it would pass even with the dependency genuinely unbuildable from a
-    # clean checkout. (`pretest` runs the same command, which is why the test
-    # step below passes `--ignore-scripts` — see the note there.) Run from a bare
-    # `npm ci` these mirror what the deploys actually do:
+    #   1. The BFF Worker bundle (`build:cf`) runs FIRST, straight after
+    #      `npm ci`, with no `packages/*/dist` anywhere. #825 added bare
+    #      `@vox-pop/shared` imports that only resolved once something had built
+    #      `dist/`, and every deploy failed for six merges while CI stayed green.
+    #      `typecheck` builds the packages, so a bundle check after it would pass
+    #      even with that bug present. The same failure in apps/web is caught by
+    #      `cloudflare-web-build` below.
+    #   2. `typecheck` runs before the tests, because its `pretypecheck` hook
+    #      builds the packages the suites import. The tests pass
+    #      `--ignore-scripts` so `pretest` doesn't build all five a second time.
+    #      No workspace has a `pretest` of its own; if one is added, run it
+    #      explicitly in `verify` rather than dropping the flag.
     #
-    #   - BFF first, with no dist anywhere: wrangler bundles the workspace from
-    #     SOURCE via tsconfig path aliases, so a bare import with no matching
-    #     alias fails here exactly as it does in the deploy.
-    #   - Then apps/web, which brings its own `prebuild` → `build:packages`.
+    # `-- --coverage` reaches the root `vitest run`. Coverage only reports, with
+    # no thresholds, so it can't fail a PR on a number.
     #
-    # This was `npm run build -w @vox-pop/api` — esbuild, mirroring the Cloud Run
-    # Dockerfile — until the BFF became a Worker and both the Dockerfile and the
-    # esbuild config were deleted. The bundler changed; the bug it catches did
-    # not, so the step is repointed rather than dropped.
-    - name: Build BFF Worker bundle (clean workspace)
+    # If a generated-file check fails, regenerate and commit:
+    #   - OpenAPI snapshot:    npm run openapi -w @vox-pop/api
+    #   - mobile theme tokens: npm run theme -w @vox-pop/mobile
+    #   - brand icons:         npm run icons
+    - name: Verify
       if: steps.filter.outputs.code == 'true'
-      run: npm run build:cf -w @vox-pop/api
-
-    # The App Hosting build step that used to sit here was DELETED 2026-08-15,
-    # when the App Hosting backends were retired. It ran `npm run build` to keep
-    # the Phase 5 rollback target building; with no backend to roll back to,
-    # that was a build check for a host that no longer exists. Its own comment
-    # named this as the trigger to delete rather than restore it.
-    #
-    # Both things it guarded are still covered on every PR:
-    #   - "does a production build work from a bare `npm ci`" — the BFF build
-    #     above still runs first, from the same clean workspace.
-    #   - "do bare `@vox-pop/shared` imports resolve through `exports` into
-    #     `dist/`" (the #825 failure) — `cloudflare-web-build` runs `build:cf`,
-    #     which runs `build:packages:web` then `next build` against the same
-    #     package `exports`, and gates the LIVE deploy path.
-    - name: Run Lint
-      if: steps.filter.outputs.code == 'true'
-      run: npm run lint
-
-    # Type safety is non-negotiable per CLAUDE.md, but nothing enforced it on a
-    # PR until now — only the Next.js build (which runs at deploy time, after
-    # merge) ever typechecked apps/web, and nothing typechecked the BFF at all.
-    - name: Typecheck
-      if: steps.filter.outputs.code == 'true'
-      run: npm run typecheck
-
-    # Runs every workspace suite, not just apps/web. Before this, 8 of the 9
-    # suites in the monorepo — including all 529 BFF tests — were invisible to CI.
-    #
-    # `--ignore-scripts` SKIPS `pretest`, and that is the entire point: `pretest`
-    # and `pretypecheck` are the same command (`build:packages`), so without this
-    # every run builds the five workspace packages TWICE — ~30s of runner time
-    # for a byte-identical result. The `Typecheck` step above already ran it, so
-    # `packages/*/dist` is present and current by the time this line runs.
-    #
-    # Two things this depends on, both true today and both worth re-checking if
-    # you move steps around:
-    #   1. Typecheck MUST stay above this. Reorder them and the suite runs
-    #      against stale or missing `dist/`, which fails as a confusing import
-    #      error rather than an honest one.
-    #   2. The vitest suites run as projects of ONE root `vitest run` (see
-    #      the root vitest.config.ts), so a workspace's own `test` script — and
-    #      any `pretest` it grew — is never invoked here at all; and npm
-    #      propagates `--ignore-scripts` to the `npm run test -w
-    #      @vox-pop/design-tokens` child, which skips its hooks too. No
-    #      workspace has a `pretest` (verified). If one is ever added, run it
-    #      explicitly here rather than dropping this flag and paying for the
-    #      double build again. `scripts/check-test-workspaces.mjs`, the first
-    #      thing `npm test` runs, fails if a workspace's suite is not covered.
-    #
-    # The package.json hooks are deliberately left alone: they are what makes a
-    # bare `npm test` work from a clean tree locally, which is worth keeping.
-    #
-    # `-- --coverage` lands on the final `vitest run` of the root `test`
-    # script (npm appends extra args to the end of the script string). The
-    # coverage settings live in the root vitest.config.ts; they are
-    # report-only — no thresholds — so this cannot fail a PR on a number.
-    - name: Run Tests
-      if: steps.filter.outputs.code == 'true'
-      run: npm run test --ignore-scripts -- --coverage
+      run: npm run verify
 
     # Per-workspace coverage table on the run's summary page. `always()` so a
-    # red suite still shows what it covered; skipped quietly if the test step
+    # red suite still shows what it covered; skipped quietly if the tests
     # never got far enough to write the report.
     - name: Coverage summary
       if: always() && steps.filter.outputs.code == 'true' && hashFiles('coverage/coverage-summary.json') != ''
       run: node scripts/coverage-summary.mjs
 
-    # The BFF's OpenAPI document is generated from its Zod route definitions and
-    # committed at apps/vox-pop-api/openapi.json, so a contract change shows up
-    # as a reviewable diff. The public subset (`api`-audience routes plus the
-    # flagged anonymous entry points) is committed beside it as
-    # openapi.public.json. This regenerates both and fails if either committed
-    # snapshot no longer matches the code — without it the snapshot rots silently, which
-    # is the one failure the whole "commit the spec" approach exists to prevent.
-    #
-    # Fix a failure by running `npm run openapi -w @vox-pop/api` and committing
-    # the result.
-    - name: Check OpenAPI snapshot is current
-      if: steps.filter.outputs.code == 'true'
-      run: npm run openapi:check -w @vox-pop/api
-
-    # The snapshot check above proves openapi.public.json matches the code. This
-    # one proves a CHANGE to it was versioned: if the file differs from master's
+    # `verify` proves openapi.public.json matches the code. This step, which needs
+    # master to compare with and so can't live in `verify`, proves a CHANGE to it was versioned: if the file differs from master's
     # copy, PUBLIC_OPENAPI_INFO.version must have increased and
     # CHANGELOG.public.md must have an entry for it. The bump then lands in the
     # same diff as the change, instead of being a checklist item someone forgets.
@@ -300,33 +228,6 @@ jobs:
         git fetch --no-tags --depth=1 origin master
         npm run openapi:version-check -w @vox-pop/api -- FETCH_HEAD
 
-    # Same idiom as the OpenAPI check above, for a different generated artifact.
-    # apps/mobile's palette is generated from packages/design-tokens into two
-    # COMMITTED files (src/styles/tokens.css, src/theme.generated.ts) — committed
-    # because Metro has no build step that could produce them, and because the
-    # hex values are worth reviewing in a diff.
-    #
-    # That makes them driftable: editing the design tokens without regenerating
-    # leaves mobile rendering last month's colours, and nothing else would ever
-    # notice. This regenerates and fails if the committed output moved.
-    #
-    # Fix a failure by running `npm run theme -w @vox-pop/mobile` and committing.
-    - name: Check mobile theme tokens are current
-      if: steps.filter.outputs.code == 'true'
-      run: npm run theme:check -w @vox-pop/mobile
-
-    # Same idiom again, for the brand mark. Every favicon, PWA icon and
-    # apps/mobile asset is generated from one geometry and BRAND_COLORS.primary
-    # by scripts/generate-icons.mjs. Hand-editing them is how the old mark kept
-    # a coral two token changes stale, and how apps/mobile shipped the retired
-    # waveform for months. resvg-wasm renders identically on every platform, so
-    # a PNG committed from a laptop diffs clean here.
-    #
-    # Fix a failure by running `npm run icons` and committing.
-    - name: Check brand icons are current
-      if: steps.filter.outputs.code == 'true'
-      run: npm run icons:check
-
     # Bundles the mobile app's JavaScript the way Metro does on a device, in
     # ~15 seconds. Nothing else in this job runs Metro's transformers, so a
     # toolchain break in them is invisible to typecheck, lint and tests: the
@@ -335,7 +236,7 @@ jobs:
     # mobile bundle failed for a month until the opt-in Mobile E2E run tripped
     # on it ("global.css: failed to deserialize; expected an object-like struct
     # named Specifier"). A hard gate, unlike expo-doctor below: a bundle that
-    # does not build is not advisory. Runs after Typecheck, whose
+    # does not build is not advisory. Runs after `verify`, whose
     # `pretypecheck` has already built the workspace packages.
     - name: Bundle the mobile app (Metro, Android)
       if: steps.filter.outputs.mobile == 'true'
@@ -378,7 +279,7 @@ jobs:
   # by `npm run build`, so an OpenNext-only break — a route the adapter cannot
   # bundle, a `node:` import that needs a compat flag, a size regression — lands
   # on master green and fails in Workers Builds after merge. That is the same
-  # shape of gap the two steps at the top of `build` were added to close.
+  # shape of gap the clean bundle at the start of `verify` was added to close.
   #
   # A SEPARATE JOB, not a step, for two reasons: it runs in parallel instead of
   # adding a second Next build to an already-long critical path, and a
