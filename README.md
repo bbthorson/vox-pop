@@ -9,7 +9,7 @@ Vox Pop is an engagement and productivity tool for content creators, podcasters,
 Vox Pop follows an **open-core** model with a clean separation between open and hosted tiers:
 
 - **Open core (MIT, public)** — Maintained in the independent repository [github.com/phonicfactory/antiphony](https://github.com/phonicfactory/antiphony) (deployed at `api.antiphony.dev`), which publishes the platform contract as `@phonicfactory/antiphony-shared` on npm.
-- **Hosted product (this monorepo)** — `apps/web/` (creator dashboard on Cloudflare Workers), `apps/public/` (marketing + audience capture on Cloudflare Pages/Workers), `apps/embed/` (recording widget), `apps/vox-pop-api/` (Hono BFF gateway on Cloudflare Workers with Postgres/PGlite + R2), and `apps/mobile/` (Expo client). Telephony is delegated to the shared Switchboard service (`https://switchboard.bbthorson.workers.dev`; `apps/telephony/` was retired in Phase 2 Step 3).
+- **Hosted product (this monorepo)** — `apps/web/` (creator dashboard on Cloudflare Workers), `apps/public/` (marketing + audience capture on Cloudflare Pages/Workers), `apps/embed/` (recording widget), `apps/vox-pop-api/` (Hono BFF gateway on Cloudflare Workers with Postgres/PGlite + R2), and `apps/mobile/` (Expo client). Telephony is delegated to the shared Switchboard service (`https://switchboard.phonicfactory.com`; `apps/telephony/` was retired in Phase 2 Step 3).
 
 See [FEATURES.md](docs/FEATURES.md) for the per-feature openness map.
 
@@ -35,7 +35,7 @@ apps/web / apps/public / apps/embed / apps/mobile (Clients)
 apps/vox-pop-api (Hono BFF Gateway) ──HTTP──► api.antiphony.dev (Antiphony Platform)
    ├─ Composes composed-views                       ├─ Canonical posts/profiles
    ├─ Accesses App-Enrichments & CRM                └─ Signed Storage CDN URLs
-   ├─ Delegates Twilio to Switchboard (switchboard.bbthorson.workers.dev)
+   ├─ Delegates Twilio to Switchboard (switchboard.phonicfactory.com)
    ├─ Session JWT authority & refresh token rotation
    └─ AI reply scoring (Clef on Workers AI)
                    │
@@ -51,7 +51,7 @@ apps/vox-pop-api (Hono BFF Gateway) ──HTTP──► api.antiphony.dev (Antip
 - **Creator Dashboard:** Next.js (App Router) on Cloudflare Workers (`apps/web`).
 - **Public & Marketing:** Astro 7 on Cloudflare Pages/Workers (`apps/public`).
 - **Embed Widget:** Vite SPA on Cloudflare Pages/Workers (`apps/embed`) + React primitives (`packages/brand-ui`).
-- **Telephony Service:** Shared Switchboard Worker (`https://switchboard.bbthorson.workers.dev`) via `@phonicfactory/switchboard-client`.
+- **Telephony Service:** Shared Switchboard Worker (`https://switchboard.phonicfactory.com`) via `@phonicfactory/switchboard-client`.
 - **Mobile Client:** React Native / Expo with offline op-sqlite store (`apps/mobile`).
 - **AI Enrichment:** Cloudflare's Clef decision model on Workers AI via the BFF's `AI` binding (`@cf/cloudflare/clef-flash`; `CLEF_MODEL=clef` for the larger one) — sentiment, energy and engagement scores from the Antiphony transcript (`apps/vox-pop-api/src/lib/reply-scorer.ts`). Transcription itself runs on Antiphony.
 - **Contracts & Validation:** Zod schemas and codecs in `@vox-pop/shared` (`packages/shared`).

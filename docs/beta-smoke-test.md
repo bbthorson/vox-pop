@@ -27,7 +27,7 @@ apps/public serves the apex, and share links point there
 | Inbox / dashboard | `apps/web` | `inbox.voxpop.audio` |
 | API (BFF) | `apps/vox-pop-api` | `api.voxpop.audio` |
 | Embed widget (`widget.js` + iframe) | `apps/embed` | `embed.voxpop.audio` |
-| Telephony (Twilio webhooks, call forwarding) | Switchboard (separate repo) | `switchboard.bbthorson.workers.dev` |
+| Telephony (Twilio webhooks, call forwarding) | Switchboard (separate repo) | `switchboard.phonicfactory.com` |
 | Audio (canonical blobs, `embed.url`) | Antiphony (separate repo) | `api.antiphony.dev` |
 
 ## A. Config / domain drift (the silent killers) — check first
