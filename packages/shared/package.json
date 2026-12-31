@@ -134,7 +134,7 @@
   },
   "//tsdown": "Declared HERE, on the package that runs it, never at the root. Workers Builds installs SCOPED to one app (`npm ci --workspace=apps/<app>`, no workspace root), so a root-level devDependency never lands there; a workspace dependency's devDependencies are installed with it, which makes this the one placement that survives every install shape. The same holds for anything tsdown needs at build time: its Rolldown is a regular dependency of tsdown, so it arrives with it. (This replaced tsup, whose `bundle-require` resolved an esbuild PEER from the root and needed an `esbuild` declaration here and at the root to survive scoped installs.)",
   "devDependencies": {
-    "@eslint/js": "^9.39.5",
+    "@eslint/js": "^10.0.1",
     "@types/js-yaml": "^4.0.9",
     "@types/node": "^26.6.11",
     "eslint": "^9.39.5",
