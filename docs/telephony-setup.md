@@ -86,7 +86,9 @@ by carrier, so confirm with the specific carrier:
 On the `<TWILIO_PHONE_NUMBER>` number in the Twilio console → **Voice & Fax**:
 
 - **A call comes in:** Webhook, **HTTP POST**, pointed at
-  `https://telephony.voxpop.audio/webhooks/sip`.
+  `https://switchboard.phonicfactory.com/webhooks/twilio/voice?ownerDid=<url-encoded DID>`.
+- **A message comes in:** Webhook, **HTTP POST**, pointed at
+  `https://switchboard.phonicfactory.com/webhooks/twilio/sms`.
 - Leave the status-callback fields default; the IVR drives the rest of the call
   via the TwiML it returns (the gather/record callbacks are relative and resolve
   against that same host).
@@ -120,7 +122,7 @@ defaulting to `1` (NANP) when unset — deliberately a value rather than
 destination must not mean *any destination on earth*. It fails the request
 before the Twilio API call, so an attempt costs nothing, lands in our logs with
 the number that was tried, and shows the user a clear refusal instead of a
-Twilio error code. See `apps/telephony/src/lib/geo-permissions.ts`.
+Twilio error code.
 
 Neither replaces the other. Adding a country means changing both.
 
@@ -148,73 +150,22 @@ risk bounded by the outage.
 
 ## Deploy prerequisites
 
-Three things ops must set (the code path itself is done as of PR-E4). Items 1–2
-are for a real inbound **call** to complete; item 3 is for the dashboard's
-**Settings → call-forwarding setup UI** to reach the service at all:
+Calls and texts are handled by [Switchboard](https://github.com/phonicfactory/switchboard),
+a separate repo. The old telephony Worker was deleted on 2026-12-31. For a real
+call to complete:
 
-1. **`TELEPHONY_PUBLIC_BASE_URL` on the Cloud Run service** = its own public
-   origin, `https://telephony.voxpop.audio`. Required for the
-   webhook URLs telephony hands Twilio out-of-band (the verify-callback during
-   forwarding setup, and a dedicated number's voice URL); it also pins the URL
-   the signature check reconstructs. Set once:
+1. **The Twilio webhooks** point at Switchboard (above).
+2. **Switchboard's `TWILIO_AUTH_TOKEN`** is the account's primary Auth Token.
+   Anything else makes every call fail its signature check with a 403.
+3. **`XRPC_SERVICE_AUTH_CALLERS` on `vox-pop-api`** lists
+   `did:web:switchboard.phonicfactory.com` with role `provision`, so Switchboard
+   can deliver recordings (`docs/system-api.md`).
 
-   ```bash
-   gcloud run services update vox-pop-telephony \
-     --project vox-pop-simple --region us-east4 \
-     --update-env-vars TELEPHONY_PUBLIC_BASE_URL=https://telephony.voxpop.audio
-   # ^ historical: telephony now runs as a Cloudflare Worker. This value lives in
-   #   apps/telephony/wrangler.jsonc and ships with `wrangler deploy`, not gcloud.
-   ```
+## How authentication works
 
-2. **The Twilio console webhook** pointed at `/webhooks/sip` (above).
-
-3. **`ALLOWED_ORIGINS` on the Cloud Run service** = the dashboard origins allowed
-   to make browser-direct calls. The `CallForwardingSetup` component calls
-   telephony **cross-origin** (`authenticatedApi.telephony` → the
-   `NEXT_PUBLIC_TELEPHONY_BASE_URL` host), so telephony's CORS allowlist must
-   include the dashboard origin (`https://inbox.voxpop.audio`). **When unset,
-   `parseAllowedOrigins()` falls back to `http://localhost:9002` only** — the
-   production origin is not on it, so the browser's CORS preflight to
-   `/users/me/call-forwarding` is rejected and the Settings UI shows a bare
-   **"Failed to fetch"** (a network/CORS error, distinct from a 404). Mirror the
-   BFF's `ALLOWED_ORIGINS` (set on the `vox-pop-api` Cloud Run service; read it
-   with `gcloud run services describe`). Because the value contains commas,
-   use a gcloud alternate delimiter (`^##^`) so it isn't split into separate
-   vars:
-
-   ```bash
-   gcloud run services update vox-pop-telephony \
-     --project vox-pop-simple --region us-east4 \
-     --update-env-vars "^##^ALLOWED_ORIGINS=https://voxpop.audio,https://inbox.voxpop.audio,https://voxpop.phonicfactory.com,https://vox-pop--vox-pop-simple.us-east4.hosted.app,http://localhost:9002,http://localhost:5173"
-   ```
-
-   Confirm what the service currently has (empty output ⇒ unset ⇒ the
-   localhost-only fallback is in effect):
-
-   ```bash
-   gcloud run services describe vox-pop-telephony \
-     --project vox-pop-simple --region us-east4 \
-     --format="value(spec.template.spec.containers[0].env)" | tr ',' '\n' | grep -i ALLOWED_ORIGINS
-   ```
-
-   Or reproduce the failing preflight directly — a healthy response echoes
-   `access-control-allow-origin: https://inbox.voxpop.audio`; its absence is the
-   confirmed root cause:
-
-   ```bash
-   curl -i -X OPTIONS \
-     -H "Origin: https://inbox.voxpop.audio" \
-     -H "Access-Control-Request-Method: GET" \
-     -H "Access-Control-Request-Headers: authorization" \
-     https://telephony.voxpop.audio/users/me/call-forwarding
-   ```
-
-## How authentication works (PR-E4)
-
-Twilio can't present our internal system-auth bearer, so the SIP routes
-authenticate by **request signature** instead: `requireTwilioSignature`
-(`middleware/twilio-signature.ts`) recomputes the `X-Twilio-Signature` HMAC with
-the `TWILIO_AUTH_TOKEN` secret and rejects any mismatch — that's what keeps this
-public endpoint from accepting a forged voicemail. The signature covers the exact
-public URL, so `TELEPHONY_PUBLIC_BASE_URL` (or, if unset, the forwarded
-`Host`/`X-Forwarded-Proto` headers) must reflect the URL Twilio actually called.
+Twilio can't present our internal credentials, so Switchboard authenticates its
+webhooks by **request signature**. It recomputes the `X-Twilio-Signature` HMAC
+with `TWILIO_AUTH_TOKEN` and rejects any mismatch, which keeps the public endpoint
+from accepting a forged voicemail. The signature covers the exact public URL,
+query string included, so Switchboard's `PUBLIC_BASE_URL` must match the address
+Twilio calls.

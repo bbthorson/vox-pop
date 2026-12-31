@@ -119,7 +119,7 @@ printf '%s' "$TOK" | npx wrangler secret put SYSTEM_AUTH_TOKEN_<CALLER> --name <
 | --- | --- |
 | `web` | `vox-pop-inbox` |
 | `public` | `vox-pop-public` |
-| `telephony` | `vox-pop-telephony` |
+| `telephony` | none: the Worker was deleted 2026-12-31 and its secret removed, so its routes refuse every call |
 | `ops` | none: the operator's shell |
 
 `wrangler secret put` refuses a Worker whose newest uploaded version is not the

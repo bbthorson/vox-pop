@@ -92,8 +92,6 @@ Tier-3 clients (web dashboard, mobile app) fetch views through the BFF (`apps/vo
 apps/
 ├── vox-pop-api/        tier 2 — Hono, BFF composition gateway. Connects to api.antiphony.dev
 │                              and Postgres / Neon / PGlite + R2. Serves api.voxpop.audio.
-├── telephony/          tier 2 — Hono on Cloudflare Worker (telephony.voxpop.audio). Twilio
-│                              webhooks, CNAM, SMS, call forwarding, voicemail IVR.
 ├── embed/              tier 3 — Vite SPA on Cloudflare Pages/Workers (embed.voxpop.audio).
 ├── web/                tier 3 — Next.js on Cloudflare Workers (inbox.voxpop.audio).
 ├── public/             tier 3 — Astro 7 on Cloudflare Pages/Workers (voxpop.audio): public

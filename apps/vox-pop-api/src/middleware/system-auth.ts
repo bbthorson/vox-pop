@@ -93,7 +93,9 @@ export const SYSTEM_CALLERS = {
      */
     public: 'SYSTEM_AUTH_TOKEN_PUBLIC',
     /**
-     * `apps/telephony` — the SIP/Twilio channel adapter. Resolves inbound
+     * `apps/telephony` — the retired SIP/Twilio adapter. Its Worker was deleted
+     * 2026-12-31 and no secret is set, so nothing can authenticate as it. The
+     * entry stays until the routes that name it are removed. It resolved inbound
      * numbers to uids and writes captured voicemail. Must never reach
      * `system/auth/*` (it would be minting sessions off an unauthenticated
      * webhook), `system/users/:uid/tier` (a paid-tier grant), or the

@@ -299,7 +299,6 @@
     //
     //   npx wrangler secret put SYSTEM_AUTH_TOKEN_WEB        --name vox-pop-api
     //   npx wrangler secret put SYSTEM_AUTH_TOKEN_PUBLIC     --name vox-pop-api
-    //   npx wrangler secret put SYSTEM_AUTH_TOKEN_TELEPHONY  --name vox-pop-api
     //   npx wrangler secret put SYSTEM_AUTH_TOKEN_OPS        --name vox-pop-api
     //     (one per caller of /api/v1/system/*, each the same value as that
     //     caller's Worker holds; docs/system-api.md § Per-caller secrets. The
