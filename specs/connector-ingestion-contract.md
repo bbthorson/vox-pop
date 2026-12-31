@@ -18,6 +18,10 @@ user-auth) and the control plane (`/api/v1/connectors/*`, user-auth). This is no
 
 ## Authentication — system-auth
 
+> No connector uses this today. The telephony Worker was deleted 2026-12-31, and
+> Switchboard calls the BFF at `/xrpc/audio.voxpop.telephony.*` with service auth
+> instead (`docs/system-api.md`).
+
 Ingestion endpoints require **system-auth**, not a user bearer. The connector
 presents its own service secret:
 

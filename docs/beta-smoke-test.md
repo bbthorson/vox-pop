@@ -36,8 +36,8 @@ apps/public serves the apex, and share links point there
       → `client_id`, `client_uri`, `redirect_uris` all on **`inbox.`**. The
       `client_id` derives from `NEXT_PUBLIC_BASE_URL` in `apps/web/.env.production`;
       a mismatch makes the PDS reject login.
-- [ ] Dashboard devtools console: no CSP violations for `api.voxpop.audio`,
-      `api.antiphony.dev` (`media-src` — audio) or `telephony.voxpop.audio`.
+- [ ] Dashboard devtools console: no CSP violations for `api.voxpop.audio`
+      or `api.antiphony.dev` (`media-src` — audio).
       These come from `NEXT_PUBLIC_*` values that are **build-time** inlines,
       so fixing one needs an apps/web redeploy.
 - [ ] The BFF's `ALLOWED_ORIGINS` (`apps/vox-pop-api/wrangler.jsonc`) includes
@@ -86,8 +86,8 @@ apps/public serves the apex, and share links point there
 ## E. Settings / channels
 
 - [ ] `/settings` loads; the live profile preview renders; the
-      **Channels** overview renders without error (call forwarding reaches
-      `telephony.voxpop.audio`).
+      **Channels** overview renders without error (call forwarding goes through
+      the BFF to Switchboard).
 - [ ] Push notifications prompt works (optional per device). Browsers use Web
       Push with VAPID keys; there is no Firebase anywhere.
 

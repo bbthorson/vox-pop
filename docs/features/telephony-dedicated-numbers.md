@@ -46,7 +46,7 @@ until the flow has been tested end-to-end.
 | Half | Where | What it does |
 | --- | --- | --- |
 | `DEDICATED_NUMBERS_ENABLED` | [`packages/shared/types/channels.ts`](../../packages/shared/types/channels.ts) | Greys the affordance out in the UI, and hides the failed-state "Upgrade" button — which would otherwise delete a working config before navigating |
-| `TELEPHONY_DEDICATED_NUMBERS_ENABLED` | env var on the telephony Cloudflare Worker (`vox-pop-telephony`) | 503s a `numberKind: 'dedicated'` setup regardless of what the browser sends |
+| `TELEPHONY_DEDICATED_NUMBERS_ENABLED` | env var on the old telephony Worker, deleted 2026-12-31. Switchboard has no equivalent yet | 503s a `numberKind: 'dedicated'` setup regardless of what the browser sends |
 
 **The env var is the enforcing half.** The constant is client-side and advisory;
 flipping only it would grey in a button that still 503s.

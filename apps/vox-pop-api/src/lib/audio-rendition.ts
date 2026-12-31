@@ -28,11 +28,8 @@ import { fetchAntiphonyAudio, type AntiphonyAudioSource } from './antiphony-clie
  * chooser: set, renditions are served; unset, downloads degrade to the raw
  * stored blob. Both wrangler.jsonc files ship it as `"true"`.
  *
- * The flag is read per-deployable, so setting it here is independent of setting
- * it on `vox-pop-telephony`. One concept, two separate switches — which is the
- * point: telephony's is a live Twilio `<Play>` path and this one is a button, so
- * they never had to move together. (Telephony still hands Twilio a playback URL
- * with `format=mp3` appended, because there Twilio is the player.)
+ * Phone greetings don't read this flag: Twilio is the player there and can't
+ * play WebM, so `phonePlaybackUrl` always asks for the mp3.
  *
  * ## Who names the file
  *
