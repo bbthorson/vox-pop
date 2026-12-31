@@ -42,8 +42,12 @@ updates:
           - /
           - /.github/actions/setup-node
       schedule:
-          interval: monthly
+          interval: weekly
           day: monday
+      # Wait a week, so a broken or hijacked release is usually caught first.
+      # Security fixes don't wait.
+      cooldown:
+          default-days: 7
       # One PR for all of them. Seven workflow files reference the same four
       # actions, so per-action PRs would mean four PRs that each touch most of
       # `.github/workflows/` and conflict with each other on rebase.
@@ -67,36 +71,28 @@ updates:
     # calls out: `npm ci` refuses to run when the two disagree, so the
     # Cloudflare build breaks while every local check stays green.
     #
-    # ⚠️ npm VERSION UPDATES ARE OFF; SECURITY UPDATES ARE NOT.
+    # npm version updates were off while this repo was private, because every
+    # pull request's CI run was billed. It's public now, so they're back on, with
+    # the shared Phonic Factory setup (phonicfactory/.github, FACTORY.md): weekly,
+    # grouped, and after a week's wait. The Expo hold and the wrangler cap below
+    # still apply.
     #
-    # `open-pull-requests-limit: 0` (below) is GitHub's documented switch for
-    # "security updates only": it stops version-update PRs and leaves security
-    # PRs, which have their own fixed limit, untouched. The reason is money,
-    # not noise. While this repo was private, every Actions minute was billed, and
-    # every Dependabot PR pays for a full CI run (four jobs, ~17 min) plus
-    # another on master after the merge. Measured for October 2026, npm
-    # version updates cost ~164 min and security updates ~193 min, against a
-    # 3,000-minute allowance that month already exceeded.
-    #
-    # So npm currency is now a deliberate, by-hand act, the way the wrangler
-    # cap and the Expo hold already are. To turn version updates back on,
-    # delete the limit line. The `production-minor` and `development`
-    # groups below are dormant until then, and their exclude-patterns still
-    # carry the lessons that shaped them.
-    #
-    # The `ignore:` list below still matters with version updates off: it
+    # The `ignore:` list below covers more than version updates: it
     # also governs security PRs, which would otherwise happily propose
     # lightningcss 1.33 or a satori minor to fix an advisory.
     - package-ecosystem: npm
       directory: /
       schedule:
-          interval: monthly
+          interval: weekly
           day: monday
+      # Wait a week, so a broken or hijacked release is usually caught first.
+      # Security fixes don't wait.
+      cooldown:
+          default-days: 7
       # Grouping by intent. `security` turns a batch of advisories into one PR
       # instead of one per package. On 2026-10-09 six arrived at once
       # (#1044-#1049), each billed a separate CI run for a one-line lockfile
-      # change. The other two groups apply only to version updates, so they
-      # do nothing while the limit is 0.
+      # change. The other two groups apply only to version updates.
       groups:
           security:
               applies-to: security-updates
@@ -190,16 +186,19 @@ updates:
                   - 'next'
                   - '@next/*'
                   - 'eslint-config-next'
-      # Version updates OFF; see the header of this entry. Was 2. When it is
-      # raised again, majors stay ungrouped so each arrives with its own
-      # changelog.
-      open-pull-requests-limit: 0
+      # Majors stay ungrouped, so each arrives with its own changelog.
+      open-pull-requests-limit: 5
       commit-message:
           prefix: 'deps'
           prefix-development: 'deps(dev)'
       labels:
           - dependencies
       ignore:
+          # Raised across every repo together, once Astro's checker supports 7.
+          - dependency-name: 'typescript'
+            update-types:
+                - version-update:semver-major
+
           # `@next/*` MOVES WITH `next`, SO IT MUST NOT MOVE ALONE. Every
           # package in the scope ships from the Next monorepo on `next`'s own
           # version number, and a skew passes CI: @next/env 16.3.4 against next
