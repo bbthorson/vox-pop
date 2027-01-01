@@ -583,9 +583,10 @@ from `occurredAt` in the signed body.
 unordered, never redelivered, so an event is a hint to re-read the post from
 Antiphony, never a record of state. A `transcribe` settle on a hosted reply
 re-runs `runReplyEnrichment` (the same function as the create seam and the
-sweep above); a `post.deleted` runs the idempotent `deletePostAppState`; remote
-events and remote-post settles are acknowledged and ignored until org remote
-posts exist.
+sweep above); a `post.deleted` runs the idempotent `deletePostAppState`, and so
+does a `remote.gone`. For a prompt collected from the creator's own account, a
+`trim` settle checks its length and a `remote.changed` records the edit
+(`apps/vox-pop-api/src/lib/collected-prompts.ts`).
 
 | Condition | Status |
 | --- | --- |

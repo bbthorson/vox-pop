@@ -151,6 +151,12 @@ describe('findLivePrompt', () => {
         expect(findLivePrompt([])).toBeNull();
     });
 
+    it('ignores prompts collected from the creator\'s own account', () => {
+        const collected = toPromptItem(PromptWireSchema.parse(wireFixture({ fromAccount: { changed: false } })));
+        expect(collected.fromAccount).toBe(true);
+        expect(findLivePrompt([collected])).toBeNull();
+    });
+
     it('ignores archived prompts', () => {
         const live = item({ id: 'live-one', status: 'live', createdAt: 5 });
         const found = findLivePrompt([item({ id: 'old', status: 'archived', createdAt: 99 }), live]);

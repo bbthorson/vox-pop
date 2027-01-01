@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { AudioPostViewSchema } from 'shared/types/audio';
 import { TimestampSchema } from 'shared/types/records';
 import { promptAnalyticsFromWire } from 'shared/types/prompt-performance';
-import { ProfileViewBasicSchema, ReplierForOwnerSchema } from 'shared/types/views';
+import { ProfileViewBasicSchema, PromptFromAccountSchema, ReplierForOwnerSchema } from 'shared/types/views';
 import type { PromptView, ReplyView, ProfileViewBasic } from 'shared/types/views';
 import { ReplyCallerProvenanceSchema } from 'shared/types/off-protocol-identity';
 
@@ -127,6 +127,8 @@ export const OrgPromptSummaryWireSchema = PromptSummaryWireSchema.extend({
     following: z.boolean().optional(),
     /** The viewer recorded this org prompt, decided by the BFF from the session. */
     viewerIsAuthor: z.boolean().optional(),
+    /** Author reads only: this prompt was collected from the viewer's own account. */
+    fromAccount: PromptFromAccountSchema.optional(),
 });
 type PromptSummaryWire = z.infer<typeof OrgPromptSummaryWireSchema>;
 
@@ -223,6 +225,7 @@ export function promptSummaryToPromptView(v: PromptSummaryWire): PromptView {
         visibility: v.visibility,
         ...(v.organization ? { organization: v.organization } : {}),
         ...(v.following !== undefined ? { following: v.following } : {}),
+        ...(v.fromAccount ? { fromAccount: v.fromAccount } : {}),
         ...(v.blueskyPost ? { blueskyPost: v.blueskyPost } : {}),
         // Transcript is the one enrichment Antiphony lifts into the embed view.
         transcription: v.embed?.transcript?.text,

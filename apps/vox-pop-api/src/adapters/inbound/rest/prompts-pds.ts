@@ -1,8 +1,11 @@
 import { type OpenAPIHono, z } from '@hono/zod-openapi';
+import { PROMPT_MAX_DURATION_MS } from 'shared/types/audio-limits';
 import { requireAuth } from '../../../middleware/auth.js';
 import { rateLimit, RATE_LIMITS } from '../../../middleware/rate-limit.js';
+import { getAccountRecord } from '../../../lib/account-repo.js';
 import { registerRemotePost, unregisterRemotePost } from '../../../lib/antiphony-remote-posts.js';
 import { isRemotePostAbsent } from '../../../lib/atmosphere-groups/queue.js';
+import { enforceCollectedLength } from '../../../lib/collected-prompts.js';
 import { denoiseClassForUser } from '../../../lib/denoise-class.js';
 import { errorEnvelope } from '../../../lib/error-envelope.js';
 import {
@@ -52,6 +55,11 @@ const RegisterPdsBodySchema = z.object({
             denoise: z.boolean().optional(),
         })
         .optional(),
+    source: z.literal('account').optional().openapi({
+        description:
+            'Set when another app wrote the record and the viewer chose to collect replies on it. Vox Pop reads the ' +
+            'record from the account first, and refuses one that is a reply or over the length limit.',
+    }),
     setAsGreeting: z.boolean().optional().openapi({
         description: 'When true, pins this prompt as the viewer’s default voicemail greeting.',
     }),
@@ -87,14 +95,14 @@ const registerPdsRoute = createAppRoute({
     },
     responses: {
         200: jsonResponse(RegisterPdsResponseSchema, 'PDS prompt registered'),
-        400: errorResponse('Malformed AT URI, a record key that is not a TID, or validation error'),
+        400: errorResponse('Malformed AT URI, a record key that is not a TID, a record that can\'t collect replies, or validation error'),
         401: errorResponse('Not authenticated'),
         403: errorResponse('No linked AT Protocol DID, or URI authority does not match the viewer’s linked DID'),
         404: errorResponse('Antiphony could not find the record on the PDS'),
-        409: errorResponse('Idempotency conflict, CID mismatch, or the record key is already in use'),
+        409: errorResponse('Idempotency conflict, CID mismatch, the record was edited, or the record key is already in use'),
         429: errorResponse('Rate limit exceeded (10 per 15 min)'),
         500: errorResponse('Failed to index the registered prompt'),
-        502: errorResponse('Antiphony upstream error'),
+        502: errorResponse('Antiphony upstream error, or the account could not be reached'),
         503: errorResponse('Antiphony client not configured, or the record could not be checked'),
     },
 });
@@ -123,6 +131,39 @@ const unregisterPdsRoute = createAppRoute({
         502: errorResponse('Antiphony upstream error'),
     },
 });
+
+type Collectable =
+    | { ok: true; audioCid: string }
+    | { ok: false; status: 400 | 409 | 502; code: string; message: string };
+
+/**
+ * Read a record another app wrote, and say whether it can collect replies. Its
+ * length here is only that app's claim; the webhook checks the real one once
+ * Antiphony has measured the audio (`antiphony-webhook.ts`).
+ */
+async function readCollectable(uri: string, cid: string): Promise<Collectable> {
+    const read = await getAccountRecord(uri);
+    if (!read.ok) {
+        logger.warn({ uri, reason: read.reason }, '[prompts/registerPdsPrompt] could not read the account');
+        return { ok: false, status: 502, code: 'account_unreachable', message: "Couldn't reach your account" };
+    }
+    if (read.value.kind !== 'prompt') {
+        return { ok: false, status: 400, code: 'prompt_not_collectable', message: 'This record is not a prompt' };
+    }
+    const { prompt } = read.value;
+    if (prompt.cid !== cid) {
+        return { ok: false, status: 409, code: 'record_changed', message: 'This prompt was edited. Check again.' };
+    }
+    if (prompt.blocked) {
+        return {
+            ok: false,
+            status: 400,
+            code: 'prompt_not_collectable',
+            message: `Prompts can be up to ${PROMPT_MAX_DURATION_MS / 1000} seconds`,
+        };
+    }
+    return { ok: true, audioCid: prompt.audioCid };
+}
 
 /** Register `POST /register-pds` BEFORE `GET /{postId}`. */
 export function registerPromptPdsCreateRoute(app: OpenAPIHono): void {
@@ -180,6 +221,16 @@ export function registerPromptPdsCreateRoute(app: OpenAPIHono): void {
             );
         }
 
+        let accountAudioCid: string | undefined;
+        if (input.source === 'account') {
+            const read = await readCollectable(input.uri, input.cid);
+            if (!read.ok) {
+                await failIdempotency(c, uid);
+                return c.json(errorEnvelope(c, read.message, { code: read.code }), read.status);
+            }
+            accountAudioCid = read.audioCid;
+        }
+
         const wantsDenoise = input.processing?.denoise === true;
         const denoiseClass = wantsDenoise ? await denoiseClassForUser(uid) : undefined;
 
@@ -225,6 +276,7 @@ export function registerPromptPdsCreateRoute(app: OpenAPIHono): void {
                 remoteUri: input.uri,
                 remoteCid: input.cid,
                 createdAt: Number.isNaN(createdAt.getTime()) ? new Date() : createdAt,
+                accountAudioCid,
             });
         } catch (err) {
             if (err instanceof PostIdInUseError) {
@@ -252,6 +304,11 @@ export function registerPromptPdsCreateRoute(app: OpenAPIHono): void {
                 500,
             );
         }
+
+        // Antiphony may have measured this record already, if an earlier try
+        // registered it. Otherwise the webhook checks when it has.
+        const indexed = accountAudioCid === undefined ? null : await getPersonalPdsPrompt(rkey);
+        if (indexed) await enforceCollectedLength(indexed, registered.data);
 
         // Non-fatal: the prompt already exists on the PDS and Antiphony, and
         // the reply path creates a missing reply space lazily.

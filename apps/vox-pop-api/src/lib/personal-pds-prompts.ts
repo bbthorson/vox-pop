@@ -1,4 +1,5 @@
 import type { Context } from 'hono';
+import type { PromptFromAccount } from 'shared/types/views';
 import { z } from 'zod';
 import { fetchAntiphonyAudio, getAntiphonyPosts, listAntiphonyPosts, type AntiphonyResult } from './antiphony-client.js';
 import { postIdFromUri, type AntiphonyPostView } from './antiphony-post-view.js';
@@ -112,8 +113,16 @@ function remoteFailureToAntiphonyResult<T>(
     };
 }
 
+/** What a prompt's author sees about having collected it, or undefined if they recorded it here. */
+export function fromAccountView(row: PersonalPdsPromptRecord | null | undefined): PromptFromAccount | undefined {
+    if (!row?.fromAccount) return undefined;
+    const { changedAt, stoppedBecause } = row.fromAccount;
+    return { changed: changedAt !== null, ...(stoppedBecause ? { stoppedBecause } : {}) };
+}
+
 /**
  * List a user's personal prompts (hosted + PDS-backed), newest first.
+ * `excludeFromAccount` leaves out the ones collected from other apps.
  *
  * Fast-path: when no `v2:` cursor is passed and either a legacy hosted cursor
  * is passed or the author has no rows in `personal_pds_prompts`, delegates
@@ -123,9 +132,9 @@ function remoteFailureToAntiphonyResult<T>(
 export async function listAuthorPrompts(
     c: Context | null,
     authorUid: string,
-    opts: { limit: number; cursor?: string },
+    opts: { limit: number; cursor?: string; excludeFromAccount?: boolean },
 ): Promise<AntiphonyResult<{ items: AntiphonyPostView[]; nextCursor: string | null }>> {
-    const { limit, cursor } = opts;
+    const { limit, cursor, excludeFromAccount } = opts;
 
     const isMergedCursor = cursor?.startsWith(MERGED_CURSOR_PREFIX) === true;
     if (cursor !== undefined && !isMergedCursor) {
@@ -149,14 +158,14 @@ export async function listAuthorPrompts(
     // On a fresh (cursor-less) read, peek Postgres first so accounts with no
     // PDS prompts take the single-hop hosted fast-path.
     if (!decoded) {
-        const pdsPeek = await listPersonalPdsPromptsByAuthor(authorUid, { limit });
+        const pdsPeek = await listPersonalPdsPromptsByAuthor(authorUid, { limit, excludeFromAccount });
         if (pdsPeek.items.length === 0) {
             return listAntiphonyPosts(c, { kind: 'prompt', limit }, { actingActor: authorUid });
         }
-        return mergePromptPages(c, authorUid, limit, undefined, undefined, pdsPeek);
+        return mergePromptPages(c, authorUid, limit, undefined, undefined, pdsPeek, excludeFromAccount);
     }
 
-    return mergePromptPages(c, authorUid, limit, hostedCursor, pdsCursorRaw, undefined);
+    return mergePromptPages(c, authorUid, limit, hostedCursor, pdsCursorRaw, undefined, excludeFromAccount);
 }
 
 async function mergePromptPages(
@@ -166,6 +175,7 @@ async function mergePromptPages(
     hostedCursor: string | null | undefined,
     pdsCursorRaw: string | null | undefined,
     prefetchedPds: { items: PersonalPdsPromptRecord[]; hasMore: boolean } | undefined,
+    excludeFromAccount: boolean | undefined,
 ): Promise<AntiphonyResult<{ items: AntiphonyPostView[]; nextCursor: string | null }>> {
     const pdsCursor = typeof pdsCursorRaw === 'string' ? parsePdsCursor(pdsCursorRaw) ?? undefined : undefined;
 
@@ -185,7 +195,7 @@ async function mergePromptPages(
             ? Promise.resolve({ items: [] as PersonalPdsPromptRecord[], hasMore: false })
             : prefetchedPds
               ? Promise.resolve(prefetchedPds)
-              : listPersonalPdsPromptsByAuthor(authorUid, { limit, cursor: pdsCursor }),
+              : listPersonalPdsPromptsByAuthor(authorUid, { limit, cursor: pdsCursor, excludeFromAccount }),
     ]);
 
     if (!hostedResult.ok || !hostedResult.data) {

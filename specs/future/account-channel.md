@@ -5,8 +5,9 @@ last_validated: 2027-01-01
 
 # Your account as a channel
 
-> **Status: design, for review (2027-01-01).** Nothing here is built. It builds
-> on [personal prompts on the user's PDS](../../docs/decisions/pds-prompts.md),
+> **Status: phase 1 is built (2027-01-01); phases 2 and 3 are not.** It has run
+> only against stand-ins, so the checks that need a real account and a real
+> phone call are still open (§ 6). It builds on [personal prompts on the user's PDS](../../docs/decisions/pds-prompts.md),
 > which shipped the registration and reply plumbing, and on the channels model
 > in [`channels.md`](../channels.md).
 
@@ -21,9 +22,9 @@ anywhere show up in Vox Pop, and they choose which ones collect replies. The
 other app never calls Vox Pop, and Vox Pop never calls it: the record in the
 creator's account is the whole interface.
 
-## 2. What exists and what's missing
+## 2. What existed before phase 1
 
-| Piece | Today |
+| Piece | Before |
 | :--- | :--- |
 | Register a public prompt by its URI | Built: `POST /api/v1/prompts/register-pds`. It checks that the URI belongs to the viewer's linked account, not which app wrote it |
 | Collect private replies to it, by web, embed and phone | Built |
@@ -79,14 +80,17 @@ A record is offered when all of these hold:
 - It's a `dev.antiphony.audio.post` in the viewer's own linked account.
 - It has no `reply`. That's what makes it a prompt.
 - Its audio is in a `dev.antiphony.embed.audio`.
-- Its record key is a TID, as on every prompt Vox Pop writes.
+- Its record key is a TID from the past, as on every prompt Vox Pop writes.
 - It isn't already in `personal_pds_prompts`, and the creator hasn't said "Not
   this one".
 
 A prompt over Vox Pop's own limit (`PROMPT_MAX_DURATION_MS`, 90 seconds) is
 listed but can't collect replies, and the row says why. The record's duration is
-only the other app's claim, so registration checks the real one once Antiphony
-has read the audio.
+only the other app's claim. Antiphony learns the real one when it trims the
+audio, which is after registration. So a prompt that claimed too little, or
+nothing, is stopped then (`apps/vox-pop-api/src/lib/collected-prompts.ts`), and
+its page tells the creator why. The limit has a second of slack, because a
+recorder that stops at 90 seconds runs slightly over.
 
 Private and unlisted prompts never appear. They aren't in the public account.
 
@@ -94,7 +98,8 @@ Private and unlisted prompts never appear. They aren't in the public account.
 
 It looks when the creator opens Prompts, at most once every five minutes per
 person, and when they press "Check now". It reads the newest 50 records, with
-"Show older" for the rest.
+"Show older" for the rest. The last result is stored, a failure included, so the
+five minutes hold across devices.
 
 There's no background check in the first version. In automatic mode a prompt
 therefore starts collecting the next time the creator opens Vox Pop, and the
@@ -108,7 +113,10 @@ prompt collected from another app would become the newest and change the
 greeting on the creator's phone line.
 
 So prompts from this channel are left out of the newest-prompt fallback. The
-creator can still choose one as the greeting or give it a keypad code.
+creator can still choose one as the greeting or give it a keypad code. The
+settings screens on web and mobile work out the greeting for themselves
+(`newestLivePrompt` in `packages/shared/types/voicemail.ts`), so the same rule
+is there too.
 
 ### 3.7 Stopping is not deleting
 
@@ -120,9 +128,12 @@ creator can still choose one as the greeting or give it a keypad code.
 
 - Stop collecting is the main action, and it's the existing archive. The index
   row stays, so the prompt isn't offered again as new.
-- Delete says plainly that the prompt goes from the other app too. It needs the
+- **Not in phase 1:** the dashboard has no delete for any prompt yet. When it
+  does, Delete says plainly that the prompt goes from the other app too. It needs the
   publishing scope. Without it, Vox Pop offers Stop collecting and says to
   delete the prompt in the app that made it.
+- Vox Pop stops by itself when a prompt turns out to be over the limit, or is
+  edited into a reply. It can't be started again while that is true.
 - A prompt hidden by moderation stays hidden. Stopping and collecting again must
   not clear it (`docs/moderation.md`).
 
@@ -132,7 +143,7 @@ creator can still choose one as the greeting or give it a keypad code.
 - **Edited there:** Antiphony takes the new version and sends `remote.changed`,
   which Vox Pop logs as unexpected and ignores, because until now only it wrote
   these records. It becomes expected: update the stored `remote_cid`. If the
-  audio changed, mark the prompt "Changed since you started collecting" for the
+  audio changed, or can't be read to compare, mark the prompt "Changed since you started collecting" for the
   creator, because earlier replies answered a different question.
 
 ## 4. What people see
@@ -140,22 +151,26 @@ creator can still choose one as the greeting or give it a keypad code.
 **Prompts.** A strip above the list, only when there's something to decide:
 "2 prompts on your account aren't collecting replies." It opens the list, where
 each row has the title, the date, the length, a play button and the two actions.
+The list is on the settings screen, so it is in one place. The strip counts only
+prompts that can collect replies. Audio plays through the BFF, because the web
+app's security policy allows media only from known origins.
 No count, no strip: a permanent "nothing new" row is what got the last channels
 strip removed.
 
 **A collected prompt** looks like any other, with "From your account" in its
 details. We don't name the app that made it, because the record doesn't say.
 
-**Settings.** A section of its own in the Inbound channels group, whose label
-becomes "Channels" now that it holds more than reply ingress. It has the three
-settings from § 3.2, when Vox Pop last looked, and "Check now".
+**Settings.** A section of its own, "Your PDS", in the Inbound channels group,
+whose label becomes "Channels" now that it holds more than reply ingress. It has
+the settings from § 3.2 (off and on, until phase 2 adds automatic), when Vox Pop
+last looked, and "Check now".
 
 **When the account can't be reached,** the strip stays away and settings says
 "Couldn't reach your account. Prompts already collecting aren't affected." It
 never says there are no prompts when it couldn't look.
 
-The words on screen are "your account" and "prompts". PDS, record and repo stay
-in the docs.
+The words on screen are "your account" and "prompts". Record and repo stay in
+the docs, and PDS appears only as the section's title (§ 8).
 
 ## 5. How it's built
 
@@ -163,12 +178,15 @@ in the docs.
 
 One migration, with both tables cascading from `users`:
 
-- `account_channel`: `uid` (key), `mode` (`off`, `ask`, `auto`), `auto_since`,
-  `last_checked_at`, `last_error`.
+- `account_channel`: `uid` (key), `mode` (`off`, `ask`), `last_checked_at`,
+  `last_error`, and `last_page`, the newest page as last read. Phase 2 adds
+  `auto` and `auto_since`.
 - `account_channel_dismissals`: `(uid, remote_uri)` (key), `created_at`.
 
 `personal_pds_prompts` gains `source` (`voxpop` or `account`, default `voxpop`).
-§ 3.6 and the "From your account" label read it.
+§ 3.6 and the "From your account" label read it. For collected prompts it also
+keeps the audio's CID from when collecting began, when that audio was first seen
+changed, and why Vox Pop stopped collecting, if it did.
 
 This isn't a row in `connector_configs`. That table is for services that send
 things in with their own credentials, and here Vox Pop does the reading.
@@ -181,9 +199,11 @@ things in with their own credentials, and here Vox Pop does the reading.
 | `PUT /api/v1/users/me/channels/account` | Sets the mode |
 | `GET /api/v1/users/me/channels/account/prompts` | Lists prompts not yet decided on, paginated |
 | `POST /api/v1/users/me/channels/account/dismissals` | "Not this one". `DELETE` undoes it |
-| `POST /api/v1/prompts/register-pds` | Unchanged for the caller. Records `source` |
+| `GET /api/v1/users/me/channels/account/audio/{cid}` | Plays a prompt's audio from the account |
+| `POST /api/v1/prompts/register-pds` | Takes an optional `source: "account"`. With it, the record is read from the account and checked before it is registered |
 
-They take a signed-in viewer only, not an API key, until someone needs them.
+An account that can't be read is an error, `account_unreachable`, never an empty
+list. The routes take a signed-in viewer only, not an API key, until someone needs them.
 
 ### 5.3 Reading the account
 
@@ -197,8 +217,13 @@ therefore HTTPS only, refuses private and local addresses, follows no redirects
 record is parsed with Zod, and one that doesn't parse is skipped and counted,
 not fatal. Logs carry the count and the DID, never a title or text.
 
-Antiphony already reads records this way to verify them. Look at sharing its
-resolver through a package before writing a second one.
+This is `apps/vox-pop-api/src/lib/account-repo.ts`. Antiphony reads records the
+same way to verify them, but its resolver isn't in any published package, and it
+doesn't refuse private addresses. Share one when either changes next.
+
+Only the host's name is checked, not what it resolves to. The Worker has no
+private network behind it, so a public name pointing at a private address
+reaches nothing.
 
 ### 5.4 Cost
 
@@ -212,7 +237,7 @@ prompt recorded on Vox Pop costs.
 
 ## 6. Phases
 
-1. **Ask me.** The `source` direction, storage, reading, the list, Collect
+1. **Ask me (built).** The `source` direction, storage, reading, the list, Collect
    replies, Not this one, and settings on web. Adds `prompts.account-channel` to
    `docs/features.yaml`. Useful by itself.
 2. **Automatic, and mobile.** The automatic mode with its cap, and the list and
@@ -230,6 +255,9 @@ prompt recorded on Vox Pop costs.
 - Stopping leaves the record in the account and the replies in the inbox.
 - Deleting or editing it in the other app shows correctly in Vox Pop.
 - With the account unreachable, nothing is reported as missing or empty.
+
+**Still to check for real:** every line above, with a prompt from another app in
+a real account and a real call.
 
 ### What another app has to do
 
@@ -249,11 +277,12 @@ route.
 - **Replies written in other apps.** Replies stay in Vox Pop's private reply
   spaces.
 
-## 8. Open questions
+## 8. Decided questions
 
-1. **Should longer prompts be allowed?** Recommended: no, to begin with. The 90
-   seconds protects callers, who hear the whole prompt, and a second limit for
-   web-only prompts is easier to add than to take away.
-2. **Is "Your account" clear beside the "Account" settings section?**
-   Recommended: keep it in the channel list, and title the settings section
-   "Prompts from your account".
+Both on 2027-01-01.
+
+1. **Longer prompts are not allowed, for now.** The 90 seconds protects callers,
+   who hear the whole prompt, and a second limit for web-only prompts is easier
+   to add than to take away.
+2. **The settings section is called "Your PDS",** to tell it apart from the
+   "Account" section. The channel itself stays "Your account".

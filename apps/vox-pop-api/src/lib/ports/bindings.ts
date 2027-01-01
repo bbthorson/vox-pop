@@ -475,5 +475,19 @@ export {
     listAllPersonalPdsPromptsByAuthor,
     listPersonalPdsPromptsByAuthor,
     recordPersonalPdsPrompt,
+    recordPersonalPdsPromptEdit,
+    setPersonalPdsPromptStopped,
     type PersonalPdsPromptRecord,
+    type StoppedBecause,
 } from '../../adapters/outbound/postgres/personal-pds-prompts.js';
+
+// --- The account channel (migration 0040) ---
+export {
+    dismissAccountPrompt,
+    getAccountChannel,
+    listDecidedAccountUris,
+    recordAccountCheck,
+    restoreAccountPrompt,
+    setAccountChannelMode,
+    type AccountChannelRecord,
+} from '../../adapters/outbound/postgres/account-channel.js';

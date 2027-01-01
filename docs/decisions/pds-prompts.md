@@ -128,6 +128,9 @@ wired:
 - **External PDS deletion:** Antiphony's deletion sweep emits `remote.gone`;
   `apps/vox-pop-api/src/adapters/inbound/rest/antiphony-webhook.ts` deletes the
   `personal_pds_prompts` row and calls `deletePostAppState([postId])`.
+- **Edits, and prompts other apps wrote:** see
+  `specs/future/account-channel.md`. `remote.changed` records the new CID, and
+  tells the creator of a collected prompt when its audio was replaced.
 - **Explicit deletion:** `DELETE /api/v1/prompts/{postId}/pds` unregisters the
   post from Antiphony, removes the `personal_pds_prompts` row, clears app state,
   and deletes the empty reply space.

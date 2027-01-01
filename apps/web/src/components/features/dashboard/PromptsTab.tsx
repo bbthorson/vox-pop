@@ -23,6 +23,7 @@ import {
     type PromptStatusFilter,
 } from 'shared/types/prompts';
 import { DetailPaneSkeleton } from '@/components/layout/PaneSkeleton';
+import { AccountPromptsStrip } from './AccountPromptsStrip';
 import { useActiveOrgId } from './active-org';
 import { PromptListPanel } from './panels/PromptListPanel';
 import { PrivatePromptsPanel } from './panels/PrivatePromptsPanel';
@@ -210,6 +211,7 @@ export function PromptsTab({
         ) : (
             <PromptListPanel
                 scrollRef={listScrollRef}
+                notice={isPersonal ? <AccountPromptsStrip /> : undefined}
                 prompts={prompts}
                 selectedPromptId={selectedPromptId}
                 onSelectPrompt={handleSelectPrompt}

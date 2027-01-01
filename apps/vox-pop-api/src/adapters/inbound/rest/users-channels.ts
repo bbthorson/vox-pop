@@ -4,13 +4,16 @@ import {
     type ChannelDescriptor,
     type ChannelState,
     type ChannelView,
+    type SourceChannelView,
 } from 'shared/types/channels';
 import { type ConnectorConfigRecord } from 'shared/types/records';
 import { rateLimit, RATE_LIMITS } from '../../../middleware/rate-limit.js';
 import { requireAuth } from '../../../middleware/auth.js';
 import {
     connectorConfigService,
+    getAccountChannel,
     loadUserProfile,
+    type AccountChannelRecord,
 } from '../../../lib/ports/bindings.js';
 import { logger } from '../../../lib/logger.js';
 import { errorEnvelope } from '../../../lib/error-envelope.js';
@@ -23,7 +26,7 @@ import { ChannelsResponse } from '../../../lib/openapi-components.js';
  * `specs/channels.md`).
  *
  * Projects the scattered per-user channel state into one uniform inbound /
- * outbound list, with no storage migration. Sources, by channel:
+ * outbound / source list, with no storage migration. Sources, by channel:
  *   - phone               → `telephony` connector envelope (call forwarding).
  *                           SIP is not an ingress: no account has a provisioned
  *                           endpoint (nothing writes `user_sip`), so it no
@@ -32,6 +35,7 @@ import { ChannelsResponse } from '../../../lib/openapi-components.js';
  *   - phone-voicemail     → outbound face of the same telephony substrate (the
  *                           IVR greeting); reachable when forwarding is active
  *   - bluesky-publishing  → linked Bluesky DID on the profile
+ *   - atproto-account     → `account_channel` (`specs/future/account-channel.md`)
  *   - web-capture/embed   → always-on (static)
  *   - *-coming-soon       → registered-but-unbuilt (static)
  *
@@ -43,6 +47,7 @@ import { ChannelsResponse } from '../../../lib/openapi-components.js';
 interface ChannelContext {
     telephony: ConnectorConfigRecord | null;
     hasBlueskyIdentity: boolean;
+    account: AccountChannelRecord;
 }
 
 /**
@@ -81,6 +86,13 @@ function resolveState(
                 ? { state: 'active', enabled: true, statusDetail: 'Plays your voicemail prompt to callers' }
                 : { state: 'unconfigured', enabled: false, statusDetail: null };
         }
+        case 'atproto-account':
+            if (ctx.account.mode === 'off') {
+                return { state: 'unconfigured', enabled: false, statusDetail: null };
+            }
+            return ctx.account.lastError
+                ? { state: 'error', enabled: true, statusDetail: "Couldn't reach your account" }
+                : { state: 'active', enabled: true, statusDetail: null };
         case 'bluesky-publishing':
             // Publishing is usable once an identity is linked. The dependency
             // is surfaced via the descriptor's `dependsOn` hint when unmet.
@@ -126,7 +138,7 @@ const getChannelsRoute = createAppRoute({
     path: '/',
     tags: ['Users', 'Channels'],
     operationId: 'listChannels',
-    summary: 'List the viewer\'s inbound & outbound channels',
+    summary: 'List the viewer\'s inbound, outbound & source channels',
     description:
         'Uniform read-model over the viewer\'s channel state — the connector ' +
         'envelopes, linked Bluesky identity, and always-on web/embed ' +
@@ -142,13 +154,14 @@ const getChannelsRoute = createAppRoute({
 app.openapi(getChannelsRoute, async (c) => {
     const uid = c.get('viewerUid')!;
 
-    const [profile, telephony] = await Promise.all([
+    const [profile, telephony, account] = await Promise.all([
         // Owner viewing their own channels; `loadUserProfile` reads users/{uid}
         // → ProfileView (the exact projection core-api's userService.getUserDataByUid
         // returned — both are `getProfileByUid`). Only `bluesky?.did` + existence
         // are used here. The full /users surface lands on the BFF later (Stance A).
         loadUserProfile(uid),
         readTelephony(uid),
+        getAccountChannel(uid),
     ]);
 
     if (!profile) {
@@ -158,15 +171,23 @@ app.openapi(getChannelsRoute, async (c) => {
     const ctx: ChannelContext = {
         telephony,
         hasBlueskyIdentity: Boolean(profile.bluesky?.did),
+        account,
     };
 
     const inbound: ChannelView[] = [];
     const outbound: ChannelView[] = [];
+    const sources: SourceChannelView[] = [];
     for (const d of CHANNEL_DESCRIPTORS) {
-        (d.direction === 'outbound' ? outbound : inbound).push(toView(d, ctx));
+        const view = toView(d, ctx);
+        if (d.direction === 'source') {
+            // The account channel is the only source so far.
+            sources.push({ ...view, mode: account.mode, lastCheckedAt: account.lastCheckedAt?.toISOString() ?? null });
+        } else {
+            (d.direction === 'outbound' ? outbound : inbound).push(view);
+        }
     }
 
-    return c.json({ success: true as const, data: { inbound, outbound } }, 200);
+    return c.json({ success: true as const, data: { inbound, outbound, sources } }, 200);
 });
 
 export { app as usersChannelsRoute };

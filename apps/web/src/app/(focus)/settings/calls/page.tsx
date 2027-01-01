@@ -39,6 +39,7 @@ export default async function CallRoutingSettingsPage() {
       title: p.record.title,
       status: p.record.status === 'archived' ? ('archived' as const) : ('live' as const),
       createdAt: p.record.createdAt.getTime(),
+      fromAccount: p.fromAccount !== undefined,
     }));
 
   const section = getSettingsSection('calls');

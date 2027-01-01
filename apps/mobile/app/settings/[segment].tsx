@@ -56,6 +56,11 @@ const SECTION_SCREENS: Record<
             Inbound webhooks are managed on the web dashboard.
         </Text>
     ),
+    'prompts-from-account': () => (
+        <Text className="p-8 text-center text-muted-foreground">
+            Prompts from your account are managed on the web dashboard.
+        </Text>
+    ),
     developers: () => (
         <Text className="p-8 text-center text-muted-foreground">
             API keys and MCP settings are managed on the web dashboard.

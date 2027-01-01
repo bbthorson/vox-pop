@@ -1,6 +1,6 @@
 ---
 status: active
-last_validated: 2026-12-04
+last_validated: 2027-01-01
 ---
 
 # Settings and channels
@@ -38,9 +38,12 @@ labelled groups, then sign-out (decided 2026-12-04). Groups are
 | :--- | :--- | :--- | :--- | :--- |
 | You | Public profile | `profile` | Name, handle, photo, bio, links, the "show my Bluesky" opt-in. Everything on it is published. | web, mobile |
 | You | Account | `account` | Bluesky identity, the account's phone number, and deletion in a danger block. | web, mobile |
-| Calls & replies | Phone & voicemail | `calls` | Call forwarding, then the voicemail prompt and the keypad menu; the screening allowlist on mobile; "Answer in the app" (SIP) as a mobile roadmap row. | web, mobile |
-| Calls & replies | Notifications | `notifications` | The push switch for this device. Where per-event preferences will go. | web, mobile |
-| Developers | Developers | `developers` | API keys. Exports, webhooks and the API docs link join it. | web |
+| You | Notifications | `notifications` | The push switch for this device. Where per-event preferences will go. | web, mobile |
+| Channels | Web & embed | `web-capture` | The hosted pages and the embed widget. | web |
+| Channels | Phone & voicemail | `calls` | Call forwarding, then the voicemail prompt and the keypad menu; the screening allowlist on mobile; "Answer in the app" (SIP) as a mobile roadmap row. | web, mobile |
+| Channels | Inbound webhooks | `webhooks` | URLs that accept audio from your own phone system or script. | web |
+| Channels | Your PDS | `your-pds` | Prompts found in your own account ([`future/account-channel.md`](future/account-channel.md)). | web |
+| Integrations & API | API & MCP | `developers` | API keys, MCP, and the API docs. | web |
 | Organizations | Organizations | `organizations` | The memberships list. Both hubs show this row only to someone in at least one org. | web, mobile |
 
 Mobile adds a "This device" group holding Unsaved changes (`/sync`), outside
@@ -57,7 +60,7 @@ another row or went into Account. Now it joins a group:
 - **You** is identity. Account holds sign-in, the phone number and deletion,
   and nothing else; "security" left its name because there is no password or
   second factor here to secure.
-- **Calls & replies** is how replies reach you and how you hear about them.
+- **Channels** is how replies reach you and how you hear about them.
   In-app answering, dedicated numbers, capture-all-calling and callbacks land
   here, and screening can become its own section here when web has a screen.
 - **Developers** is programmatic access, which is not an account setting.
@@ -65,7 +68,7 @@ another row or went into Account. Now it joins a group:
   settings once they exist (`specs/organizations.md` § 11). Prompts are made as
   yourself or as an org, chosen where the prompt is made, so the hub has no
   personal/org switcher: personal settings stay personal.
-- **Plan** arrives with billing as its own group, between Calls & replies and
+- **Plan** arrives with billing as its own group, between Channels and
   Developers.
 
 The identity header (photo, name, handle, a "Public page" link) replaced a
@@ -123,12 +126,15 @@ account that lapsed still has a saved menu worth seeing.
 `packages/shared/types/channels.ts` is the static descriptor registry, and
 `GET /api/v1/users/me/channels`
 (`apps/vox-pop-api/src/adapters/inbound/rest/users-channels.ts`) projects
-per-user state onto it. **It has no client since 2026-10-28,** when the hub's
-inbound-channels strip was removed: with SIP not provisioned the strip said
+per-user state onto it. Its one client is the Your PDS screen, which reads
+`sources`: channels that bring in prompts rather than replies. `inbound` and
+`outbound` have had none since 2026-10-28, when the hub's inbound-channels strip
+was removed: with SIP not provisioned the strip said
 "web capture is always on" and "phone", and it rendered nothing while loading
 or on a failed request, which left the calls section with no way in from the hub.
 
-The phone is the only channel with configuration:
+The account channel has a mode (`account_channel`) and its own spec. The phone is
+the only other channel with configuration:
 
 - **Inbound "Phone"** is call forwarding, the `telephony` connector.
 - **Outbound "Phone voicemail"** is the same connector's other face: the IVR
@@ -148,13 +154,10 @@ publishing was dropped on 2026-07-21, though its descriptor is still registered.
 
 ## Open
 
-- **The channels read-model has no reader.** Either a hub status line uses it
-  (Phone & voicemail could say "Forwarding on"), or it and the dropped
-  `bluesky-publishing` and unbuilt `sms-invites` descriptors go. Decide when
-  the next channel with real configuration appears. That channel is
-  designed: [`future/account-channel.md`](future/account-channel.md) reads the
-  creator's own account for prompts made in other apps, and would be the
-  read-model's client.
+- **Half the channels read-model has no reader.** Nothing shows `inbound` or
+  `outbound`. Either a hub status line uses them (Phone & voicemail could say
+  "Forwarding on"), or they and the dropped `bluesky-publishing` and unbuilt
+  `sms-invites` descriptors go.
 - **Org settings have no home yet.** When org management is built, it lives
   with the org (`specs/organizations.md` § 11), not here. The Organizations
   group is the way in: each membership row links to that org's settings once

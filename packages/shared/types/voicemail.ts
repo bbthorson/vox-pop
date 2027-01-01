@@ -36,6 +36,12 @@ export interface VoicemailPromptCandidate {
     title: string;
     status: 'live' | 'archived';
     createdAt: number;
+    /**
+     * Collected from the creator's own account (`specs/future/account-channel.md`
+     * § 3.6). Never the greeting unless chosen: publishing in another app must
+     * not change what callers hear.
+     */
+    fromAccount?: boolean;
 }
 
 /** The routing fields these rules read. Deliberately narrower than the wire shape. */
@@ -62,7 +68,7 @@ export type VoicemailTarget<P extends VoicemailPromptCandidate = VoicemailPrompt
     | { kind: 'none' };
 
 /**
- * The single live prompt, if there is one.
+ * The newest live prompt recorded on Vox Pop, if there is one.
  *
  * Newest wins when several are live, so the answer is deterministic rather than
  * "whatever sorted first".
@@ -78,7 +84,7 @@ export type VoicemailTarget<P extends VoicemailPromptCandidate = VoicemailPrompt
 export function newestLivePrompt<P extends VoicemailPromptCandidate>(
     prompts: readonly P[],
 ): P | null {
-    const live = prompts.filter((p) => p.status === 'live');
+    const live = prompts.filter((p) => p.status === 'live' && !p.fromAccount);
     if (live.length === 0) return null;
     return live.reduce((newest, p) => (p.createdAt > newest.createdAt ? p : newest));
 }

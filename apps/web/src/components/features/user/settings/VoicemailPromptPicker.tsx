@@ -125,7 +125,7 @@ export default function VoicemailPromptPicker({
           <HelpText>
             {defaultPromptId
               ? 'Callers hear this prompt until you change it, even after you publish a newer one.'
-              : 'Automatically uses whichever prompt you published most recently — no setup needed.'}
+              : 'Automatically uses whichever prompt you recorded on Vox Pop most recently — no setup needed.'}
           </HelpText>
         </Field>
       )}

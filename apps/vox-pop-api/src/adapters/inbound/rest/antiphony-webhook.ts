@@ -7,12 +7,16 @@ import {
     WebhookEventSchema,
     verifyWebhookSignature,
     type PostDeletedWebhook,
+    type RemoteChangedWebhook,
     type RemoteGoneWebhook,
     type StageSettledWebhook,
     type WebhookEvent,
 } from 'shared/types/webhooks';
+import { getAccountRecord } from '../../../lib/account-repo.js';
 import { runAfterResponse } from '../../../lib/after-response.js';
+import { getRemotePost } from '../../../lib/antiphony-remote-posts.js';
 import { resolveAntiphonyWebhookPublicKey } from '../../../lib/antiphony-webhook-verify.js';
+import { enforceCollectedLength, stopCollecting } from '../../../lib/collected-prompts.js';
 import { errorEnvelope } from '../../../lib/error-envelope.js';
 import { logger } from '../../../lib/logger.js';
 import {
@@ -20,6 +24,9 @@ import {
     deletePersonalPdsPromptByUri,
     deletePostAppState,
     getOrgRemoteRepliesByUris,
+    getPersonalPdsPromptByUri,
+    recordPersonalPdsPromptEdit,
+    setPersonalPdsPromptStopped,
     replyAppEnrichmentService,
 } from '../../../lib/ports/bindings.js';
 import { runReplyEnrichment } from '../../../lib/reply-enrichment.js';
@@ -144,11 +151,11 @@ async function handleAntiphonyWebhookEvent(event: WebhookEvent, log: EventLogCon
         case 'remote.gone':
             return onRemoteGone(event, log);
         case 'remote.changed':
+            return onRemoteChanged(event, log);
         case 'remote.recheck_requested':
-            // Nothing to do for either. We never edit a record we wrote, and we
-            // push replies rather than delegate reading them, so Antiphony has
-            // no recheck of ours to ask for (`deletionCheck: "tenant"`). Worth
-            // a warning, because either one means someone else is involved.
+            // Nothing to do. We push replies rather than delegate reading them,
+            // so Antiphony has no recheck of ours to ask for (`deletionCheck:
+            // "tenant"`). Worth a warning: it means someone else is involved.
             logger.warn({ ...log, type: event.type, uri: event.uri }, '[antiphony-webhook] unexpected remote event; ignored');
             return;
     }
@@ -177,6 +184,7 @@ async function handleAntiphonyWebhookEvent(event: WebhookEvent, log: EventLogCon
 async function onStageSettled(event: StageSettledWebhook, log: EventLogContext): Promise<void> {
     const ctx = { ...log, type: event.type, uri: event.uri, stage: event.stage, status: event.status };
 
+    if (event.stage === 'trim' && event.postId === undefined) return onRemoteTrimmed(event.uri);
     if (!ENRICHMENT_STAGES.has(event.stage)) {
         logger.debug(ctx, '[antiphony-webhook] stage does not feed enrichment; ignored');
         return;
@@ -201,6 +209,19 @@ async function onStageSettled(event: StageSettledWebhook, log: EventLogContext):
 
     const outcome = await runReplyEnrichment(postId);
     logger.info({ ...ctx, postId, outcome: outcome.status }, '[antiphony-webhook] enrichment re-read');
+}
+
+/**
+ * A remote post was trimmed, which is when Antiphony learns how long it is. Only
+ * a prompt collected from another app has a length we haven't bounded ourselves.
+ */
+async function onRemoteTrimmed(uri: string): Promise<void> {
+    const prompt = await getPersonalPdsPromptByUri(uri);
+    if (!prompt?.fromAccount) return;
+    const view = await getRemotePost(null, uri);
+    // A throw is logged by the caller. Antiphony doesn't send this event again.
+    if (!view.ok) throw new Error(`Could not read a collected prompt's length (${view.status})`);
+    await enforceCollectedLength(prompt, view.data);
 }
 
 /**
@@ -247,6 +268,37 @@ async function onRemoteGone(event: RemoteGoneWebhook, log: EventLogContext): Pro
         { ...log, type: event.type, uri: event.uri, postId: reply?.postId ?? pdsPrompt?.postId },
         '[antiphony-webhook] remote post gone',
     );
+}
+
+/**
+ * A record was edited in the account that holds it. Antiphony already has the
+ * new version. Replies so far answered the old one, so the creator is told when
+ * the audio is different. Replaced audio is found by reading the record again,
+ * and if that fails it counts as changed.
+ */
+async function onRemoteChanged(event: RemoteChangedWebhook, log: EventLogContext): Promise<void> {
+    const prompt = await getPersonalPdsPromptByUri(event.uri);
+    if (!prompt) {
+        logger.warn({ ...log, type: event.type, uri: event.uri }, '[antiphony-webhook] unexpected remote event; ignored');
+        return;
+    }
+    if (!prompt.fromAccount) {
+        // We wrote this record and never edit one, so another app did.
+        await recordPersonalPdsPromptEdit(event.uri, { remoteCid: event.cid, audioCid: null });
+        return;
+    }
+    const read = await getAccountRecord(event.uri);
+    const record = read.ok ? read.value : null;
+    await recordPersonalPdsPromptEdit(event.uri, {
+        remoteCid: event.cid,
+        audioCid: record?.kind === 'prompt' ? record.prompt.audioCid : null,
+    });
+    if (record?.kind === 'other') {
+        await stopCollecting(prompt.postId, 'not-a-prompt');
+    } else if (record?.kind === 'prompt' && prompt.fromAccount.stoppedBecause === 'not-a-prompt') {
+        await setPersonalPdsPromptStopped(prompt.postId, null);
+    }
+    logger.info({ ...log, type: event.type, postId: prompt.postId, read: read.ok }, '[antiphony-webhook] collected prompt edited');
 }
 
 export { app as antiphonyWebhookRoute };

@@ -346,7 +346,7 @@ checkbox in `app/prompts/new.tsx` (ticked by default), a toggle and an
 apps/web renders, so a deep link written for one platform resolves on the other.
 The hub opens on an identity header (photo, name, handle, a link to the public
 page) and sorts its rows into the registry's groups: You (Public profile,
-Account), Calls & replies (Phone & voicemail, Notifications) and Organizations,
+Account), Channels (Phone & voicemail, Notifications) and Organizations,
 shown only to a member. Public profile is fully wired (`GET`/`PATCH /users/me`, handle availability,
 avatar upload). Phone & voicemail (`/settings/calls`) is wired too: the forwarding setup/verify wizard
 against **apps/telephony** (`telephony-client.ts`'s first consumer), then the
