@@ -1,4 +1,3 @@
-import { randomBytes } from 'node:crypto';
 import type { Context } from 'hono';
 import { XRPC_NSID } from 'shared/nsid';
 import { StrongRefSchema, type AudioEmbed, type ReplyRef, type StrongRef } from 'shared/types/audio';
@@ -38,6 +37,7 @@ import {
 import { denoiseClassForOrg, denoiseClassForUser } from './denoise-class.js';
 import { logger } from './logger.js';
 import { isPromptGoneToPublic } from './public-prompt.js';
+import { nextTid } from './tid.js';
 
 /**
  * Shared create-reply orchestration (F3 "write ops"), used by both the
@@ -84,22 +84,6 @@ function replyDisabledMessage(reason: AntiphonyPostView['viewer']['replyDisabled
     if (reason === 'not_a_participant') return 'Only the thread participants can reply here';
     if (reason === 'unauthenticated') return 'You must be signed in to reply';
     return 'You cannot reply to this post';
-}
-
-const BASE32_SORTABLE = '234567abcdefghijklmnopqrstuvwxyz';
-let lastTidUs = 0n;
-
-function nextTid(): string {
-    const nowUs = BigInt(Date.now()) * 1000n;
-    lastTidUs = nowUs > lastTidUs ? nowUs : lastTidUs + 1n;
-    const clockId = BigInt(randomBytes(2).readUInt16BE(0) & 0x3ff);
-    let value = (lastTidUs << 10n) | clockId;
-    let out = '';
-    for (let i = 0; i < 13; i++) {
-        out = BASE32_SORTABLE[Number(value & 0x1fn)] + out;
-        value >>= 5n;
-    }
-    return out;
 }
 
 export async function createReplyOrchestrated(

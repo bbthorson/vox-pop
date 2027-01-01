@@ -109,6 +109,7 @@ describe('reads of Antiphony posts', () => {
 const MAY_READ_PRIVATE = [
     'adapters/inbound/rest/replies.ts', // GET /replies/mine: the viewer's own recordings
     'lib/antiphony-client.ts', // where the option is defined
+    'lib/post-id-check.ts', // reads only whether the id exists
     'lib/private-prompts.ts', // behind private-prompt-access.ts
     'lib/reply-deletion.ts', // a person deleting their own reply
 ];

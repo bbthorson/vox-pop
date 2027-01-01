@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { OAuthSession } from '@phonicfactory/atproto-cf-auth/server';
 import type { Context } from 'hono';
 import { XRPC_NSID } from 'shared/nsid';
 import { asUser } from '../../testing/requests.js';
@@ -24,6 +25,7 @@ const SPACE_URI = `at:space/${GROUP_DID}/audio.voxpop.space.replies/${PROMPT_RKE
 const ORG_GROUP_ID = 'org-with-group';
 const ORG_HOSTED_ID = 'org-without-group';
 
+const mockFindPostIdHolders = vi.fn();
 const mockGetOrgGroup = vi.fn();
 const mockRestoreGroupSession = vi.fn();
 const mockRecordGroupWriteError = vi.fn(async () => null);
@@ -90,6 +92,7 @@ vi.mock('../composed-reply-view.js', async (orig) => ({
 
 vi.mock('../ports/bindings.js', async (orig) => ({
     ...(await orig<typeof import('../ports/bindings.js')>()),
+    findPostIdHolders: mockFindPostIdHolders,
     getOrgGroup: mockGetOrgGroup,
     recordOrgPrompt: mockRecordOrgPrompt,
     getOrgPromptOwnership: mockGetOrgPromptOwnership,
@@ -131,6 +134,7 @@ vi.mock('../auth/session-verifier.js', () =>
 );
 
 const { app } = await import('../../app.js');
+const { createGroupPromptRecord, createGroupReplyRecord } = await import('./client.js');
 const { resolveReplyUploadTarget } = await import('../reply-space.js');
 
 const makeContext = (requestId = 'req-flow') =>
@@ -176,6 +180,10 @@ const makeRemoteReplyView = (rkey: string, overrides: Record<string, unknown> = 
     ...overrides,
 });
 
+/** A group host that answers every call with `body`. */
+const sessionAnswering = (body: unknown) =>
+    ({ did: GROUP_DID, fetchHandler: async () => Response.json(body) }) as unknown as OAuthSession;
+
 const jsonInit = (body: unknown, uid = 'u-recorder') => ({
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...asUser(uid) },
@@ -184,6 +192,12 @@ const jsonInit = (body: unknown, uid = 'u-recorder') => ({
 
 beforeEach(() => {
     vi.clearAllMocks();
+    mockFindPostIdHolders.mockResolvedValue([]);
+    mockGetAntiphonyPost.mockResolvedValue({
+        ok: false,
+        status: 404,
+        errorBody: { success: false, error: { message: 'Post not found', code: 'RecordNotFound' }, requestId: 'r' },
+    });
     mockGetMemberRole.mockResolvedValue('member');
     mockGetOrganization.mockImplementation(async (orgId: string) => ({
         record: { id: orgId, name: 'Test Org', slug: 'test-org' },
@@ -281,6 +295,48 @@ describe('Atmosphere Groups Phase 6 M2 remote flow', () => {
         expect(res.status).toBeGreaterThanOrEqual(400);
         expect(host.records.size).toBe(0);
         expect(mockRecordOrgPrompt).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        ['is in use', () => mockFindPostIdHolders.mockResolvedValue([{ source: 'org_prompts', owner: 'org-x', remoteUri: null }]), 502],
+        ['cannot be checked', () => mockFindPostIdHolders.mockRejectedValue(new Error('db down')), 503],
+    ])('takes the prompt back off the host when its record key %s', async (_name, arrange, status) => {
+        const host = connectHost();
+        arrange();
+
+        const res = await app().request('/api/v1/prompts', jsonInit(promptBody));
+
+        expect(res.status).toBe(status);
+        expect(host.records.size).toBe(0);
+        expect(mockCallAntiphonyXrpc).not.toHaveBeenCalled();
+        expect(mockRecordOrgPrompt).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        ['another repo', `at://did:plc:elsewhere/dev.antiphony.audio.post/${PROMPT_RKEY}`],
+        ['a longer path', `${PROMPT_URI}/x`],
+    ])('refuses a created-record URI in %s', async (_name, uri) => {
+        const res = await createGroupPromptRecord({
+            session: sessionAnswering({ uri, cid: PROMPT_CID }),
+            orgId: ORG_GROUP_ID,
+            groupDid: GROUP_DID,
+            record: {},
+        });
+
+        expect(res).toMatchObject({ ok: false, status: 502, error: 'InvalidResponse' });
+    });
+
+    it('refuses a reply written under a key it did not choose', async () => {
+        const res = await createGroupReplyRecord({
+            session: sessionAnswering({ uri: `${SPACE_URI}/${GROUP_DID}/dev.antiphony.audio.post/other`, cid: 'c' }),
+            orgId: ORG_GROUP_ID,
+            groupDid: GROUP_DID,
+            spaceUri: SPACE_URI,
+            rkey: '3kreply000001',
+            record: {},
+        });
+
+        expect(res).toMatchObject({ ok: false, error: 'InvalidResponse' });
     });
 
     it('routes reply audio uploads to remoteSpace for group-hosted prompts', async () => {

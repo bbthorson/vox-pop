@@ -15,7 +15,9 @@ import { logger } from '../../../lib/logger.js';
 import { errorResponse, jsonResponse } from '../../../lib/openapi-envelopes.js';
 import { createAppRoute } from '../../../lib/openapi-route.js';
 import { parsePdsPromptUri } from '../../../lib/personal-pds-prompts.js';
+import { checkPostId } from '../../../lib/post-id-check.js';
 import {
+    PostIdInUseError,
     deletePersonalPdsPrompts,
     deletePostAppState,
     getLinkedDid,
@@ -35,6 +37,8 @@ import { deleteReplySpace, ensureReplySpace } from '../../../lib/reply-space.js'
  *   - `DELETE /{postId}/pds` — unregister from Antiphony and clean up app state
  *     and the empty reply space after the creator deletes their PDS record.
  */
+
+const RECORD_KEY_IN_USE = 'This record key is already in use';
 
 const RegisterPdsBodySchema = z.object({
     uri: z.string().min(1).max(1024).openapi({
@@ -83,15 +87,15 @@ const registerPdsRoute = createAppRoute({
     },
     responses: {
         200: jsonResponse(RegisterPdsResponseSchema, 'PDS prompt registered'),
-        400: errorResponse('Malformed AT URI or validation error'),
+        400: errorResponse('Malformed AT URI, a record key that is not a TID, or validation error'),
         401: errorResponse('Not authenticated'),
         403: errorResponse('No linked AT Protocol DID, or URI authority does not match the viewer’s linked DID'),
         404: errorResponse('Antiphony could not find the record on the PDS'),
-        409: errorResponse('Idempotency conflict or CID mismatch'),
+        409: errorResponse('Idempotency conflict, CID mismatch, or the record key is already in use'),
         429: errorResponse('Rate limit exceeded (10 per 15 min)'),
         500: errorResponse('Failed to index the registered prompt'),
         502: errorResponse('Antiphony upstream error'),
-        503: errorResponse('Antiphony client not configured'),
+        503: errorResponse('Antiphony client not configured, or the record could not be checked'),
     },
 });
 
@@ -155,6 +159,27 @@ export function registerPromptPdsCreateRoute(app: OpenAPIHono): void {
             );
         }
 
+        const { rkey } = parsedUri;
+        const check = await checkPostId(
+            c,
+            rkey,
+            input.uri,
+            (h) => h.source === 'personal_pds_prompts' && h.owner === uid && h.remoteUri === input.uri,
+        );
+        if (!check.ok) {
+            await failIdempotency(c, uid);
+            if (check.reason === 'invalid') {
+                return c.json(errorEnvelope(c, 'The record key must be a TID'), 400);
+            }
+            if (check.reason === 'in-use') {
+                return c.json(errorEnvelope(c, RECORD_KEY_IN_USE, { code: 'record_key_in_use' }), 409);
+            }
+            return c.json(
+                errorEnvelope(c, 'Could not check the record. Try again.', { code: 'service_unavailable' }),
+                503,
+            );
+        }
+
         const wantsDenoise = input.processing?.denoise === true;
         const denoiseClass = wantsDenoise ? await denoiseClassForUser(uid) : undefined;
 
@@ -189,7 +214,6 @@ export function registerPromptPdsCreateRoute(app: OpenAPIHono): void {
             return c.json(errorEnvelope(c, message), status);
         }
 
-        const { rkey } = parsedUri;
         const createdAtRaw = registered.data.record.createdAt;
         const createdAt = createdAtRaw instanceof Date ? createdAtRaw : new Date(createdAtRaw);
 
@@ -203,6 +227,21 @@ export function registerPromptPdsCreateRoute(app: OpenAPIHono): void {
                 createdAt: Number.isNaN(createdAt.getTime()) ? new Date() : createdAt,
             });
         } catch (err) {
+            if (err instanceof PostIdInUseError) {
+                // Another registration finished first. Take ours back, unless
+                // the winner is the same record.
+                if (!err.holders.some((h) => h.remoteUri === input.uri)) {
+                    const undone = await unregisterRemotePost(c, input.uri);
+                    if (!undone.ok && !isRemotePostAbsent(undone)) {
+                        logger.warn(
+                            { requestId: c.get('requestId'), uri: input.uri, status: undone.status },
+                            '[prompts/registerPdsPrompt] could not unregister a refused record',
+                        );
+                    }
+                }
+                await failIdempotency(c, uid);
+                return c.json(errorEnvelope(c, RECORD_KEY_IN_USE, { code: 'record_key_in_use' }), 409);
+            }
             logger.error(
                 { requestId: c.get('requestId'), postId: rkey, uri: input.uri, err },
                 '[prompts/registerPdsPrompt] personal_pds_prompts index write failed',

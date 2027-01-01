@@ -1,3 +1,4 @@
+import { nextTid } from '../lib/tid.js';
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { Lexicons, type LexiconDoc } from '@atproto/lexicon';
@@ -115,7 +116,7 @@ export class FakeGroupHost {
             return new Response(null, { status: 200 });
         }
 
-        const rkey = body.rkey ?? `3generated${this.records.size}`;
+        const rkey = body.rkey ?? nextTid();
         const uri = body.space
             ? `${body.space}/${this.groupDid}/${body.collection}/${rkey}`
             : `at://${this.groupDid}/${body.collection}/${rkey}`;

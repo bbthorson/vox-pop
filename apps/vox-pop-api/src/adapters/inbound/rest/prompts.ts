@@ -29,6 +29,7 @@ import { actingIdentity } from '../../../lib/acting-identity.js';
 import { checkPromptManagement } from '../../../lib/reply-access.js';
 import { isPromptGoneToPublic } from '../../../lib/public-prompt.js';
 import { listAuthorPrompts } from '../../../lib/personal-pds-prompts.js';
+import { checkPostId } from '../../../lib/post-id-check.js';
 import {
     getOrgGroup,
     getPersonalPdsPrompt,
@@ -327,6 +328,35 @@ app.openapi(createRouteDef, async (c) => {
                 created.sessionBroken ? 503 : 502,
             );
         }
+        const postId = postIdFromUri(created.data.uri);
+        // The member is told it failed, so don't leave it published.
+        const undoRecord = async (): Promise<void> => {
+            const undone = await deleteGroupPromptRecord({
+                session: groupSession,
+                orgId,
+                groupDid: orgGroup.groupDid,
+                rkey: postId,
+            });
+            if (!undone.ok) {
+                logger.error(
+                    { requestId: c.get('requestId'), orgId, uri: created.data.uri, reason: undone.message },
+                    '[prompts/createPrompt] an unregistered prompt is still public on the group host',
+                );
+            }
+        };
+        const check = await checkPostId(
+            c,
+            postId,
+            created.data.uri,
+            (h) => h.source === 'org_prompts' && h.owner === orgId && h.remoteUri === created.data.uri,
+        );
+        if (!check.ok) {
+            await failIdempotency(c, uid);
+            await undoRecord();
+            return check.reason === 'unavailable'
+                ? c.json(errorEnvelope(c, 'Could not check the record. Try again.'), 503)
+                : c.json(errorEnvelope(c, 'The group host returned an unusable record key'), 502);
+        }
         const registered = await registerRemotePost(
             c,
             {
@@ -340,19 +370,7 @@ app.openapi(createRouteDef, async (c) => {
         );
         if (!registered.ok) {
             await failIdempotency(c, uid);
-            // The member is told it failed, so don't leave it published.
-            const undone = await deleteGroupPromptRecord({
-                session: groupSession,
-                orgId,
-                groupDid: orgGroup.groupDid,
-                rkey: postIdFromUri(created.data.uri),
-            });
-            if (!undone.ok) {
-                logger.error(
-                    { requestId: c.get('requestId'), orgId, uri: created.data.uri, reason: undone.message },
-                    '[prompts/createPrompt] an unregistered prompt is still public on the group host',
-                );
-            }
+            await undoRecord();
             const status = (registered.kind === 'invalid' ? 502 : registered.status || 502) as
                 | 400
                 | 401
@@ -367,7 +385,6 @@ app.openapi(createRouteDef, async (c) => {
             return c.json(errorEnvelope(c, message), status);
         }
 
-        const postId = postIdFromUri(created.data.uri);
         const ensuredSpace = await ensureGroupReplySpace({
             session: groupSession,
             orgId,

@@ -36334,7 +36334,7 @@
             }
           },
           "400": {
-            "description": "Malformed AT URI or validation error",
+            "description": "Malformed AT URI, a record key that is not a TID, or validation error",
             "content": {
               "application/json": {
                 "schema": {
@@ -36526,7 +36526,7 @@
             }
           },
           "409": {
-            "description": "Idempotency conflict or CID mismatch",
+            "description": "Idempotency conflict, CID mismatch, or the record key is already in use",
             "content": {
               "application/json": {
                 "schema": {
@@ -36718,7 +36718,7 @@
             }
           },
           "503": {
-            "description": "Antiphony client not configured",
+            "description": "Antiphony client not configured, or the record could not be checked",
             "content": {
               "application/json": {
                 "schema": {

@@ -459,6 +459,12 @@ export {
     type StaleGraphEntries,
 } from '../../adapters/outbound/postgres/atproto-graph-cache.js';
 
+export {
+    findPostIdHolders,
+    PostIdInUseError,
+    type PostIdHolder,
+} from '../../adapters/outbound/postgres/post-ids.js';
+
 // --- Personal public PDS prompts (Bridge 2, migration 0037) ---
 export {
     deletePersonalPdsPromptByUri,

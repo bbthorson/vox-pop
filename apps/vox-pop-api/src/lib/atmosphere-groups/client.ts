@@ -1,7 +1,7 @@
 import type { OAuthSession } from '@phonicfactory/atproto-cf-auth/server';
 import { z } from 'zod';
 import { logger } from '../logger.js';
-import { spaceUri } from '../space-uri.js';
+import { publicRecordUri, spaceUri } from '../space-uri.js';
 import { ANTIPHONY_POST_COLLECTION, ATGRP_DIALECT, type GroupHostDialect } from './dialect.js';
 import { hasStoredGroupSession, recordGroupWriteError } from './oauth.js';
 
@@ -204,7 +204,13 @@ export async function createGroupPromptRecord(input: {
     if (!res.ok) return res;
 
     const validated = CreateRecordResultSchema.safeParse(res.data);
-    if (!validated.success) {
+    // The record key becomes the post id, so the URI must be one of this group's.
+    const uriPrefix = publicRecordUri(input.groupDid, ANTIPHONY_POST_COLLECTION, '');
+    if (
+        !validated.success ||
+        !validated.data.uri.startsWith(uriPrefix) ||
+        validated.data.uri.slice(uriPrefix.length).includes('/')
+    ) {
         return {
             ok: false,
             status: 502,
@@ -267,7 +273,7 @@ export async function createGroupReplyRecord(input: {
     groupDid: string;
     spaceUri: string;
     record: Record<string, unknown>;
-    rkey?: string;
+    rkey: string;
 }): Promise<GroupHostResult<{ uri: string; cid: string }>> {
     return writeGroupReplyRecord('/xrpc/com.atproto.space.createRecord', input);
 }
@@ -296,7 +302,7 @@ async function writeGroupReplyRecord(
         groupDid: string;
         spaceUri: string;
         record: Record<string, unknown>;
-        rkey?: string;
+        rkey: string;
     },
 ): Promise<GroupHostResult<{ uri: string; cid: string }>> {
     // `repo: input.groupDid` is required alongside `space` on group-host 0.9.0.
@@ -304,13 +310,15 @@ async function writeGroupReplyRecord(
         repo: input.groupDid,
         space: input.spaceUri,
         collection: ANTIPHONY_POST_COLLECTION,
-        ...(input.rkey ? { rkey: input.rkey } : {}),
+        rkey: input.rkey,
         record: input.record,
     });
     if (!res.ok) return res;
 
     const validated = CreateRecordResultSchema.safeParse(res.data);
-    if (!validated.success) {
+    // We chose the record key, and removal rebuilds the URI from it.
+    const expectedUri = `${input.spaceUri}/${input.groupDid}/${ANTIPHONY_POST_COLLECTION}/${input.rkey}`;
+    if (!validated.success || validated.data.uri !== expectedUri) {
         return {
             ok: false,
             status: 502,

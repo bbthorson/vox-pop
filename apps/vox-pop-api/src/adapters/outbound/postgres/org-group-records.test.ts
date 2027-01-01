@@ -152,6 +152,29 @@ describe('org_remote_replies (0033)', () => {
         await deleteOrgRemoteReply('r1');
         expect(await getOrgRemoteReply('r1')).toBeNull();
     });
+
+    it('accepts a repeat and its own queue row, and refuses an id another post has', async () => {
+        const reply = (postId: string) => ({
+            postId,
+            orgId: 'org-grp',
+            promptPostId: 'p1',
+            groupDid: 'did:plc:grp1',
+            spaceUri,
+            remoteUri: `${spaceUri}/did:plc:grp1/dev.antiphony.audio.post/${postId}`,
+            remoteCid: 'bafy',
+            authorUid: 'u-listener',
+        });
+        await enqueueOrgGroupWrite({ id: 'r1', orgId: 'org-grp', promptPostId: 'p1', kind: 'reply', payload: {} });
+        await recordOrgRemoteReply(reply('r1'));
+        await recordOrgRemoteReply(reply('r1'));
+        expect(await listOrgRemoteReplies('org-grp')).toHaveLength(1);
+
+        await recordOrgPrompt({ orgId: 'org-grp', postId: 'r2', authorUid: 'u-1' });
+        await expect(recordOrgRemoteReply(reply('r2'))).rejects.toThrow(/already belongs/);
+        await expect(recordOrgPrompt({ orgId: 'org-grp', postId: 'r1', authorUid: 'u-1' })).rejects.toThrow(
+            /already belongs/,
+        );
+    });
 });
 
 describe('org_group_write_queue (0033, 0035)', () => {
