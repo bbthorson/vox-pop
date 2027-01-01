@@ -157,6 +157,15 @@ export type ProfileViewSelf = z.infer<typeof ProfileViewSelfSchema>;
 export const ProfileViewSchema = ProfileViewSelfSchema;
 export type ProfileView = z.infer<typeof ProfileViewSchema>;
 
+/** What the creator sees about a prompt collected from their own account. */
+export const PromptFromAccountSchema = z.object({
+    /** The record was edited after collecting began, so earlier replies may answer a different question. */
+    changed: z.boolean(),
+    /** Why collecting stopped by itself, if it did. */
+    stoppedBecause: z.enum(['too-long', 'not-a-prompt']).optional(),
+});
+export type PromptFromAccount = z.infer<typeof PromptFromAccountSchema>;
+
 /**
  * A hydrated view of a prompt, including the author's profile.
  */
@@ -192,6 +201,11 @@ export const PromptViewSchema = z.object({
      * carries it.
      */
     following: z.boolean().optional(),
+    /**
+     * Present on a prompt collected from the creator's own account
+     * (`specs/future/account-channel.md`). Only the creator's own reads have it.
+     */
+    fromAccount: PromptFromAccountSchema.optional(),
     analytics: z.object({
         /**
          * Audience reach — `specs/prompt-reach-analytics.md`. Composed by the
@@ -328,6 +342,7 @@ export const PromptViewPublicSchema = PromptViewSchema.omit({
     transcriptSegments: true,
     transcriptStatus: true,
     viewerIsAuthor: true,
+    fromAccount: true,
 }).extend({
     author: ProfileViewBasicSchema,
 });
@@ -346,7 +361,7 @@ export type PromptViewPublic = z.infer<typeof PromptViewPublicSchema>;
  */
 export function toPromptViewPublic(prompt: PromptView): PromptViewPublic {
     /* eslint-disable @typescript-eslint/no-unused-vars */
-    const { analytics, moderation, aiLabels, aiSummary, aiStatus, aiError, transcription, transcriptSegments, transcriptStatus, viewerIsAuthor, ...rest } = prompt;
+    const { analytics, moderation, aiLabels, aiSummary, aiStatus, aiError, transcription, transcriptSegments, transcriptStatus, viewerIsAuthor, fromAccount, ...rest } = prompt;
     /* eslint-enable @typescript-eslint/no-unused-vars */
     // Delegate author projection to `toProfileViewBasic` — it owns the
     // public-vs-private allowlist. Manual

@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import type { PromptView, ReplyView } from 'shared/types/views';
+import { PROMPT_MAX_DURATION_MS } from 'shared/types/audio-limits';
+import type { PromptFromAccount, PromptView, ReplyView } from 'shared/types/views';
 import { Badge } from '@vox-pop/ui/components/ui/badge';
 import { EmptyState } from '@vox-pop/ui/components/ui/EmptyState';
 import { Skeleton } from '@vox-pop/ui/components/ui/skeleton';
@@ -35,6 +36,12 @@ function isPersonalPdsPromptUri(uri?: string): boolean {
     if (!authority.startsWith('did:')) return false;
     return !/^did:web:([^/]+\.)?voxpop\.audio$/i.test(authority);
 }
+
+/** Why Vox Pop stopped collecting on a prompt by itself. */
+const STOPPED_COPY: Record<NonNullable<PromptFromAccount['stoppedBecause']>, string> = {
+    'too-long': `Stopped collecting: the recording is over ${PROMPT_MAX_DURATION_MS / 1000} seconds.`,
+    'not-a-prompt': 'Stopped collecting: it was edited in another app and is now a reply.',
+};
 
 interface PromptDetailPanelProps {
     prompt: PromptView | null;
@@ -131,6 +138,17 @@ export function PromptDetailPanel({
     const isActive = prompt.record.status === 'live';
     const performance = describePromptPerformance(prompt);
 
+    // Collected from the creator's own account: another app wrote the record, so
+    // archiving here stops the replies and leaves the recording where it is.
+    const { fromAccount } = prompt;
+    const archiveAction = fromAccount
+        ? isActive
+            ? { label: 'Stop collecting replies', title: 'Stop collecting' }
+            : { label: 'Collect replies again', title: 'Collect replies again' }
+        : isActive
+          ? { label: 'Archive prompt', title: 'Archive' }
+          : { label: 'Activate prompt', title: 'Activate' };
+
     const handleToggleStatus = async () => {
         setIsUpdatingStatus(true);
         try {
@@ -138,7 +156,15 @@ export function PromptDetailPanel({
             await authenticatedApi.patchData(`/prompts/${encodeURIComponent(prompt.record.id)}/status`, { status: newStatus });
             queryClient.invalidateQueries({ queryKey: ['prompts'] });
             queryClient.invalidateQueries({ queryKey: ['activePrompt'] });
-            toast.success(`Prompt ${newStatus === 'live' ? 'activated' : 'archived'}`);
+            if (fromAccount) {
+                toast.success(
+                    newStatus === 'live'
+                        ? 'Collecting replies'
+                        : 'Stopped collecting. The prompt is still on your account.',
+                );
+            } else {
+                toast.success(`Prompt ${newStatus === 'live' ? 'activated' : 'archived'}`);
+            }
         } catch (error) {
             toast.error(error instanceof Error ? error.message : 'An error occurred');
         } finally {
@@ -246,12 +272,12 @@ export function PromptDetailPanel({
                             {isUnlisted ? <Globe /> : <EyeOff />}
                         </IconButton>
                         )}
-                        {canManage && (
+                        {canManage && !fromAccount?.stoppedBecause && (
                         <IconButton
                             onClick={handleToggleStatus}
                             disabled={isUpdatingStatus}
-                            aria-label={isActive ? 'Archive prompt' : 'Activate prompt'}
-                            title={isActive ? 'Archive' : 'Activate'}
+                            aria-label={archiveAction.label}
+                            title={archiveAction.title}
                         >
                             {isActive ? <Archive /> : <Eye />}
                         </IconButton>
@@ -281,12 +307,24 @@ export function PromptDetailPanel({
                 <div>
                     <div className="flex items-center gap-2 mb-2">
                         <h2 className="text-xl font-semibold">{prompt.record.title || '(untitled)'}</h2>
-                        {isPdsPrompt && <Badge variant="outline">AT Proto</Badge>}
+                        {fromAccount ? (
+                            <Badge variant="outline">From your account</Badge>
+                        ) : (
+                            isPdsPrompt && <Badge variant="outline">AT Proto</Badge>
+                        )}
                         {!isActive && <Badge variant="secondary">Archived</Badge>}
                         {isUnlisted && <Badge variant="secondary">Unlisted</Badge>}
                     </div>
                     {prompt.record.description && (
                         <p className="text-sm text-muted-foreground whitespace-pre-line">{prompt.record.description}</p>
+                    )}
+                    {fromAccount?.stoppedBecause && (
+                        <p className="mt-2 text-sm text-warning">{STOPPED_COPY[fromAccount.stoppedBecause]}</p>
+                    )}
+                    {fromAccount?.changed && (
+                        <p className="mt-2 text-sm text-muted-foreground">
+                            Changed since you started collecting. Earlier replies may answer a different question.
+                        </p>
                     )}
                 </div>
 

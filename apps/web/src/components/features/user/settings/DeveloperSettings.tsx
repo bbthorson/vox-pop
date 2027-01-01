@@ -10,7 +10,7 @@ import { SettingsRow } from './primitives';
  * API & MCP — at `/settings/developers`. External integrations and programmatic
  * access to your inbox (API keys + read-only MCP server).
  *
- * Inbound webhooks moved to `/settings/webhooks` under `Inbound channels` so
+ * Inbound webhooks moved to `/settings/webhooks` under `Channels` so
  * every lever that pushes audio in lives together.
  *
  * Web-only (`platforms: ['web']`): scripts and MCP clients are a desktop

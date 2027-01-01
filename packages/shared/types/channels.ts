@@ -27,6 +27,8 @@ export const ChannelTypeSchema = z.enum([
     // inbound
     'web-capture',
     'phone',
+    // source
+    'atproto-account',
     // outbound
     'bluesky-publishing',
     'phone-voicemail',
@@ -35,7 +37,8 @@ export const ChannelTypeSchema = z.enum([
 ]);
 export type ChannelType = z.infer<typeof ChannelTypeSchema>;
 
-export const ChannelDirectionSchema = z.enum(['inbound', 'outbound', 'bidirectional']);
+/** `inbound` brings replies in, `outbound` sends prompts out, `source` finds prompts made elsewhere. */
+export const ChannelDirectionSchema = z.enum(['inbound', 'outbound', 'bidirectional', 'source']);
 export type ChannelDirection = z.infer<typeof ChannelDirectionSchema>;
 
 /**
@@ -84,10 +87,50 @@ export const ChannelViewSchema = z.object({
 });
 export type ChannelView = z.infer<typeof ChannelViewSchema>;
 
+/**
+ * What the account channel does with a prompt it finds. Collecting without
+ * asking is a later phase (`specs/future/account-channel.md` § 6).
+ */
+export const AccountChannelModeSchema = z.enum(['off', 'ask']);
+export type AccountChannelMode = z.infer<typeof AccountChannelModeSchema>;
+
+/** A prompt source: a channel plus how it is set and when it last looked. */
+export const SourceChannelViewSchema = ChannelViewSchema.extend({
+    mode: AccountChannelModeSchema,
+    /** When Vox Pop last tried to read the account (ISO 8601), whether or not it could. */
+    lastCheckedAt: z.string().nullable(),
+});
+export type SourceChannelView = z.infer<typeof SourceChannelViewSchema>;
+
+/** Why a prompt found in the account can't collect replies. */
+export const AccountPromptBlockSchema = z.enum(['too-long']);
+
+/** A public prompt in the viewer's own account that Vox Pop isn't collecting replies on. */
+export const AccountPromptSchema = z.object({
+    uri: z.string(),
+    cid: z.string(),
+    title: z.string(),
+    createdAt: z.string(),
+    /** The writing app's own claim. Absent when it made none. */
+    durationMs: z.number().int().min(0).optional(),
+    /** The CID of the audio, for `GET /users/me/channels/account/audio/{cid}`. */
+    audioCid: z.string(),
+    /** Set when the prompt is listed but can't be collected. */
+    blocked: AccountPromptBlockSchema.optional(),
+});
+export type AccountPrompt = z.infer<typeof AccountPromptSchema>;
+
+export const AccountPromptPageSchema = z.object({
+    items: z.array(AccountPromptSchema),
+    nextCursor: z.string().nullable(),
+});
+export type AccountPromptPage = z.infer<typeof AccountPromptPageSchema>;
+
 /** The `GET /users/me/channels` response payload (inside the standard envelope). */
 export const ChannelsResponseSchema = z.object({
     inbound: z.array(ChannelViewSchema),
     outbound: z.array(ChannelViewSchema),
+    sources: z.array(SourceChannelViewSchema),
 });
 export type ChannelsResponse = z.infer<typeof ChannelsResponseSchema>;
 
@@ -142,6 +185,18 @@ export const CHANNEL_DESCRIPTORS: readonly ChannelDescriptor[] = [
         configurable: true,
         gated: false,
         dependsOn: null,
+        comingSoon: false,
+    },
+    // ── Sources ──────────────────────────────────────────────────────────
+    {
+        type: 'atproto-account',
+        direction: 'source',
+        label: 'Your account',
+        description: 'Collect replies on prompts you publish from other apps.',
+        alwaysOn: false,
+        configurable: true,
+        gated: false,
+        dependsOn: 'bluesky-identity',
         comingSoon: false,
     },
     // ── Outbound ─────────────────────────────────────────────────────────

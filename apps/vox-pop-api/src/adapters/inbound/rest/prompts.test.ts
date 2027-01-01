@@ -59,6 +59,7 @@ vi.mock('../../../lib/ports/bindings.js', async (orig) => ({
     getOrgSettings: vi.fn(),
     getOrgGroup: vi.fn(async () => null),
     getPersonalPdsPrompt: vi.fn(async () => null),
+    getPersonalPdsPrompts: async () => new Map(),
     listPersonalPdsPromptsByAuthor: vi.fn(async () => ({ items: [], hasMore: false })),
     // Author hydration reads through here too (`lib/prompt-author.ts`). Mocked
     // at the same seam as the app-state reads rather than at `prompt-author.ts`,

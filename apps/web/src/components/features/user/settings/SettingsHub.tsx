@@ -24,7 +24,7 @@ import { SETTINGS_ICONS, SettingsPageHeading, publicPageUrl } from './primitives
  * thing — what visitors see, one channel's configuration, this device's alerts,
  * and an "Account & security" that held whatever was left — so a new capability
  * had no row to join and either became another row or went into Account. Now it
- * joins a group: You, Calls & replies, Developers, Organizations.
+ * joins a group: You, Channels, Developers, Organizations.
  *
  * **The identity header** replaced a "View your public page" card that sat above
  * the rows as if it were a setting. It is who you are, with the way out to your

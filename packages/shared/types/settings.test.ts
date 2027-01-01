@@ -62,7 +62,7 @@ describe('settings descriptors', () => {
 
     it('filters sections and items by platform', () => {
         // Both apps surface the core sections and the memberships list;
-        // Web & embed, Inbound webhooks, and API & MCP are web-only. Below that
+        // Web & embed, Inbound webhooks, Your PDS, and API & MCP are web-only. Below that
         // the divergence is at item level: screening and the SIP roadmap row are
         // mobile-only.
         expect(settingsSectionsFor('web').map((s) => s.id)).toEqual([
@@ -72,6 +72,7 @@ describe('settings descriptors', () => {
             'web-capture',
             'calls',
             'webhooks',
+            'prompts-from-account',
             'developers',
             'organizations',
         ]);
@@ -99,7 +100,7 @@ describe('settings descriptors', () => {
     it('groups the hub per platform, leaving out a group with nothing in it', () => {
         expect(settingsGroupsFor('web').map((g) => [g.id, g.sections.map((s) => s.id)])).toEqual([
             ['you', ['profile', 'account', 'notifications']],
-            ['inbound', ['web-capture', 'calls', 'webhooks']],
+            ['inbound', ['web-capture', 'calls', 'webhooks', 'prompts-from-account']],
             ['integrations', ['developers']],
             ['organizations', ['organizations']],
         ]);

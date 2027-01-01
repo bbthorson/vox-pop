@@ -8,7 +8,7 @@ import { SettingsRow } from './primitives';
 /**
  * Inbound webhooks — at `/settings/webhooks`.
  *
- * Lives under the `Inbound channels` hub group alongside Web & embed and Phone
+ * Lives under the `Channels` hub group alongside Web & embed and Phone
  * & voicemail, because an inbound webhook is a channel that pushes audio into
  * your inbox rather than an external read/export integration.
  */

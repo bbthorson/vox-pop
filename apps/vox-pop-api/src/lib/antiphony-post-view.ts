@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { PostRecordPublic, AudioEmbedView, ViewerState, ProfileViewBasic } from './openapi-components.js';
 import { AudioPostViewSchema } from 'shared/types/audio';
 import { TimestampSchema } from 'shared/types/records';
+import { PromptFromAccountSchema } from 'shared/types/views';
 
 /**
  * Recover a post id from its `at://` uri. Defined in `space-uri.ts`, the one
@@ -163,4 +164,9 @@ export const AntiphonyPromptSummarySchema = AntiphonyPostViewSchema.extend({
         })
         .optional()
         .openapi('PromptBlueskyPost'),
+    /**
+     * Present when the prompt was collected from the author's own account
+     * (`specs/future/account-channel.md`). Author-only, like `engagement`.
+     */
+    fromAccount: PromptFromAccountSchema.optional(),
 }).openapi('AntiphonyPromptSummary');

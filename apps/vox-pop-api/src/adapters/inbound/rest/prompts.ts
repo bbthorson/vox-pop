@@ -28,11 +28,12 @@ import { ensureReplySpace } from '../../../lib/reply-space.js';
 import { actingIdentity } from '../../../lib/acting-identity.js';
 import { checkPromptManagement } from '../../../lib/reply-access.js';
 import { isPromptGoneToPublic } from '../../../lib/public-prompt.js';
-import { listAuthorPrompts } from '../../../lib/personal-pds-prompts.js';
+import { fromAccountView, listAuthorPrompts } from '../../../lib/personal-pds-prompts.js';
 import { checkPostId } from '../../../lib/post-id-check.js';
 import {
     getOrgGroup,
     getPersonalPdsPrompt,
+    getPersonalPdsPrompts,
     getPromptAppState,
     getPromptAppStates,
     getPromptEnrichmentRollups,
@@ -608,10 +609,11 @@ app.openapi(listRoute, async (c) => {
     const postIds = items.map((item) => postIdFromUri(item.uri));
     // The engagement rollup is author-only, and this list is the viewer's own
     // prompts by construction, so it composes on every item.
-    const [appStates, authors, rollups] = await Promise.all([
+    const [appStates, authors, rollups, pdsPrompts] = await Promise.all([
         getPromptAppStates(postIds),
         resolvePromptAuthors(items.map((item) => item.authorId)),
         getPromptEnrichmentRollups(postIds),
+        getPersonalPdsPrompts(postIds),
     ]);
     const composed = items.map((item) => {
         const state = appStates.get(postIdFromUri(item.uri));
@@ -629,6 +631,7 @@ app.openapi(listRoute, async (c) => {
             views: state?.viewCount,
             listens: state?.listenCount,
             engagement: rollups.get(postIdFromUri(item.uri)),
+            fromAccount: fromAccountView(pdsPrompts.get(postIdFromUri(item.uri))),
         };
     });
 
@@ -820,11 +823,12 @@ app.openapi(getByIdRoute, async (c) => {
     // The author is a one-post batch. This read is what the public capture
     // page, the OG card renderer and the oEmbed route all resolve, so it is the
     // one that most needs a real handle on the author.
-    const [state, rollups, authors, organization] = await Promise.all([
+    const [state, rollups, authors, organization, pdsPrompt] = await Promise.all([
         getPromptAppState(postId),
         isAuthor ? getPromptEnrichmentRollups([postId]) : Promise.resolve(undefined),
         resolvePromptAuthors([result.data.authorId]),
         promptOrganization(postId),
+        isAuthor ? getPersonalPdsPrompt(postId) : Promise.resolve(null),
     ]);
 
     // An archived prompt is gone for everyone but its author. This read is what
@@ -866,7 +870,12 @@ app.openapi(getByIdRoute, async (c) => {
                 // reader would invite exactly the ranking-by-reach that spec
                 // rules out, for numbers nobody but the author has a use for.
                 ...(isAuthor
-                    ? { views: state.viewCount, listens: state.listenCount, engagement: rollups?.get(postId) }
+                    ? {
+                          views: state.viewCount,
+                          listens: state.listenCount,
+                          engagement: rollups?.get(postId),
+                          fromAccount: fromAccountView(pdsPrompt),
+                      }
                     : {}),
             },
         },
@@ -902,6 +911,7 @@ const patchStatusRoute = createAppRoute({
         401: errorResponse('Not authenticated'),
         403: errorResponse("Not your prompt, and not an admin of its organization"),
         404: errorResponse('Prompt not found'),
+        409: errorResponse('The prompt was collected from another app and can no longer take replies'),
     },
 });
 
@@ -920,6 +930,14 @@ app.openapi(patchStatusRoute, async (c) => {
             not_a_prompt: 'Only a prompt can be archived, not a reply',
         }[owned.reason];
         return c.json(errorEnvelope(c, message), owned.status);
+    }
+
+    if (status === 'live') {
+        const stopped = (await getPersonalPdsPrompt(postId))?.fromAccount?.stoppedBecause;
+        if (stopped) {
+            const why = stopped === 'too-long' ? 'it is over the length limit' : 'it is no longer a prompt';
+            return c.json(errorEnvelope(c, `This prompt can't collect replies: ${why}`, { code: 'prompt_not_collectable' }), 409);
+        }
     }
 
     await setPromptStatus(postId, status);

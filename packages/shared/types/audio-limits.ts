@@ -61,6 +61,17 @@
  */
 export const PROMPT_MAX_DURATION_MS = 90 * 1000;
 
+/** A recorder that stops at the limit, and the encoder after it, both run slightly over. */
+const DURATION_SLACK_MS = 1000;
+
+/**
+ * Whether a prompt made elsewhere is too long to collect replies on. Callers
+ * hear the whole prompt, so the limit our own recorders keep applies to it too.
+ */
+export function isOverPromptLimit(durationMs: number): boolean {
+    return durationMs > PROMPT_MAX_DURATION_MS + DURATION_SLACK_MS;
+}
+
 /**
  * Longest reply a responder can leave. Five minutes.
  *

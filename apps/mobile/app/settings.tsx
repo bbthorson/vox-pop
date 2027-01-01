@@ -36,7 +36,7 @@ import { Pressable, ScrollView, Text, View } from '@/tw';
  * settings page was split up.
  *
  * **Grouped, with an identity header** (2026-12-04). Rows sit under the
- * registry's groups — You, Calls & replies, Organizations — from
+ * registry's groups — You, Channels, Organizations — from
  * `settingsGroupsFor('mobile')`, the same call apps/web's hub makes, so a
  * section's group is decided once. The header is who you are, with the way out
  * to your public page. Organizations is its own section now, on both apps, and

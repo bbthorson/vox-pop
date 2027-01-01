@@ -471,6 +471,27 @@
     (`bytesFrom: 'fetch'`). Expired or unconnected sessions fall back
     automatically to Vox Pop's hosted path with a warning toast.
 
+- id: prompts.account-channel
+  name: Prompts from your account
+  description: Finds public prompts a creator published to their own AT Protocol account from other apps, and lets them choose which ones collect replies.
+  layer: hosted
+  surfaces:
+    - apps/vox-pop-api/src/adapters/inbound/rest/users-account-channel.ts
+    - apps/vox-pop-api/src/lib/account-channel.ts
+    - apps/vox-pop-api/src/lib/account-repo.ts
+    - apps/vox-pop-api/src/lib/collected-prompts.ts
+    - apps/vox-pop-api/migrations/0040_account_channel.sql
+    - apps/web/src/components/features/user/settings/AccountChannelSettings.tsx
+    - apps/web/src/components/features/dashboard/AccountPromptsStrip.tsx
+  status: shipped
+  paid: false
+  ties_into: [prompts.pds-publishing, prompts.authoring]
+  note: >-
+    Off by default, and needs no sign-in permission: the records are public.
+    A collected prompt is never the voicemail greeting unless chosen, and
+    stopping archives it without touching the record. Prompts over 90 seconds
+    are listed but can't collect. Spec: `specs/future/account-channel.md`.
+
 - id: prompts.live-limit
   name: One live prompt on free
   description: Would have capped free accounts at a single live prompt at a time.

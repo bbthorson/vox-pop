@@ -22,6 +22,8 @@ let hasSip = false;
 vi.mock('../../../lib/ports/bindings.js', async (orig) => ({
     ...(await orig<typeof import('../../../lib/ports/bindings.js')>()),
     connectorConfigService: { getConfig: vi.fn() },
+    // Covered against a database in `users-account-channel.test.ts`.
+    getAccountChannel: async () => ({ mode: 'off', lastCheckedAt: null, lastError: null, lastPage: null }),
     hasSipEnrichment: async () => hasSip,
 }));
 

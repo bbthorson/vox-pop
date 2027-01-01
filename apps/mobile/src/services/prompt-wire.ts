@@ -1,6 +1,6 @@
 import { promptAnalyticsFromWire } from '@vox-pop/shared/types/prompt-performance';
 import { httpsUrl } from '@vox-pop/shared/types/records';
-import type { PromptView } from '@vox-pop/shared/types/views';
+import { PromptFromAccountSchema, type PromptView } from '@vox-pop/shared/types/views';
 import { newestLivePrompt } from '@vox-pop/shared/types/voicemail';
 import { z } from 'zod';
 import { postIdFromUri, toEpochMs } from './reply-wire';
@@ -68,6 +68,8 @@ export const PromptWireSchema = z.object({
             gated: z.number().int().min(0),
         })
         .optional(),
+    /** Present on a prompt collected from the creator's own account. */
+    fromAccount: PromptFromAccountSchema.optional(),
 });
 type PromptWire = z.infer<typeof PromptWireSchema>;
 
@@ -93,6 +95,8 @@ export interface PromptItem {
     replyCount: number;
     status: 'live' | 'archived';
     createdAt: number;
+    /** Collected from the creator's own account, so never the greeting unless chosen. */
+    fromAccount?: boolean;
     lastReplyAt: number | null;
     /** The transcribe stage, or null when it was never requested. */
     transcriptStatus: TranscriptStatus | null;
@@ -121,6 +125,7 @@ export function toPromptItem(wire: PromptWire): PromptItem {
         replyCount: wire.replyCount,
         status: wire.status,
         createdAt: toEpochMs(wire.record.createdAt),
+        ...(wire.fromAccount ? { fromAccount: true } : {}),
         lastReplyAt: wire.lastReplyAt != null ? toEpochMs(wire.lastReplyAt) : null,
         transcriptStatus: wire.embed?.processing?.transcribe ?? null,
         analytics: promptAnalyticsFromWire(wire),

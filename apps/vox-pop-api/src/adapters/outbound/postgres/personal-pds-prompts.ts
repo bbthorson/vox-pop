@@ -20,7 +20,21 @@ export interface PersonalPdsPromptRecord {
     remoteUri: string;
     remoteCid: string;
     createdAt: Date;
+    /**
+     * Present when another app wrote the record and the creator chose to collect
+     * replies on it (`specs/future/account-channel.md`).
+     */
+    fromAccount?: {
+        /** The audio when collecting began. */
+        audioCid: string;
+        /** When the audio was first seen replaced. */
+        changedAt: Date | null;
+        stoppedBecause: StoppedBecause | null;
+    };
 }
+
+const StoppedBecauseSchema = z.enum(['too-long', 'not-a-prompt']);
+export type StoppedBecause = z.infer<typeof StoppedBecauseSchema>;
 
 const PersonalPdsPromptRowSchema = z.object({
     post_id: z.string(),
@@ -29,6 +43,10 @@ const PersonalPdsPromptRowSchema = z.object({
     remote_uri: z.string(),
     remote_cid: z.string(),
     created_at: sqlDate,
+    source: z.enum(['voxpop', 'account']),
+    audio_cid: z.string().nullable(),
+    changed_at: sqlDate.nullable(),
+    stopped_because: StoppedBecauseSchema.nullable(),
 });
 
 function rowToRecord(row: z.infer<typeof PersonalPdsPromptRowSchema>): PersonalPdsPromptRecord {
@@ -39,12 +57,21 @@ function rowToRecord(row: z.infer<typeof PersonalPdsPromptRowSchema>): PersonalP
         remoteUri: row.remote_uri,
         remoteCid: row.remote_cid,
         createdAt: row.created_at,
+        ...(row.source === 'account'
+            ? {
+                  fromAccount: {
+                      audioCid: row.audio_cid ?? '',
+                      changedAt: row.changed_at,
+                      stoppedBecause: row.stopped_because,
+                  },
+              }
+            : {}),
     };
 }
 
 /**
  * Record a personal PDS prompt. Idempotent for retries by the same author and
- * URI (updating `remote_cid` if re-registered). Throws `PostIdInUseError` if a
+ * URI: that updates `remote_cid` and never the source. Throws `PostIdInUseError` if a
  * different post already has `postId`.
  */
 export async function recordPersonalPdsPrompt(input: {
@@ -54,6 +81,8 @@ export async function recordPersonalPdsPrompt(input: {
     remoteUri: string;
     remoteCid: string;
     createdAt?: Date;
+    /** Set when another app wrote the record: its audio's CID. */
+    accountAudioCid?: string;
 }): Promise<void> {
     const createdAt = input.createdAt ?? new Date();
     await withPostId(
@@ -62,8 +91,8 @@ export async function recordPersonalPdsPrompt(input: {
             h.source === 'personal_pds_prompts' && h.owner === input.authorUid && h.remoteUri === input.remoteUri,
         {
             text: `
-                INSERT INTO personal_pds_prompts (post_id, author_uid, author_did, remote_uri, remote_cid, created_at)
-                VALUES ($1, $2, $3, $4, $5, $6)
+                INSERT INTO personal_pds_prompts (post_id, author_uid, author_did, remote_uri, remote_cid, created_at, source, audio_cid)
+                VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
                 ON CONFLICT (post_id) DO UPDATE SET remote_cid = EXCLUDED.remote_cid
             `,
             params: [
@@ -73,6 +102,8 @@ export async function recordPersonalPdsPrompt(input: {
                 input.remoteUri,
                 input.remoteCid,
                 createdAt.toISOString(),
+                input.accountAudioCid === undefined ? 'voxpop' : 'account',
+                input.accountAudioCid ?? null,
             ],
         },
     );
@@ -83,7 +114,7 @@ export async function getPersonalPdsPrompt(postId: string): Promise<PersonalPdsP
     const rows = parseRows(
         PersonalPdsPromptRowSchema,
         await getSql()`
-            SELECT post_id, author_uid, author_did, remote_uri, remote_cid, created_at
+            SELECT post_id, author_uid, author_did, remote_uri, remote_cid, created_at, source, audio_cid, changed_at, stopped_because
             FROM personal_pds_prompts
             WHERE post_id = ${postId}
         `,
@@ -100,7 +131,7 @@ export async function getPersonalPdsPrompts(
     const rows = parseRows(
         PersonalPdsPromptRowSchema,
         await getSql()`
-            SELECT post_id, author_uid, author_did, remote_uri, remote_cid, created_at
+            SELECT post_id, author_uid, author_did, remote_uri, remote_cid, created_at, source, audio_cid, changed_at, stopped_because
             FROM personal_pds_prompts
             WHERE post_id = ANY(${uniqueIds}::text[])
         `,
@@ -116,7 +147,7 @@ export async function getPersonalPdsPromptByUri(remoteUri: string): Promise<Pers
     const rows = parseRows(
         PersonalPdsPromptRowSchema,
         await getSql()`
-            SELECT post_id, author_uid, author_did, remote_uri, remote_cid, created_at
+            SELECT post_id, author_uid, author_did, remote_uri, remote_cid, created_at, source, audio_cid, changed_at, stopped_because
             FROM personal_pds_prompts
             WHERE remote_uri = ${remoteUri}
         `,
@@ -126,17 +157,24 @@ export async function getPersonalPdsPromptByUri(remoteUri: string): Promise<Pers
 
 export async function listPersonalPdsPromptsByAuthor(
     authorUid: string,
-    opts: { limit?: number; cursor?: { createdAt: Date; postId: string } } = {},
+    opts: {
+        limit?: number;
+        cursor?: { createdAt: Date; postId: string };
+        /** Leave out prompts collected from the author's account. */
+        excludeFromAccount?: boolean;
+    } = {},
 ): Promise<{ items: PersonalPdsPromptRecord[]; hasMore: boolean }> {
     const limit = Math.max(1, Math.min(opts.limit ?? 20, 100));
     const fetchLimit = limit + 1;
+    const sources = opts.excludeFromAccount ? ['voxpop'] : ['voxpop', 'account'];
     const rows = opts.cursor
         ? parseRows(
               PersonalPdsPromptRowSchema,
               await getSql()`
-                  SELECT post_id, author_uid, author_did, remote_uri, remote_cid, created_at
+                  SELECT post_id, author_uid, author_did, remote_uri, remote_cid, created_at, source, audio_cid, changed_at, stopped_because
                   FROM personal_pds_prompts
                   WHERE author_uid = ${authorUid}
+                    AND source = ANY(${sources}::text[])
                     AND (created_at, post_id) < (${opts.cursor.createdAt.toISOString()}::timestamptz, ${opts.cursor.postId})
                   ORDER BY created_at DESC, post_id DESC
                   LIMIT ${fetchLimit}
@@ -145,9 +183,10 @@ export async function listPersonalPdsPromptsByAuthor(
         : parseRows(
               PersonalPdsPromptRowSchema,
               await getSql()`
-                  SELECT post_id, author_uid, author_did, remote_uri, remote_cid, created_at
+                  SELECT post_id, author_uid, author_did, remote_uri, remote_cid, created_at, source, audio_cid, changed_at, stopped_because
                   FROM personal_pds_prompts
                   WHERE author_uid = ${authorUid}
+                    AND source = ANY(${sources}::text[])
                   ORDER BY created_at DESC, post_id DESC
                   LIMIT ${fetchLimit}
               `,
@@ -175,7 +214,7 @@ export async function listAllPersonalPdsPromptsByAuthor(authorUid: string): Prom
             ? parseRows(
                   PersonalPdsPromptRowSchema,
                   await getSql()`
-                      SELECT post_id, author_uid, author_did, remote_uri, remote_cid, created_at
+                      SELECT post_id, author_uid, author_did, remote_uri, remote_cid, created_at, source, audio_cid, changed_at, stopped_because
                       FROM personal_pds_prompts
                       WHERE author_uid = ${authorUid}
                         AND (created_at, post_id) < (${cursor.createdAt.toISOString()}::timestamptz, ${cursor.postId})
@@ -186,7 +225,7 @@ export async function listAllPersonalPdsPromptsByAuthor(authorUid: string): Prom
             : parseRows(
                   PersonalPdsPromptRowSchema,
                   await getSql()`
-                      SELECT post_id, author_uid, author_did, remote_uri, remote_cid, created_at
+                      SELECT post_id, author_uid, author_did, remote_uri, remote_cid, created_at, source, audio_cid, changed_at, stopped_because
                       FROM personal_pds_prompts
                       WHERE author_uid = ${authorUid}
                       ORDER BY created_at DESC, post_id DESC
@@ -220,8 +259,41 @@ export async function deletePersonalPdsPromptByUri(remoteUri: string): Promise<P
         await getSql()`
             DELETE FROM personal_pds_prompts
             WHERE remote_uri = ${remoteUri}
-            RETURNING post_id, author_uid, author_did, remote_uri, remote_cid, created_at
+            RETURNING post_id, author_uid, author_did, remote_uri, remote_cid, created_at, source, audio_cid, changed_at, stopped_because
         `,
     );
     return rows[0] ? rowToRecord(rows[0]) : null;
+}
+
+/**
+ * The record was edited: store its new CID. `audioCid` is the new version's
+ * audio, or null when it couldn't be read, which counts as changed. Returns the
+ * updated row, or null when the prompt isn't ours.
+ */
+export async function recordPersonalPdsPromptEdit(
+    remoteUri: string,
+    edit: { remoteCid?: string; audioCid: string | null },
+): Promise<PersonalPdsPromptRecord | null> {
+    const rows = parseRows(
+        PersonalPdsPromptRowSchema,
+        await getSql()`
+            UPDATE personal_pds_prompts
+            SET remote_cid = COALESCE(${edit.remoteCid ?? null}::text, remote_cid),
+                changed_at = CASE
+                    WHEN source = 'account' AND audio_cid IS DISTINCT FROM ${edit.audioCid}::text
+                        THEN COALESCE(changed_at, now())
+                    ELSE changed_at
+                END
+            WHERE remote_uri = ${remoteUri}
+            RETURNING post_id, author_uid, author_did, remote_uri, remote_cid, created_at, source, audio_cid, changed_at, stopped_because
+        `,
+    );
+    return rows[0] ? rowToRecord(rows[0]) : null;
+}
+
+/** Say why Vox Pop stopped collecting on a prompt by itself, or clear it. */
+export async function setPersonalPdsPromptStopped(postId: string, because: StoppedBecause | null): Promise<void> {
+    await getSql()`
+        UPDATE personal_pds_prompts SET stopped_because = ${because} WHERE post_id = ${postId}
+    `;
 }

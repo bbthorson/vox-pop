@@ -40,6 +40,8 @@ export function isMineOrFollowed(prompt: PromptView): boolean {
 interface PromptListPanelProps {
     /** The scrolling list body, so the tab can reset it to the top on a tab tap. */
     scrollRef?: React.Ref<HTMLDivElement>;
+    /** Shown above the list, and above the empty state. */
+    notice?: React.ReactNode;
     prompts: PromptView[];
     selectedPromptId: string | null;
     onSelectPrompt: (promptId: string) => void;
@@ -74,6 +76,7 @@ interface PromptListPanelProps {
  */
 export function PromptListPanel({
     scrollRef,
+    notice,
     prompts,
     selectedPromptId,
     onSelectPrompt,
@@ -135,6 +138,7 @@ export function PromptListPanel({
         return (
             <div className="flex flex-col h-full">
                 <PanelHeader title="Prompts" headingLevel="h1" />
+                {notice}
                 <div className="flex-1 flex items-center justify-center p-6">
                     {isError ? (
                         <EmptyState
@@ -210,6 +214,7 @@ export function PromptListPanel({
                 }
             />
 
+            {notice}
             <div ref={scrollRef} className="flex-1 overflow-y-auto">
                 {sortedFiltered.length === 0 ? (
                     <div className="h-full flex items-center justify-center p-6">

@@ -134,7 +134,10 @@ describe('the DDL', () => {
             // AT Protocol follow graph (0032): atproto_profiles_cache, atproto_relationships.
             // Org phase 6 M2 (0033): org_group_write_queue, org_remote_replies.
             // XRPC service-auth replay guard (0039): seen_tokens.
+            // The account channel (0040): account_channel, account_channel_dismissals.
             expect(rows.map((r) => r.tablename)).toEqual([
+                'account_channel',
+                'account_channel_dismissals',
                 'admin_audit',
                 'api_keys',
                 'atproto_group_oauth',
@@ -213,9 +216,11 @@ describe('the DDL', () => {
             );
             // `api_keys` (0012), `push_tokens` (0013), `push_receipts` (0014),
             // `atproto_responder_handoffs` (0017), `inbound_webhooks` (0021), the private prompt tables (0036),
-            // and `personal_pds_prompts` (0037) declare their constraint inline, being newer than the backfill
+            // `personal_pds_prompts` (0037), and the account channel tables (0040) declare their constraint inline, being newer than the backfill
             // that made the others deferred.
             expect(rows.map((r) => r.conname)).toEqual([
+                'account_channel_dismissals_uid_fkey',
+                'account_channel_uid_fkey',
                 'api_keys_uid_fkey',
                 'atproto_handoff_codes_uid_fkey',
                 'atproto_responder_handoffs_uid_fkey',

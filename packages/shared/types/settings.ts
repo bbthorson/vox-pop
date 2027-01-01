@@ -69,6 +69,7 @@ export const SettingsSectionIdSchema = z.enum([
     'web-capture',
     'calls',
     'webhooks',
+    'prompts-from-account',
     'developers',
     'organizations',
 ]);
@@ -81,8 +82,9 @@ export type SettingsSectionId = z.infer<typeof SettingsSectionIdSchema>;
  * sits together, separate from external integrations that read or act on it:
  *
  * - `you` — who you are, your sign-in, and how this device notifies you.
- * - `inbound` — every inbound channel: hosted pages & embed widget, phone &
- *   voicemail (including SIP & screening), and inbound webhooks.
+ * - `inbound` — every channel: hosted pages & embed widget, phone & voicemail
+ *   (including SIP & screening), inbound webhooks, and prompts found in your
+ *   own account.
  * - `integrations` — external tools and scripts: API keys and the MCP server.
  * - `organizations` — the orgs you belong to. Each org's own settings belong to
  *   the org (`specs/organizations.md` § 11), so this group lists memberships and
@@ -103,7 +105,7 @@ export interface SettingsGroupDescriptor {
 /** Hub group order. Sections inside a group keep `SETTINGS_SECTIONS` order. */
 export const SETTINGS_GROUPS: readonly SettingsGroupDescriptor[] = [
     { id: 'you', label: 'You' },
-    { id: 'inbound', label: 'Inbound channels' },
+    { id: 'inbound', label: 'Channels' },
     { id: 'integrations', label: 'Integrations & API' },
     { id: 'organizations', label: 'Organizations' },
 ];
@@ -440,6 +442,26 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionDescriptor[] = [
                 comingSoon: false,
                 platforms: ['web'],
                 feature: 'inbox.inbound-webhooks',
+            },
+        ],
+    },
+    {
+        id: 'prompts-from-account',
+        label: 'Your PDS',
+        blurb: 'Collect replies on prompts you publish from other apps.',
+        icon: 'circle-user',
+        segment: 'your-pds',
+        group: 'inbound',
+        platforms: ['web'],
+        items: [
+            {
+                id: 'account-channel',
+                label: 'Look for new prompts',
+                blurb: 'Vox Pop lists public prompts on your account, and you choose which ones collect replies.',
+                icon: 'circle-user',
+                comingSoon: false,
+                platforms: ['web'],
+                feature: 'prompts.account-channel',
             },
         ],
     },

@@ -28,6 +28,17 @@ describe('newestLivePrompt', () => {
         );
     });
 
+    it('never picks a prompt collected from the creator\'s own account', () => {
+        const here = prompt({ id: 'here', createdAt: 1 });
+        const collected = prompt({ id: 'collected', createdAt: 99, fromAccount: true });
+        expect(newestLivePrompt([collected, here])).toBe(here);
+        expect(newestLivePrompt([collected])).toBeNull();
+        expect(resolveVoicemailTarget({ defaultPromptId: 'collected' }, [collected, here])).toEqual({
+            kind: 'pinned',
+            prompt: collected,
+        });
+    });
+
     it('takes the newest of several live prompts', () => {
         const newest = prompt({ id: 'new', createdAt: 3 });
         expect(newestLivePrompt([prompt({ id: 'a', createdAt: 1 }), newest, prompt({ id: 'b', createdAt: 2 })])).toBe(

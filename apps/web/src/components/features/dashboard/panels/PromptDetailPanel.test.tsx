@@ -81,6 +81,43 @@ function Wrapper({ children }: { children: React.ReactNode }) {
     return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
 }
 
+describe('a prompt collected from the creator\'s account', () => {
+    const show = (fromAccount: PromptView['fromAccount'], status: 'live' | 'archived' = 'live') => {
+        const prompt = makePrompt();
+        render(
+            <PromptDetailPanel
+                prompt={{ ...prompt, fromAccount, record: { ...prompt.record, status } }}
+                replies={[]}
+                isLoadingReplies={false}
+                onBack={vi.fn()}
+            />,
+            { wrapper: Wrapper },
+        );
+    };
+
+    it('says where it came from, and stops collecting by archiving', async () => {
+        mockPatchData.mockResolvedValue({ status: 'archived' });
+        show({ changed: false });
+        expect(screen.getByText('From your account')).toBeDefined();
+        expect(screen.queryByText(/Changed since/)).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: 'Stop collecting replies' }));
+        await waitFor(() =>
+            expect(mockPatchData).toHaveBeenCalledWith('/prompts/p-1/status', { status: 'archived' }),
+        );
+    });
+
+    it('says when the recording changed', () => {
+        show({ changed: true });
+        expect(screen.getByText(/Changed since you started collecting/)).toBeDefined();
+    });
+
+    it('says why it stopped by itself, and does not offer to start again', () => {
+        show({ changed: false, stoppedBecause: 'too-long' }, 'archived');
+        expect(screen.getByText('Stopped collecting: the recording is over 90 seconds.')).toBeDefined();
+        expect(screen.queryByRole('button', { name: /Collect replies again|Activate/ })).toBeNull();
+    });
+});
+
 describe('PromptDetailPanel', () => {
     it('lists the prompt\'s replies (punch-list #6)', () => {
         render(

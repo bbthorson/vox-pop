@@ -18,6 +18,7 @@ import { groupOAuthRoute } from './adapters/inbound/rest/group-oauth.js';
 import { notificationsRoute } from './adapters/inbound/rest/notifications.js';
 import { screeningRoute } from './adapters/inbound/rest/screening.js';
 import { usersChannelsRoute } from './adapters/inbound/rest/users-channels.js';
+import { usersAccountChannelRoute } from './adapters/inbound/rest/users-account-channel.js';
 import { usersActionsRoute } from './adapters/inbound/rest/users-actions.js';
 import { usersMeRoute } from './adapters/inbound/rest/users-me.js';
 import { usersAvatarRoute } from './adapters/inbound/rest/users-avatar.js';
@@ -341,6 +342,9 @@ export function app(): OpenAPIHono {
     // envelope + SIP enrichment + linked Bluesky identity into one inbound/outbound
     // list. Reuses the connector-config service + the BFF user-profile read.
     a.route('/api/v1/users/me/channels', usersChannelsRoute);
+    // The account channel (`users/me/channels/account`): prompts the viewer
+    // published to their own AT Protocol account from other apps.
+    a.route('/api/v1/users/me/channels/account', usersAccountChannelRoute);
     // Voicemail routing config (`users/me/voicemail`, F7 C) — the owner picks
     // which prompt an un-targeted voicemail lands on, and hands prompts keypad
     // extensions. The owner-facing half of what `system-voicemail.ts` serves to
