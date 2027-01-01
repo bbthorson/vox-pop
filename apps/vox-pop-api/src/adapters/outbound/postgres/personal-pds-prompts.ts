@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { getSql } from '../../../lib/neon.js';
 import { parseRows, sqlDate } from '../../../lib/sql-rows.js';
+import { withPostId } from './post-ids.js';
 
 /**
  * Index of personal public prompts stored in the author's own AT Protocol PDS
@@ -43,8 +44,8 @@ function rowToRecord(row: z.infer<typeof PersonalPdsPromptRowSchema>): PersonalP
 
 /**
  * Record a personal PDS prompt. Idempotent for retries by the same author and
- * URI (updating `remote_cid` if re-registered). Throws if a different author
- * or URI already owns `postId`.
+ * URI (updating `remote_cid` if re-registered). Throws `PostIdInUseError` if a
+ * different post already has `postId`.
  */
 export async function recordPersonalPdsPrompt(input: {
     postId: string;
@@ -55,30 +56,26 @@ export async function recordPersonalPdsPrompt(input: {
     createdAt?: Date;
 }): Promise<void> {
     const createdAt = input.createdAt ?? new Date();
-    const rows = parseRows(
-        z.object({ post_id: z.string() }),
-        await getSql()`
-            INSERT INTO personal_pds_prompts (post_id, author_uid, author_did, remote_uri, remote_cid, created_at)
-            VALUES (
-                ${input.postId},
-                ${input.authorUid},
-                ${input.authorDid},
-                ${input.remoteUri},
-                ${input.remoteCid},
-                ${createdAt.toISOString()}
-            )
-            ON CONFLICT (post_id) DO UPDATE
-                SET remote_cid = EXCLUDED.remote_cid
-                WHERE personal_pds_prompts.author_uid = EXCLUDED.author_uid
-                  AND personal_pds_prompts.remote_uri = EXCLUDED.remote_uri
-            RETURNING post_id
-        `,
+    await withPostId(
+        input.postId,
+        (h) =>
+            h.source === 'personal_pds_prompts' && h.owner === input.authorUid && h.remoteUri === input.remoteUri,
+        {
+            text: `
+                INSERT INTO personal_pds_prompts (post_id, author_uid, author_did, remote_uri, remote_cid, created_at)
+                VALUES ($1, $2, $3, $4, $5, $6)
+                ON CONFLICT (post_id) DO UPDATE SET remote_cid = EXCLUDED.remote_cid
+            `,
+            params: [
+                input.postId,
+                input.authorUid,
+                input.authorDid,
+                input.remoteUri,
+                input.remoteCid,
+                createdAt.toISOString(),
+            ],
+        },
     );
-    if (rows.length === 0) {
-        throw new Error(
-            `Failed to record personal PDS prompt "${input.postId}": post_id already belongs to another author or URI`,
-        );
-    }
 }
 
 export async function getPersonalPdsPrompt(postId: string): Promise<PersonalPdsPromptRecord | null> {

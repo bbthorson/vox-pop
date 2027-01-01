@@ -54,7 +54,10 @@ describe('org prompt index', () => {
 
     it('keeps the first org a prompt was recorded for; a retried create is a no-op', async () => {
         await recordOrgPrompt({ orgId: 'org-a', postId: 'p1', authorUid: 'u-1' });
-        await recordOrgPrompt({ orgId: 'org-b', postId: 'p1', authorUid: 'u-2' });
+        await recordOrgPrompt({ orgId: 'org-a', postId: 'p1', authorUid: 'u-1' });
+        await expect(recordOrgPrompt({ orgId: 'org-b', postId: 'p1', authorUid: 'u-2' })).rejects.toThrow(
+            /already belongs/,
+        );
 
         expect(await getOrgPromptOwnership('p1')).toEqual({ orgId: 'org-a', authorUid: 'u-1' });
     });

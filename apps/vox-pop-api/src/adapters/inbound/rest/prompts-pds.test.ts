@@ -26,6 +26,9 @@ vi.mock('../../../lib/idempotency.js', async (orig) => ({
     failIdempotency: vi.fn(async () => undefined),
 }));
 
+// `prompts-pds-registration.test.ts` covers the check.
+vi.mock('../../../lib/post-id-check.js', () => ({ checkPostId: vi.fn() }));
+
 vi.mock('../../../lib/ports/bindings.js', async (orig) => ({
     ...(await orig<typeof import('../../../lib/ports/bindings.js')>()),
     getLinkedDid: vi.fn(),
@@ -51,6 +54,7 @@ const {
     deletePostAppState,
     setDefaultPrompt,
 } = await import('../../../lib/ports/bindings.js');
+const { checkPostId } = await import('../../../lib/post-id-check.js');
 const { checkIdempotency } = await import('../../../lib/idempotency.js');
 
 const ALICE_DID = 'did:plc:alice123';
@@ -98,6 +102,7 @@ const deleteReq = (postId = '3l7rkey', uid = 'u-alice') =>
 beforeEach(() => {
     vi.resetAllMocks();
     vi.mocked(checkIdempotency).mockResolvedValue(null);
+    vi.mocked(checkPostId).mockResolvedValue({ ok: true });
     vi.mocked(ensureReplySpace).mockResolvedValue({ type: 'audio.voxpop.space.replies', skey: '3l7rkey' });
     vi.mocked(deleteReplySpace).mockResolvedValue({ ok: true, outcome: 'deleted' });
     vi.mocked(recordPersonalPdsPrompt).mockResolvedValue(undefined);

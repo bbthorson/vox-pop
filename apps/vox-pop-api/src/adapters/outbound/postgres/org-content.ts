@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { getSql } from '../../../lib/neon.js';
 import { parseRows, sqlDate, sqlNumber } from '../../../lib/sql-rows.js';
+import { withPostId } from './post-ids.js';
 
 /**
  * What an organization holds in Vox Pop's own data (`specs/organizations.md`
@@ -29,8 +30,8 @@ export interface OrgPromptOwnership {
 
 /**
  * Record that `postId` was created from `orgId`'s account. Idempotent: a retry
- * of the same create (same post id) is a no-op rather than an error, and the
- * first org recorded for a post wins.
+ * of the same create is a no-op rather than an error. Throws `PostIdInUseError`
+ * if the id belongs to another org or another post.
  */
 export async function recordOrgPrompt(input: {
     orgId: string;
@@ -41,19 +42,26 @@ export async function recordOrgPrompt(input: {
     remoteCid?: string;
     replySpaceUri?: string;
 }): Promise<void> {
-    await getSql()`
-        INSERT INTO org_prompts (post_id, org_id, author_uid, group_did, remote_uri, remote_cid, reply_space_uri)
-        VALUES (
-            ${input.postId},
-            ${input.orgId},
-            ${input.authorUid},
-            ${input.groupDid ?? null},
-            ${input.remoteUri ?? null},
-            ${input.remoteCid ?? null},
-            ${input.replySpaceUri ?? null}
-        )
-        ON CONFLICT (post_id) DO NOTHING
-    `;
+    await withPostId(
+        input.postId,
+        (h) => h.source === 'org_prompts' && h.owner === input.orgId && h.remoteUri === (input.remoteUri ?? null),
+        {
+            text: `
+                INSERT INTO org_prompts (post_id, org_id, author_uid, group_did, remote_uri, remote_cid, reply_space_uri)
+                VALUES ($1, $2, $3, $4, $5, $6, $7)
+                ON CONFLICT (post_id) DO NOTHING
+            `,
+            params: [
+                input.postId,
+                input.orgId,
+                input.authorUid,
+                input.groupDid ?? null,
+                input.remoteUri ?? null,
+                input.remoteCid ?? null,
+                input.replySpaceUri ?? null,
+            ],
+        },
+    );
 }
 
 export async function setOrgPromptReplySpaceUri(postId: string, replySpaceUri: string): Promise<void> {
@@ -462,6 +470,7 @@ function rowToOrgRemoteReply(row: z.infer<typeof RemoteReplyRowSchema>): OrgRemo
     };
 }
 
+/** Idempotent for the same reply. Throws `PostIdInUseError` if another post has its id. */
 export async function recordOrgRemoteReply(input: {
     postId: string;
     orgId: string;
@@ -473,24 +482,35 @@ export async function recordOrgRemoteReply(input: {
     authorUid: string;
     authorDid?: string;
 }): Promise<void> {
-    await getSql()`
-        INSERT INTO org_remote_replies (
-            post_id, org_id, prompt_post_id, group_did, space_uri,
-            remote_uri, remote_cid, author_uid, author_did
-        )
-        VALUES (
-            ${input.postId},
-            ${input.orgId},
-            ${input.promptPostId},
-            ${input.groupDid},
-            ${input.spaceUri},
-            ${input.remoteUri},
-            ${input.remoteCid},
-            ${input.authorUid},
-            ${input.authorDid ?? null}
-        )
-        ON CONFLICT (post_id) DO NOTHING
-    `;
+    await withPostId(
+        input.postId,
+        (h) =>
+            h.owner === input.orgId &&
+            // A queued reply is indexed while its queue row still exists.
+            (h.source === 'org_group_write_queue' ||
+                (h.source === 'org_remote_replies' && h.remoteUri === input.remoteUri)),
+        {
+            text: `
+                INSERT INTO org_remote_replies (
+                    post_id, org_id, prompt_post_id, group_did, space_uri,
+                    remote_uri, remote_cid, author_uid, author_did
+                )
+                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+                ON CONFLICT (post_id) DO NOTHING
+            `,
+            params: [
+                input.postId,
+                input.orgId,
+                input.promptPostId,
+                input.groupDid,
+                input.spaceUri,
+                input.remoteUri,
+                input.remoteCid,
+                input.authorUid,
+                input.authorDid ?? null,
+            ],
+        },
+    );
 }
 
 export async function getOrgRemoteReply(postId: string): Promise<OrgRemoteReply | null> {

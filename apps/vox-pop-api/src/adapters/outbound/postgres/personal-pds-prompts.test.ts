@@ -49,7 +49,7 @@ describe('personal_pds_prompts postgres adapter', () => {
         );
     });
 
-    it('throws on cross-author or cross-URI post_id collision', async () => {
+    it('refuses a post_id that belongs to another post', async () => {
         await store.recordPersonalPdsPrompt({
             postId: '3mi5dup',
             authorUid: 'u-1',
@@ -77,6 +77,24 @@ describe('personal_pds_prompts postgres adapter', () => {
                 remoteCid: 'bafy2',
             }),
         ).rejects.toThrow(/already belongs/);
+    });
+
+    it('refuses a post_id another table holds', async () => {
+        await harness.db.query(
+            `INSERT INTO organizations (id, name, slug, owner_id, created_at) VALUES ('org-1', 'A', 'a', 'u-1', now())`,
+        );
+        await harness.db.query(`INSERT INTO org_prompts (post_id, org_id, author_uid) VALUES ('3mi5org', 'org-1', 'u-1')`);
+
+        await expect(
+            store.recordPersonalPdsPrompt({
+                postId: '3mi5org',
+                authorUid: 'u-1',
+                authorDid: 'did:plc:alice',
+                remoteUri: 'at://did:plc:alice/dev.antiphony.audio.post/3mi5org',
+                remoteCid: 'bafy1',
+            }),
+        ).rejects.toThrow(/already belongs/);
+        expect(await store.getPersonalPdsPrompt('3mi5org')).toBeNull();
     });
 
     it('batches lookups via getPersonalPdsPrompts', async () => {
