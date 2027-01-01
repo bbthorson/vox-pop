@@ -14,7 +14,7 @@ This document outlines the long-term plans and future features for Vox Pop.
 - **Phase 4c — AT Protocol prompt publishing:** ✅ MVP complete (PR #509). AT URI round-trip lookup is functional.
 - **Stream 4 — Antiphony posts & BFF Integration:** ✅ Complete (July 2026). Unified prompts and replies under Antiphony posts (`dev.antiphony.audio.post`). Deployed the Hono BFF (`apps/vox-pop-api`) at `api.voxpop.audio`; legacy in-repo `apps/core-api` was retired and deleted in Stream 4 E2 (2026-07-14).
 - **Firebase → Cloudflare:** ✅ Complete (August 2026). Every deployable is now a Cloudflare Worker — the BFF, `apps/web`, `apps/public`, `apps/embed` and `apps/telephony` — with app data in Neon Postgres and blobs in R2. `functions/` and the Firestore database are deleted, and nothing runs on Cloud Run or App Hosting. See [`specs/future/cloudflare-migration.md`](../specs/future/cloudflare-migration.md).
-- **Phase 5 — AT Protocol federation:** Deferred indefinitely. Reading other PDS records into our AppView is a separate design pass.
+- **Phase 5 — AT Protocol federation:** Deferred indefinitely. Reading other PDS records into our AppView is a separate design pass. One narrow piece is designed: collecting replies on prompts a creator published to their own account from another app, in [`specs/future/account-channel.md`](../specs/future/account-channel.md).
 
 ## Future Features
 

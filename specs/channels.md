@@ -151,7 +151,10 @@ publishing was dropped on 2026-07-21, though its descriptor is still registered.
 - **The channels read-model has no reader.** Either a hub status line uses it
   (Phone & voicemail could say "Forwarding on"), or it and the dropped
   `bluesky-publishing` and unbuilt `sms-invites` descriptors go. Decide when
-  the next channel with real configuration appears.
+  the next channel with real configuration appears. That channel is
+  designed: [`future/account-channel.md`](future/account-channel.md) reads the
+  creator's own account for prompts made in other apps, and would be the
+  read-model's client.
 - **Org settings have no home yet.** When org management is built, it lives
   with the org (`specs/organizations.md` § 11), not here. The Organizations
   group is the way in: each membership row links to that org's settings once
