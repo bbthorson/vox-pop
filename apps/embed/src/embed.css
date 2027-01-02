@@ -2,6 +2,7 @@
 @import "@vox-pop/design-tokens/tokens.css";
 @import "@vox-pop/design-tokens/theme.css";
 @import "@vox-pop/design-tokens/motion.css";
+@import "@vox-pop/design-tokens/shape.css";
 
 @source "../../../packages/brand-ui/src";
 @source "../../../packages/design-tokens/src/classes.mjs";

@@ -1,6 +1,7 @@
 import { clsx, type ClassValue } from "clsx"
 import { extendTailwindMerge } from "tailwind-merge"
 import { FONT_SIZE_NAMES } from "@vox-pop/design-tokens/font-sizes"
+import { RADIUS_NAMES, SHADOW_NAMES } from "@vox-pop/design-tokens/shape-names"
 import { format } from 'date-fns';
 
 /**
@@ -9,7 +10,7 @@ import { format } from 'date-fns';
  * `text-display text-ink-strong` would lose one of the two. The names come
  * from `@vox-pop/design-tokens/font-sizes`; see its header.
  */
-const twMerge = extendTailwindMerge({ extend: { theme: { text: [...FONT_SIZE_NAMES] } } })
+const twMerge = extendTailwindMerge({ extend: { theme: { text: [...FONT_SIZE_NAMES], radius: [...RADIUS_NAMES], shadow: [...SHADOW_NAMES] } } })
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))

@@ -1,0 +1,47 @@
+/**
+ * Vox Pop shape tokens: corners, borders, shadows and hover movement for the
+ * shared Button and Card. A skin changes these to change how controls are
+ * drawn, not only what colour they are.
+ *
+ * A separate file from `tokens.css` for the same reason as `motion.css`: every
+ * property there must have a twin on `TokenSet`, and the consumers of that set
+ * (Canvas, OG cards, the mobile theme) have no use for these.
+ *
+ * WHY THE SELECTOR LIST. A `var()` inside a custom property resolves on the
+ * element that DECLARES it. Declared on `:root` alone, `hsl(var(--primary) / …)`
+ * would keep the root's coral inside a scope that changes `--primary`. So every
+ * scope that sets colours is listed here, and a new one must be added.
+ *
+ * Names reach Tailwind through `theme.css`, and the `cn` helpers through
+ * `shape-names.mjs`.
+ */
+
+:root,
+.dark,
+.theme-editorial {
+    /* Buttons. Fixed, not `--radius`: a control stays a rounded control in every
+       register, including under `.register-marketing`. */
+    --radius-control: 0.75rem;
+    /* Edge of a filled button (default, destructive), drawn in `ink-strong`. */
+    --control-fill-border: 0px;
+    /* Edge of an outline button. */
+    --control-outline-border: 2px;
+    --shadow-control: 0 10px 15px -3px hsl(var(--primary) / 0.25), 0 4px 6px -4px hsl(var(--primary) / 0.25);
+    --shadow-control-hover: 0 20px 25px -5px hsl(var(--primary) / 0.3), 0 8px 10px -6px hsl(var(--primary) / 0.3);
+    --shadow-control-active: 0 4px 6px -1px hsl(var(--primary) / 0.25), 0 2px 4px -2px hsl(var(--primary) / 0.25);
+    --shadow-control-danger: 0 10px 15px -3px hsl(var(--destructive) / 0.25), 0 4px 6px -4px hsl(var(--destructive) / 0.25);
+    --shadow-control-danger-hover: 0 20px 25px -5px hsl(var(--destructive) / 0.3), 0 8px 10px -6px hsl(var(--destructive) / 0.3);
+    /* The secondary button. */
+    --shadow-control-quiet: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+
+    /* Cards. */
+    --radius-card: 0.75rem;
+    --card-border: 1px;
+    --shadow-card: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+    --shadow-card-hover: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+
+    /* How far a button or interactive card rises on hover, and how far a button
+       sinks below its resting place when pressed. */
+    --hover-lift: 0.125rem;
+    --press-sink: 0px;
+}

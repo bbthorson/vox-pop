@@ -119,6 +119,26 @@ test('every custom property in tokens.css is exported from tokens.ts', () => {
     }
 });
 
+/** The same guard for the radii and shadows, whose names `cn` also needs. */
+test('every radius and shadow theme.css adds is listed in shape-names.mjs', async () => {
+    const read = (file) =>
+        readFileSync(fileURLToPath(new URL(file, import.meta.url)), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const themeCss = read('./src/theme.css');
+    const declared = `${read('./src/tokens.css')}${read('./src/shape.css')}`;
+    const { RADIUS_NAMES, SHADOW_NAMES } = await import('./src/shape-names.mjs');
+    // Tailwind's own radii are redefined in theme.css too; tailwind-merge knows those.
+    const stock = new Set(['xl', 'lg', 'md', 'sm']);
+    for (const [kind, listed] of [['radius', RADIUS_NAMES], ['shadow', SHADOW_NAMES]]) {
+        const names = [...themeCss.matchAll(new RegExp(`^\\s*--${kind}-([a-z0-9-]+):`, 'gm'))]
+            .map((match) => match[1])
+            .filter((name) => !stock.has(name));
+        assert.deepEqual([...listed].sort(), names.sort());
+        for (const name of names) {
+            assert.ok(declared.includes(`--${kind}-${name}:`), `--${kind}-${name} has no value in tokens.css or shape.css`);
+        }
+    }
+});
+
 /**
  * The theme's added font sizes (`--text-*` in `src/theme.css`) and
  * `font-sizes.mjs`'s list of their names. A size missing from the list is one

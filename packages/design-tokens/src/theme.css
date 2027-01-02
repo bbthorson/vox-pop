@@ -75,6 +75,8 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-plate: var(--radius-plate);
+  --radius-control: var(--radius-control);
+  --radius-card: var(--radius-card);
 
   /* Editorial containers (max-w-prose, max-w-editorial) */
   --container-prose: 62ch;
@@ -90,6 +92,14 @@
 
   /* Shadows */
   --shadow-editorial: var(--shadow-editorial);
+  --shadow-control: var(--shadow-control);
+  --shadow-control-hover: var(--shadow-control-hover);
+  --shadow-control-active: var(--shadow-control-active);
+  --shadow-control-danger: var(--shadow-control-danger);
+  --shadow-control-danger-hover: var(--shadow-control-danger-hover);
+  --shadow-control-quiet: var(--shadow-control-quiet);
+  --shadow-card: var(--shadow-card);
+  --shadow-card-hover: var(--shadow-card-hover);
 
   /* Radix accordion animations (used by shadcn primitives) */
   --animate-accordion-down: accordion-down 0.2s ease-out;
