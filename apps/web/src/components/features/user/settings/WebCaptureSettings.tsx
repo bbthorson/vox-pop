@@ -8,23 +8,24 @@ import { Button } from '@vox-pop/ui/components/ui/button';
 import { APP_CONFIG } from '@vox-pop/bff-client/config/app';
 import { getSettingsSection, settingsItemsFor, type SettingsItemDescriptor } from 'shared/types/settings';
 import { promptEmbedCode } from 'shared/types/prompt-share';
+import { PageSkinPicker } from './PageSkinPicker';
 import { SETTINGS_ICONS, SettingsRow, publicPageUrl } from './primitives';
 
 /**
  * Web & embed — at `/settings/web-capture`.
  *
  * Groups the web-based inbound levers together: your hosted public pages on
- * Vox Pop, the embeddable recorder widget, and (upcoming) widget branding so
+ * Vox Pop, the skin they wear, the embeddable recorder widget, and (upcoming) widget branding so
  * creators can match the recorder to their own site.
  */
-export default function WebCaptureSettings({ handle }: { handle: string | null }) {
+export default function WebCaptureSettings({ handle, skin }: { handle: string | null; skin: string | null }) {
   const items = settingsItemsFor(getSettingsSection('web-capture'), 'web');
 
   return (
     <div className="space-y-6">
       {items.map((item) => (
         <section key={item.id} id={item.id} className="scroll-mt-4 rounded-xl border border-border bg-card/50 p-5">
-          <WebCaptureItem item={item} handle={handle} />
+          <WebCaptureItem item={item} handle={handle} skin={skin} />
         </section>
       ))}
     </div>
@@ -34,9 +35,11 @@ export default function WebCaptureSettings({ handle }: { handle: string | null }
 function WebCaptureItem({
   item,
   handle,
+  skin,
 }: {
   item: SettingsItemDescriptor;
   handle: string | null;
+  skin: string | null;
 }) {
   const Icon = SETTINGS_ICONS[item.icon];
 
@@ -61,6 +64,8 @@ function WebCaptureItem({
       return <HostedPagesCard item={item} handle={handle} />;
     case 'embed-widget':
       return <EmbedWidgetCard item={item} handle={handle} />;
+    case 'page-skin':
+      return <PageSkinPicker item={item} handle={handle} initialSkin={skin} />;
     default:
       return (
         <SettingsRow

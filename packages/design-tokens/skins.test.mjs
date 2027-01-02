@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { lightTokens, darkTokens } from './dist/tokens.js';
-import { SKINS, STATUS, contrast, findSkin, skinColors, skinCss, skinProblems } from './src/skins.mjs';
+import { SKINS, STATUS, contrast, findSkin, pickSkin, skinColors, skinCss, skinProblems } from './src/skins.mjs';
 
 const read = (file) => readFileSync(fileURLToPath(new URL(file, import.meta.url)), 'utf8');
 
@@ -72,8 +72,17 @@ test('a skin cannot carry CSS', () => {
     assert.equal(findSkin(null), null);
 });
 
+test('a preview beats the saved skin, and unknown ids are ignored', () => {
+    assert.equal(pickSkin('field'), 'field');
+    assert.equal(pickSkin(null, 'field'), 'field');
+    assert.equal(pickSkin('field', 'house'), null);
+    assert.equal(pickSkin('field', 'nope'), 'field');
+    assert.equal(pickSkin('retired', null), null);
+    assert.equal(pickSkin(undefined), null);
+});
+
 test('a skin only sets variables that exist', () => {
-    const known = `${read('./src/tokens.css')}${read('./src/shape.css')}${read('./src/theme.css')}`;
+    const known = `${read('./src/tokens.css')}${read('./src/shape.css')}${read('./src/theme.css')}${read('../../apps/public/src/components/layout/SiteLogo.tsx')}`;
     for (const [, name] of skinCss(SKINS.field).matchAll(/[{;]--([a-z-]+):/g)) {
         assert.ok(known.includes(`--${name}:`) || known.includes(`var(--${name}`), `--${name}`);
     }

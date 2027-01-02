@@ -64,6 +64,16 @@ export function findSkin(id) {
     return typeof id === 'string' && Object.hasOwn(SKINS, id) ? SKINS[id] : null;
 }
 
+/**
+ * The id of the skin to draw, or null for the house look. `preview` (the page's
+ * `?skin=`) beats the creator's `saved` choice, and `house` previews no skin.
+ * An id we don't know, or no longer ship, is ignored.
+ */
+export function pickSkin(saved, preview) {
+    if (preview === 'house') return null;
+    return [preview, saved].find((id) => findSkin(id)) ?? null;
+}
+
 /* ── Colour ─────────────────────────────────────────────────────────────── */
 
 function rgb(hex) {
@@ -205,7 +215,11 @@ function shapeVars(skin) {
         'font-rubik': body.family,
         'heading-variation': heading.headingVariation ?? 'normal',
         ...(corner && { radius: corner, 'radius-plate': corner, 'radius-control': corner, 'radius-card': corner }),
+        // The header's logo (apps/public SiteHeader) wears the skin too.
+        'logo-tile': 'hsl(var(--primary))',
+        'logo-dots': 'hsl(var(--primary-foreground))',
         ...(line && {
+            'logo-edge': 'hsl(var(--primary-ink))',
             'control-fill-border': line,
             'control-outline-border': line,
             'card-border': line,
@@ -229,7 +243,7 @@ function shapeVars(skin) {
             'shadow-plate-raised': depth(6),
             // The dots are outlined in the accent's ink, so their shadow is too.
             'shadow-dot': depth(5, 'primary-ink'),
-            'shadow-dot-control': 'none',
+            'shadow-dot-control': depth(3, 'primary-ink'),
             'drop-shadow-dot-glyph': '0 0 0 #0000',
         }),
     };

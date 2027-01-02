@@ -322,14 +322,21 @@ variable out of the react-native-css store.
     show it and refuse to save.
   - It throws on anything that isn't a `#rrggbb` or a listed name, so a stored
     skin can't inject CSS. Keep it that way when adding options.
-  - `?skin=<id>` previews a shipped skin on a prompt page (`?skin=field`) or an
-    embed URL. Nothing stores a choice yet. People will be able to pick a skin,
-    and later make one; that is `capture.embed-branding`.
+  - A creator has one skin, picked in settings (Web & embed) and saved as
+    `users.page_skin`. It is on the public profile as `skin`, and `pickSkin`
+    turns it into what the profile, prompt pages, embed and cards draw.
+    Organization pages and private prompts keep the house look.
+  - `?skin=<id>` previews another skin on those pages (`?skin=field`), and
+    `?skin=house` previews none.
+  - Adding a skin: add it to `SKINS` and to `PageSkinIdSchema` in
+    `packages/shared/types/settings.ts`.
   - Adding a font: add it to `SKIN_FONTS`, import its `@font-face` rules in
-    `apps/public/src/pages/[handle]/[promptId].astro` and
-    `apps/embed/src/lib/skin.ts`, and put static files for the share card in
+    `apps/public/src/pages/[handle]/[promptId].astro`,
+    `apps/public/src/pages/[handle]/index.astro`, `apps/embed/src/lib/skin.ts`
+    and `apps/web/src/components/features/user/settings/PageSkinPicker.tsx`, and put static files for the share card in
     `apps/public/public/fonts`.
-  - The brand tile stays coral and the dots stay circles in every skin.
+  - The logo takes the skin's colours and heading font, in the header and on
+    cards. The dots, its own included, stay circles in every skin.
 - **`--border` vs `--input`**: these are two different jobs and hold two
   different values. Do not use one for the other.
   - `border-border` — **decoration**: card edges, panel chrome, the

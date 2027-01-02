@@ -21,17 +21,8 @@ import '@fontsource/arvo/latin-700.css';
 import './embed.css';
 import { App } from './App';
 
-// `?skin=<id>` previews a skin, as it does on the prompt page. Wait for it, so
-// the house look never flashes first; if the chunk fails, the house look it is.
-const skinId = new URLSearchParams(window.location.search).get('skin');
-const ready = skinId
-    ? import('./lib/skin').then(({ applySkin }) => applySkin(skinId)).catch(() => {})
-    : Promise.resolve();
-
-void ready.then(() => {
-    ReactDOM.createRoot(document.getElementById('root')!).render(
-        <React.StrictMode>
-            <App />
-        </React.StrictMode>,
-    );
-});
+ReactDOM.createRoot(document.getElementById('root')!).render(
+    <React.StrictMode>
+        <App />
+    </React.StrictMode>,
+);

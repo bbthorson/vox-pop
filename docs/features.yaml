@@ -68,6 +68,24 @@
   paid: false
   ties_into: [capture.web-recording]
 
+- id: capture.page-skin
+  name: Page skins
+  description: Creators pick a look for their profile, prompt pages, embeds and share cards.
+  layer: client
+  surfaces:
+    - packages/design-tokens/src/skins.mjs
+    - apps/web/src/components/features/user/settings/PageSkinPicker.tsx
+    - apps/public/src/pages/[handle]/[promptId].astro
+    - apps/public/src/lib/og/look.ts
+    - apps/embed/src/lib/skin.ts
+  status: shipped
+  paid: false
+  ties_into: [capture.web-recording, capture.embed-widget, identity.public-profile]
+  note: >-
+    One skin per creator, chosen from the ones we ship. Making your own is not
+    built. Organization pages keep the house look: branding them belongs to org
+    white-label (specs/open-core-placement.md).
+
 - id: capture.embed-branding
   name: Embed widget branding
   description: Custom colors, logos, and styling so the embedded recorder matches a creator's site.

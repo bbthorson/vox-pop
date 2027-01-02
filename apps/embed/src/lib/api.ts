@@ -101,6 +101,8 @@ export const ProfileViewSchema = z.object({
     id: z.string(),
     handle: z.string().nullish(),
     displayName: z.string().nullish(),
+    /** The look this creator chose for their pages. */
+    skin: z.string().nullish(),
 });
 export type ProfileView = z.infer<typeof ProfileViewSchema>;
 

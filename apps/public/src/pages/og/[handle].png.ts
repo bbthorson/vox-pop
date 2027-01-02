@@ -5,6 +5,7 @@ import { rateLimit, RATE_LIMITS } from '@vox-pop/bff-client/rate-limit';
 import { getInitials } from '@vox-pop/ui/lib/utils/get-initials';
 import { reportError } from 'shared/observability/report-error';
 import { profileCard, fallbackCard } from '@/lib/og/cards';
+import { HOUSE_LOOK, skinLook } from '@/lib/og/look';
 import { assetFetcherFor, renderOrFallback } from '@/lib/og/render-card';
 import { normalizeHandle } from '@/lib/og/handle';
 import { inlineAvatar } from '@/lib/og/avatar';
@@ -27,13 +28,13 @@ export const GET: APIRoute = async ({ params, url, request }) => {
     const handle = normalizeHandle(params.handle);
     const fetchAsset = assetFetcherFor(url.origin, env);
 
-    const node = await buildCard(handle).catch((err) => {
+    const { node, look } = await buildCard(handle, url.searchParams.get('skin')).catch((err) => {
         // A failed read costs the *specific* card, not the unfurl.
         reportError(err instanceof Error ? err : new Error(String(err)), {
             source: 'og-profile-card',
             path: url.pathname,
         });
-        return fallbackCard();
+        return FALLBACK;
     });
 
     return renderOrFallback(node, fetchAsset, url.origin, (err) => {
@@ -41,31 +42,36 @@ export const GET: APIRoute = async ({ params, url, request }) => {
             source: 'og-profile-render',
             path: url.pathname,
         });
-    });
+    }, look.fonts);
 };
 
-async function buildCard(handle: string) {
-    if (!isPlausibleHandle(handle)) return fallbackCard();
+const FALLBACK = { node: fallbackCard(), look: HOUSE_LOOK };
+
+async function buildCard(handle: string, preview: string | null) {
+    if (!isPlausibleHandle(handle)) return FALLBACK;
 
     const resolution = await serverProxy.feeds.getCachedHandleResolution(handle);
-    if (!resolution) return fallbackCard();
+    if (!resolution) return FALLBACK;
 
     if (resolution.type === 'org') {
         const org = resolution.org.record;
-        return profileCard({
+        const node = profileCard({
             displayName: org.name,
             handle: org.slug,
             bio: org.description ?? null,
             initials: getInitials(org.name || org.slug),
             avatarDataUri: await inlineAvatar(org.avatarUrl ?? null),
         });
+        return { node, look: HOUSE_LOOK };
     }
 
     const data = await serverProxy.feeds.getCachedUserProfileData(handle);
     const user = data?.profileUser;
-    if (!user) return fallbackCard();
+    if (!user) return FALLBACK;
 
-    return profileCard({
+    const look = skinLook(resolution, preview);
+    const node = profileCard({
+        look,
         displayName: user.displayName || null,
         handle: user.handle || handle,
         bio: user.bio || null,
@@ -74,4 +80,5 @@ async function buildCard(handle: string) {
         promptCount:
             data?.allPromptsWithReplies?.filter((p) => p.record.status === 'live').length ?? 0,
     });
+    return { node, look };
 }

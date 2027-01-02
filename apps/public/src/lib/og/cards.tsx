@@ -32,8 +32,8 @@ import { HOUSE_LOOK, type CardLook } from '@/lib/og/look';
  * video (`apps/web/src/lib/share-video/draw.ts`) uses the same palette, so the
  * unfurl, the video and the page read as one surface.
  *
- * The prompt card is the exception: its page can wear a skin, so it takes a
- * `look` and matches. The brand tile keeps the brand coral in every look.
+ * The prompt and profile cards are the exception: their pages can wear a skin,
+ * so they take a `look` and match, logo included.
  */
 
 /** Host printed as the card's CTA — the product's front door. */
@@ -110,7 +110,8 @@ function Lockup({ size, look }: { size: number; look: CardLook }) {
                     width: `${size}px`,
                     height: `${size}px`,
                     borderRadius: `${14 * u}px`,
-                    backgroundColor: BRAND_COLORS.primary,
+                    backgroundColor: look.logo,
+                    ...(look.outline && { boxShadow: `0 0 0 ${Math.max(1.5, 3 * u)}px ${look.outline}` }),
                     display: 'flex',
                     flexDirection: 'column',
                     alignItems: 'center',
@@ -122,7 +123,7 @@ function Lockup({ size, look }: { size: number; look: CardLook }) {
                         height: `${20 * u}px`,
                         marginTop: `${9 * u}px`,
                         borderRadius: '50%',
-                        backgroundColor: BRAND_COLORS.textLight,
+                        backgroundColor: look.onLogo,
                     }}
                 />
                 <div
@@ -131,7 +132,7 @@ function Lockup({ size, look }: { size: number; look: CardLook }) {
                         height: `${20 * u}px`,
                         marginTop: `${6 * u}px`,
                         borderRadius: '50%',
-                        border: `${4 * u}px solid ${BRAND_COLORS.textLight}`,
+                        border: `${4 * u}px solid ${look.onLogo}`,
                     }}
                 />
             </div>
@@ -477,6 +478,8 @@ interface ProfileCardInput {
     /** Inlined avatar as a data URI, or null to fall back to initials. */
     avatarDataUri?: string | null;
     promptCount?: number;
+    /** The page's skin, as a card look. The house look when omitted. */
+    look?: CardLook;
 }
 
 /** Card for `/@handle` — a creator or org profile. */
@@ -487,12 +490,13 @@ export function profileCard({
     initials,
     avatarDataUri,
     promptCount = 0,
+    look = HOUSE_LOOK,
 }: ProfileCardInput) {
     const shownBio = bio ? truncate(bio, 80) : null;
 
     return (
-        <SignedCard>
-            <div style={{ ...cardRoot, height: 'auto', flexGrow: 1, paddingBottom: 0 }}>
+        <SignedCard look={look}>
+            <div style={{ ...cardRoot, backgroundColor: look.paper, fontFamily: look.bodyFont, height: 'auto', flexGrow: 1, paddingBottom: 0 }}>
                 {/* The real avatar when we could inline it, initials on the coral
                     dot otherwise. */}
                 <div
@@ -500,14 +504,15 @@ export function profileCard({
                         width: '120px',
                         height: '120px',
                         borderRadius: '50%',
-                        backgroundColor: BRAND_COLORS.primary,
+                        backgroundColor: look.fill,
+                        ...(look.outline && { border: `3px solid ${look.outline}` }),
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
                         fontSize: '44px',
                         fontWeight: 700,
-                        color: BRAND_COLORS.textLight,
-                        fontFamily: BRAND_FONTS.heading,
+                        color: look.onFill,
+                        fontFamily: look.headingFont,
                         marginBottom: '28px',
                         overflow: 'hidden',
                     }}
@@ -529,8 +534,8 @@ export function profileCard({
                         style={{
                             fontSize: '44px',
                             fontWeight: 700,
-                            color: BRAND_COLORS.ink,
-                            fontFamily: BRAND_FONTS.heading,
+                            color: look.ink,
+                            fontFamily: look.headingFont,
                             textAlign: 'center',
                             lineHeight: 1.2,
                             maxWidth: '900px',
@@ -544,7 +549,7 @@ export function profileCard({
                 <div
                     style={{
                         fontSize: '24px',
-                        color: BRAND_COLORS.primary,
+                        color: look.accentInk,
                         fontWeight: 600,
                         marginBottom: shownBio ? '16px' : '8px',
                     }}
@@ -556,7 +561,7 @@ export function profileCard({
                     <div
                         style={{
                             fontSize: '20px',
-                            color: BRAND_COLORS.inkMuted,
+                            color: look.inkMuted,
                             textAlign: 'center',
                             lineHeight: 1.4,
                             maxWidth: '800px',
@@ -566,7 +571,7 @@ export function profileCard({
                     </div>
                 )}
 
-                <div style={ctaStyle}>
+                <div style={{ ...ctaStyle, color: look.inkMuted }}>
                     {promptCount > 0
                         ? `${promptCount} voice ${promptCount === 1 ? 'prompt' : 'prompts'} · ${brandHost}`
                         : `Leave a voice message · ${brandHost}`}

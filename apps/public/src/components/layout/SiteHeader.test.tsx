@@ -141,7 +141,8 @@ describe('SiteHeader', () => {
                 // this surface to the inbox met two different brands.
                 const { container } = render(<SiteHeader variant={variant} />);
                 const brand = container.querySelector('header a[href="/"]');
-                expect(brand?.querySelector('img')).toHaveAttribute('src', '/favicon.svg');
+                // Inline rather than the favicon, so a skin can recolour it.
+                expect(brand?.querySelector('svg')?.innerHTML).toContain('--logo-tile, #d13610');
                 expect(hasAllClasses(brand?.querySelector('span'), APP_HEADER_BRAND_WORDMARK)).toBe(
                     true,
                 );

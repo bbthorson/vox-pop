@@ -39,7 +39,7 @@ labelled groups, then sign-out (decided 2026-12-04). Groups are
 | You | Public profile | `profile` | Name, handle, photo, bio, links, the "show my Bluesky" opt-in. Everything on it is published. | web, mobile |
 | You | Account | `account` | Bluesky identity, the account's phone number, and deletion in a danger block. | web, mobile |
 | You | Notifications | `notifications` | The push switch for this device. Where per-event preferences will go. | web, mobile |
-| Channels | Web & embed | `web-capture` | The hosted pages and the embed widget. | web |
+| Channels | Web & embed | `web-capture` | The hosted pages, the skin they wear, and the embed widget. | web |
 | Channels | Phone & voicemail | `calls` | Call forwarding, then the voicemail prompt and the keypad menu; the screening allowlist on mobile; "Answer in the app" (SIP) as a mobile roadmap row. | web, mobile |
 | Channels | Inbound webhooks | `webhooks` | URLs that accept audio from your own phone system or script. | web |
 | Channels | Your PDS | `your-pds` | Prompts found in your own account ([`future/account-channel.md`](future/account-channel.md)). | web |
