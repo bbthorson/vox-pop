@@ -35,3 +35,21 @@ export const META_LABEL_CLASS =
     'font-heading font-bold uppercase tracking-label ' +
     '[.theme-editorial_&]:tracking-meta ' +
     '[.register-marketing_&]:font-mono [.register-marketing_&]:font-normal [.register-marketing_&]:tracking-meta';
+
+/**
+ * A plate: a framed, structural box on the public pages. Corners follow the
+ * register (`--radius-plate`); edge and shadow are shape tokens, so a skin
+ * redraws every plate at once. Ground, padding and clipping are the caller's.
+ */
+export const PLATE_CLASS = 'rounded-plate border-(length:--plate-border) border-rule shadow-plate';
+
+/** A plate picked out from the page, such as the homepage demo. */
+export const PLATE_RAISED_CLASS = 'rounded-plate border-(length:--plate-border) border-rule shadow-plate-raised';
+
+/**
+ * A plate cut into cells. The gaps show the plate's own `bg-rule`, so the lines
+ * between cells match its edge. Cells paint their own ground.
+ */
+export const PLATE_GRID_CLASS =
+    'grid gap-(--plate-border) overflow-hidden bg-rule ' +
+    'rounded-plate border-(length:--plate-border) border-rule shadow-plate';

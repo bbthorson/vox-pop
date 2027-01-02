@@ -257,8 +257,8 @@
      Controls keep their radius on purpose. Squaring off a button makes it stop
      reading as a button, and the whole point of the dense treatment is that
      the interactive surfaces stay obvious inside it. `--radius` is untouched
-     here, and the shared Button primitive is on a literal `rounded-xl`
-     (0.75rem in the Tailwind preset), so neither follows the plates down. */
+     here, and the shared Button primitive has its own `--radius-control`
+     (`shape.css`), so neither follows the plates down. */
   .register-marketing {
     --radius-plate: 0rem;
   }

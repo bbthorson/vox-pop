@@ -50,6 +50,7 @@ import AuthenticatedProviders from '@/components/layout/AuthenticatedProviders';
 import { finishAtprotoSignIn, startAtprotoSignIn, takeAtprotoReturn } from '@/lib/atproto-responder';
 import { EditorialNotice, EDITORIAL_NOTICE_ACTION_CLASS } from './EditorialNotice';
 import { PrivatePromptUnavailableNotice } from './PrivatePromptUnavailableNotice';
+import { PLATE_CLASS } from '@vox-pop/design-tokens/classes';
 
 const SenderResponseSchema = z.object({ sender: PrivatePromptSenderSchema });
 const ReplyResponseSchema = z.object({
@@ -390,7 +391,7 @@ function PrivatePromptSignIn({
             <form
                 onSubmit={onSubmit}
                 noValidate
-                className="flex flex-col gap-3 rounded-2xl border border-rule bg-surface-raised p-6"
+                className={cn(PLATE_CLASS, 'flex flex-col gap-3 bg-surface-raised p-6')}
             >
                 <label htmlFor={handleId} className="text-sm font-medium text-ink-strong">
                     AT Protocol handle
@@ -645,7 +646,7 @@ function OpenedPrivatePrompt({
             {/* Reply section: either the one sent reply or the recorder */}
             <section
                 aria-labelledby="private-reply-heading"
-                className="flex flex-col gap-4 rounded-2xl border border-rule bg-surface-raised p-6"
+                className={cn(PLATE_CLASS, 'flex flex-col gap-4 bg-surface-raised p-6')}
             >
                 <div className="space-y-1 text-center">
                     <h2 id="private-reply-heading" className="font-heading text-lg font-bold text-ink-strong">

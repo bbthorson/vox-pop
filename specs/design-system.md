@@ -301,12 +301,15 @@ variable out of the react-native-css store.
   packages/brand-ui. apps/mobile has the token but its components still use
   `primary` for both.
 - **Shape tokens** (`packages/design-tokens/src/shape.css`): the shared Button and
-  Card take their corners, edges, shadows and hover movement from here
-  (`rounded-control`, `shadow-control`, `rounded-card`, `--hover-lift`, …), so a
-  skin can redraw them without touching a component. Don't restate one of these
-  on a Button or Card with a stock class. Adding a radius or shadow means adding
+  Card, the dots, and plates (framed boxes) take their corners, edges, shadows
+  and hover movement from here (`rounded-control`, `shadow-dot`,
+  `--plate-border`, `--hover-lift`, …), so a skin can redraw them without
+  touching a component. Don't restate one of these on them with a stock class.
+  Build a plate from `PLATE_CLASS` and its siblings in
+  `packages/design-tokens/src/classes.mjs`. The dots have no radius token: they
+  are circles in every skin. Adding a radius or shadow means adding
   its name to `shape-names.mjs` too, or `cn` can't tell that a caller's
-  `shadow-none` replaces it. Other primitives (inputs, dialogs, chips, the dots)
+  `shadow-none` replaces it. Other primitives (inputs, dialogs, chips)
   still use fixed classes.
 - **`--border` vs `--input`**: these are two different jobs and hold two
   different values. Do not use one for the other.

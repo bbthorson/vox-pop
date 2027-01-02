@@ -8,6 +8,7 @@ import { buttonVariants } from '@vox-pop/ui/components/ui/button';
 import { cn } from '@/lib/utils';
 import { APP_CONFIG } from '@vox-pop/bff-client/config/app';
 import { marketingCopy } from '@/copy/landingCopy';
+import { PLATE_CLASS, PLATE_GRID_CLASS } from '@vox-pop/design-tokens/classes';
 
 /**
  * MVNO / carrier segment page: a hero, the three integration steps that work
@@ -38,7 +39,7 @@ const { mvno } = marketingCopy;
   <Section variant="muted" border className="py-12 md:py-16">
     <Container size="lg">
       <h2 class="mb-6 font-heading text-2xl font-bold tracking-editorial text-foreground md:text-3xl">{mvno.integration.title}</h2>
-      <ol class="grid gap-px border border-rule bg-rule md:grid-cols-3" role="list">
+      <ol class={cn(PLATE_GRID_CLASS, 'md:grid-cols-3')} role="list">
         {mvno.integration.steps.map((step) => (
           <li class="flex flex-col gap-2 bg-background p-5">
             <span class="font-mono text-2xs uppercase tracking-meta text-primary-ink">{step.number}</span>
@@ -47,7 +48,7 @@ const { mvno } = marketingCopy;
           </li>
         ))}
       </ol>
-      <div class="mt-6 flex flex-col gap-2 border border-rule bg-background p-5">
+      <div class={cn(PLATE_CLASS, 'mt-6 flex flex-col gap-2 bg-background p-5')}>
         <span class="self-start border border-accent-warm px-1.5 py-0.5 font-mono text-2xs uppercase tracking-meta text-ink-muted">{mvno.later.status}</span>
         <h3 class="mt-1 font-heading font-bold text-foreground">{mvno.later.title}</h3>
         <p class="max-w-prose text-sm leading-relaxed text-muted-foreground">{mvno.later.description}</p>

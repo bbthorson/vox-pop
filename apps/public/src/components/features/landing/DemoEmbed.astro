@@ -1,5 +1,7 @@
 ---
 import { APP_CONFIG } from '@vox-pop/bff-client/config/app';
+import { PLATE_RAISED_CLASS } from '@vox-pop/design-tokens/classes';
+import { cn } from '@/lib/utils';
 
 /**
  * The live embed in the landing hero — a real `<vox-pop-prompt>` widget
@@ -59,7 +61,7 @@ const widgetSrc = `${APP_CONFIG.EMBED_BASE_URL}/${APP_CONFIG.WIDGET_SCRIPT}`;
 {
   hasDemo && (
     <div class="demo mx-auto w-full max-w-sm shrink-0 lg:ml-auto lg:mr-0 lg:max-w-md">
-      <div class="demo-card relative overflow-hidden rounded-plate border border-rule bg-surface-raised shadow-editorial">
+      <div class={cn(PLATE_RAISED_CLASS, 'demo-card relative overflow-hidden bg-surface-raised')}>
         <script is:inline async src={widgetSrc} />
         {/* APP_CONFIG.WIDGET_TAG — hardcoded because it is a literal tag name
             in the markup, and it is the same string every creator pastes. */}
@@ -78,9 +80,9 @@ const widgetSrc = `${APP_CONFIG.EMBED_BASE_URL}/${APP_CONFIG.WIDGET_SCRIPT}`;
 
 <style>
   /* widget.js never renders shorter than 600px, whatever `height` says. Hold
-     that plus the card's 1px borders from the start so nothing shifts. */
+     that plus the card's borders from the start so nothing shifts. */
   .demo-card {
-    min-height: 602px;
+    min-height: calc(600px + 2 * var(--plate-border));
   }
   .demo-fallback {
     animation: demo-fallback-in 0.3s 2s both;

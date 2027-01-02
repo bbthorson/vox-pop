@@ -97,7 +97,7 @@ export function DotString({
             <m.path
                 d={path}
                 stroke={`hsl(var(${TONE_VAR[tone]}) / ${TONE_OPACITY[tone]})`}
-                strokeWidth={2}
+                className="stroke-(length:--dot-string)"
                 fill="none"
                 strokeLinecap="round"
                 strokeDasharray={dashed ? '1 7' : undefined}

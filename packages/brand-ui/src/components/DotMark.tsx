@@ -45,6 +45,9 @@ interface DotMarkProps {
  * system so the editorial register can express filled vs ring vs ghost without
  * hardcoded colors in consumers. Children render as interior content
  * (`ListenDot`, `ReplyDot`, icons, typography).
+ *
+ * Outline widths and the shadow are shape tokens (`design-tokens/shape.css`). The
+ * circle is not: two dots are the brand in every skin.
  */
 export function DotMark({
     children,
@@ -62,17 +65,17 @@ export function DotMark({
 
     const variantClass =
         variant === 'filled'
-            ? 'bg-surface-raised border-2 shadow-editorial'
+            ? 'bg-surface-raised border-(length:--dot-border) shadow-dot'
             : variant === 'ring'
-              ? 'bg-transparent border-2'
-              : 'bg-surface-sunken border border-rule/60';
+              ? 'bg-transparent border-(length:--dot-border)'
+              : 'bg-surface-sunken border-(length:--dot-border-quiet)';
 
     const toneBorderClass =
         variant === 'filled'
             ? tone === 'primary'
-                ? 'border-primary-ink/30'
+                ? 'border-primary-ink/(--dot-filled-edge)'
                 : tone === 'accent-warm'
-                  ? 'border-accent-warm/40'
+                  ? 'border-accent-warm/(--dot-filled-edge)'
                   : 'border-rule'
             : variant === 'ring'
               ? // A ring means "your turn" — it carries meaning, so its stroke

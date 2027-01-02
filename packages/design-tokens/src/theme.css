@@ -100,6 +100,11 @@
   --shadow-control-quiet: var(--shadow-control-quiet);
   --shadow-card: var(--shadow-card);
   --shadow-card-hover: var(--shadow-card-hover);
+  --shadow-plate: var(--shadow-plate);
+  --shadow-plate-raised: var(--shadow-plate-raised);
+  --shadow-dot: var(--shadow-dot);
+  --shadow-dot-control: var(--shadow-dot-control);
+  --drop-shadow-dot-glyph: var(--drop-shadow-dot-glyph);
 
   /* Radix accordion animations (used by shadcn primitives) */
   --animate-accordion-down: accordion-down 0.2s ease-out;

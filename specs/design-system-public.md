@@ -153,7 +153,7 @@ The sub-register therefore overrides **no colour at all**. That is also why it h
 | --- | --- | --- | --- | --- |
 | Structural surfaces | `--radius-plate` | `rounded-plate` | `1rem` | `0rem` |
 | Interactive controls | `--radius` | `rounded-lg` | `1rem` | `1rem` (unchanged) |
-| Shared `Button` | — | `rounded-xl` | `0.75rem` | `0.75rem` (unchanged) |
+| Shared `Button` | `--radius-control` | `rounded-control` | `0.75rem` | `0.75rem` (unchanged) |
 
 **Right angles on surfaces, radius on controls.** Panels, plates, listing rows and tables square off; buttons and inputs do not. A squared button stops reading as a button, and the whole point of a dense treatment is that the interactive surfaces stay obvious inside it. Reach for `rounded-plate` on structure and leave controls alone — never `rounded-none` on a control to "match".
 
@@ -200,6 +200,6 @@ says what the screen shows rather than that it is a screenshot.
 - **Don't** hardcode hex colors. There is one coral, `--primary`, defined in `packages/design-tokens/src/tokens.ts`; editorial reads the same value as the workspace. Surfaces with no CSS cascade (OG images, the manifest) take its hex conversions from `BRAND_COLORS` in `packages/ui/src/config/brand.ts`, which `brand.test.ts` checks against the tokens.
 - **Don't** mix editorial and workspace in a single page. If a surface is ambiguous (onboarding, growth marketing), decide the register first and commit.
 - **Don't** delete `ListenDot` / `ReplyDot` — the standalone embed and the dashboard's `AudioDot` still depend on them.
-- **Do** use `rounded-plate` for structural surfaces so they follow the register, rather than hardcoding `rounded-none` or `rounded-2xl`.
+- **Do** build a framed box from `PLATE_CLASS`, `PLATE_RAISED_CLASS` or `PLATE_GRID_CLASS` (`@vox-pop/design-tokens/classes`), rather than hardcoding corners, edge and shadow. They follow the register and the skin.
 - **Don't** square off a control to match a squared plate. Controls keep their radius in every register; that contrast is the point, not an oversight.
 - **Don't** reach for `font-mono` as a body face, or on the capture surface. It is the marketing register's meta layer.

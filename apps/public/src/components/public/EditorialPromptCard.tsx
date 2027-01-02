@@ -4,6 +4,7 @@ import { Play } from 'lucide-react';
 import { cn } from '@vox-pop/ui/lib/utils';
 import { type PromptViewPublic } from 'shared/types/views';
 import { DotMark, EditorialMeta } from '@vox-pop/brand-ui';
+import { PLATE_CLASS } from '@vox-pop/design-tokens/classes';
 
 interface EditorialPromptCardProps {
     prompt: PromptViewPublic;
@@ -34,7 +35,8 @@ export function EditorialPromptCard({
             // costs every click a redirect.
             href={`/@${handle}/${record.id}`}
             className={cn(
-                'group block rounded-2xl border border-rule/60 bg-surface-raised transition-all duration-200 hover:border-primary-ink/40 hover:shadow-editorial',
+                PLATE_CLASS,
+                'group block border-rule/60 bg-surface-raised transition-all duration-200 hover:border-primary-ink/40 hover:shadow-plate-raised',
                 isFeatured ? 'p-6 md:p-8' : 'p-5',
                 className
             )}

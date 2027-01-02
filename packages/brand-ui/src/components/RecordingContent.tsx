@@ -15,6 +15,8 @@ import { useContainerSize } from '../hooks/use-container-size';
 import { HairlineRipple } from './HairlineRipple';
 import { CaptureSweep } from './CaptureSweep';
 import { DotMark, type DotMarkVariant, type DotMarkTone } from './DotMark';
+import { cn } from '../utils/cn';
+import { DOT_CONTROL_CLASS, DOT_CONTROL_QUIET_CLASS } from '../dot-metrics';
 import {
     phaseTransition,
     micBreathing,
@@ -356,7 +358,7 @@ export function RecordingContent({
                                     key="idle"
                                     type="button"
                                     onClick={handleTapToRecord}
-                                    className="w-20 h-20 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow-lg"
+                                    className={cn('w-20 h-20', DOT_CONTROL_CLASS)}
                                     {...phaseTransition}
                                     {...buttonScalePrimary}
                                     aria-label="Start recording"
@@ -373,7 +375,7 @@ export function RecordingContent({
                                     key="recording"
                                     type="button"
                                     onClick={handleStop}
-                                    className="w-20 h-20 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow-lg"
+                                    className={cn('w-20 h-20', DOT_CONTROL_CLASS)}
                                     {...phaseTransition}
                                     {...buttonScaleSecondary}
                                     aria-label="Stop recording"
@@ -389,7 +391,7 @@ export function RecordingContent({
                                     key="review"
                                     type="button"
                                     onClick={handlePlayback}
-                                    className="w-16 h-16 rounded-full border-2 border-border bg-card flex items-center justify-center shadow-xs"
+                                    className={cn('w-16 h-16', DOT_CONTROL_QUIET_CLASS)}
                                     {...phaseTransition}
                                     {...buttonScaleSecondary}
                                     aria-label={isPlayingBack ? 'Pause preview' : 'Play preview'}
@@ -416,7 +418,7 @@ export function RecordingContent({
                         key="discard-flank"
                         type="button"
                         onClick={handleDiscard}
-                        className="absolute z-10 w-12 h-12 rounded-full border-2 border-border bg-card flex items-center justify-center shadow-xs"
+                        className={cn('absolute z-10 w-12 h-12', DOT_CONTROL_QUIET_CLASS)}
                         style={{
                             top: '50%',
                             left: `calc(50% - ${flankOffset}px)`,
@@ -441,7 +443,7 @@ export function RecordingContent({
                         key="accept-flank"
                         type="button"
                         onClick={onAccept}
-                        className="absolute z-10 w-14 h-14 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow-lg"
+                        className={cn('absolute z-10 w-14 h-14', DOT_CONTROL_CLASS)}
                         style={{
                             top: '50%',
                             left: `calc(50% + ${flankOffset}px)`,

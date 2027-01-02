@@ -46,6 +46,7 @@ import {
     type AudioUploader,
     type DotsAuthGate,
 } from '@vox-pop/brand-ui';
+import { PLATE_CLASS } from '@vox-pop/design-tokens/classes';
 
 /**
  * `error.code` the BFF puts on the 404 for a pending upload that expired or was
@@ -671,7 +672,7 @@ function EditorialPublicPrompt({ user, prompt }: { user: ProfileViewBasic; promp
                             <form
                                 onSubmit={handleSubmitAtprotoLink}
                                 data-testid="atproto-link-prompt"
-                                className="mt-8 w-full max-w-sm rounded-2xl border border-rule/80 bg-surface-raised p-4 text-left"
+                                className={cn(PLATE_CLASS, 'mt-8 w-full max-w-sm border-rule/80 bg-surface-raised p-4 text-left')}
                             >
                                 <p className="text-sm font-medium text-ink-strong">
                                     Add your Bluesky account (optional)
