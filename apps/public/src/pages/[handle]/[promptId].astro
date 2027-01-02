@@ -1,8 +1,12 @@
 ---
 export const prerender = false;
 
+// The faces a skin can name. Only the `@font-face` rules cost anything until a
+// skin uses them: a browser fetches a font file when text needs it.
+import '@fontsource-variable/archivo/standard.css';
 import PublicShellLayout from '@/layouts/PublicShellLayout.astro';
 import { serverProxy } from '@vox-pop/bff-client/server-proxy';
+import { findSkin } from '@vox-pop/design-tokens/skins';
 import { PublicPrompt } from '@/components/public/PublicPrompt';
 import { BlueskyReplies } from '@/components/public/BlueskyReplies';
 import { NotFoundNotice } from '@/components/public/NotFoundNotice';
@@ -19,6 +23,13 @@ import {
 const rawHandle = Astro.params.handle || '';
 const handle = handleKey(rawHandle);
 const promptId = Astro.params.promptId || '';
+
+/**
+ * `?skin=<id>` previews one of our skins on any prompt. Nothing stores a choice
+ * yet; when something does, it is read here and the parameter stays a preview.
+ */
+const skinId = Astro.url.searchParams.get('skin');
+const skin = findSkin(skinId);
 
 const [prompt, resolution] =
   isPlausibleHandle(handle) && isPlausiblePromptId(promptId)
@@ -93,7 +104,7 @@ if (notFound || !prompt || !targetUser) {
   title = `${prompt.record.title} | Vox Pop`;
   ogTitle = prompt.record.title;
   description = prompt.record.description || `Record a voice reply to ${displayName}'s prompt.`;
-  ogImage = new URL(`/og/${canonical}/${promptId}.png`, Astro.url).href;
+  ogImage = new URL(`/og/${canonical}/${promptId}.png${skin ? `?skin=${skinId}` : ''}`, Astro.url).href;
   // An unlisted prompt is open to whoever has the link, but its author kept it
   // off their profile and out of the sitemap, so a leaked link must not make it
   // a search result. The header covers crawlers that never parse the page.
@@ -119,7 +130,7 @@ if (notFound || !prompt || !targetUser) {
 }
 ---
 
-<PublicShellLayout title={title} ogTitle={ogTitle} description={description} ogImage={ogImage} variant={prompt ? 'prompt' : 'utility'}>
+<PublicShellLayout title={title} ogTitle={ogTitle} description={description} ogImage={ogImage} variant={prompt ? 'prompt' : 'utility'} skin={skin}>
   {/* oEmbed discovery. Without it a pasted prompt link stays a bare link in
       WordPress, Ghost, Notion and anything else that finds providers by
       reading the page rather than from a registry. */}

@@ -525,6 +525,23 @@ don't. If you've edited `packages/*` since your last build, run
 
 ---
 
+### Checking a share card in the built Worker
+
+The card tests run on Node, and some failures only happen on workerd. After
+changing satori, resvg or a card's fonts, run the built Worker against a local
+`dev:stack` and ask it for a card:
+
+```bash
+npm run build -w @vox-pop/public
+cd apps/public && npx wrangler dev -c dist/server/wrangler.json --port 8799 \
+  --var VOXPOP_API_BASE_URL:http://localhost:8091 \
+  --var SYSTEM_AUTH_TOKEN_PUBLIC:local-dev-system-secret-public-12345678
+curl -sI http://localhost:8799/og/devtester.test/seed-prompt-audio.png
+```
+
+`200 image/png` is a card. A `302` means it failed and sent the app icon
+instead; the Worker's log has the error.
+
 ## Workspace packages (`packages/*`)
 
 `@vox-pop/shared`, `@vox-pop/design-tokens`, `@vox-pop/ui`,

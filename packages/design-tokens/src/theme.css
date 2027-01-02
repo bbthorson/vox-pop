@@ -19,6 +19,8 @@
      degrade cleanly to system monospace instead of invalidating the rule. */
   --font-sans: var(--font-rubik), sans-serif;
   --font-heading: var(--font-arvo), serif;
+  /* A skin with a variable heading face sets its width here; see skins.mjs. */
+  --font-heading--font-variation-settings: var(--heading-variation, normal);
   --font-serif: var(--font-arvo), serif;
   --font-mono: var(--font-courier, ui-monospace), monospace;
 

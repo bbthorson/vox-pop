@@ -2,6 +2,7 @@
 import RootLayout from './RootLayout.astro';
 import PublicShell, { type PublicShellVariant } from '@/components/layout/PublicShell.tsx';
 import ClientProviders from '@/components/layout/ClientProviders.tsx';
+import type { Skin } from '@vox-pop/design-tokens/skins';
 
 interface Props {
   title?: string;
@@ -10,13 +11,14 @@ interface Props {
   description?: string;
   ogImage?: string;
   variant?: PublicShellVariant;
+  skin?: Skin | null;
 }
 
-const { title, ogTitle, description, ogImage, variant } = Astro.props;
+const { title, ogTitle, description, ogImage, variant, skin } = Astro.props;
 const currentPath = Astro.url.pathname;
 ---
 
-<RootLayout title={title} ogTitle={ogTitle} description={description} ogImage={ogImage}>
+<RootLayout title={title} ogTitle={ogTitle} description={description} ogImage={ogImage} skin={skin}>
   <slot name="head" slot="head" />
   <ClientProviders client:load>
     <PublicShell pathname={currentPath} variant={variant} client:load>
