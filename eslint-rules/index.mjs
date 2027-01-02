@@ -22,6 +22,8 @@
  *     arbitrary `bg-[hsl(…)]`, no bare hex. See specs/design-system.md § 6.
  *   - `no-arbitrary-font-size`: keeps type on the standard scale rather
  *     than one-off `text-[Npx]` values. Same spec section.
+ *   - `no-primary-fill-as-ink`: brand-coloured text, icons, borders and
+ *     rings use `primary-ink`; `primary` is the fill. Same spec section.
  *   - `prefer-vi-stub`: in test files, env and globals change through
  *     `vi.stubEnv` / `vi.stubGlobal`, which the shared vitest presets undo
  *     before every test — no hand-rolled save/restore. Enabled for every
@@ -42,6 +44,7 @@ import preferHttpsUrl from "./prefer-https-url.mjs";
 import noFirebaseDataAccess from "./no-firebase-data-access.mjs";
 import noHardcodedColors from "./no-hardcoded-colors.mjs";
 import noArbitraryFontSize from "./no-arbitrary-font-size.mjs";
+import noPrimaryFillAsInk from "./no-primary-fill-as-ink.mjs";
 import preferViStub from "./prefer-vi-stub.mjs";
 import noFetchRedirectError from "./no-fetch-redirect-error.mjs";
 
@@ -56,6 +59,7 @@ const plugin = {
         "no-firebase-data-access": noFirebaseDataAccess,
         "no-hardcoded-colors": noHardcodedColors,
         "no-arbitrary-font-size": noArbitraryFontSize,
+        "no-primary-fill-as-ink": noPrimaryFillAsInk,
         "prefer-vi-stub": preferViStub,
         "no-fetch-redirect-error": noFetchRedirectError,
     },

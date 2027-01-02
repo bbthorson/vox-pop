@@ -149,11 +149,11 @@ function ReplyList() {
             )}
             <p className="text-sm text-ink-subtle">
                 To erase your whole account and everything in it, email{' '}
-                <a href={`mailto:${APP_CONFIG.SUPPORT_EMAIL}`} className="text-primary underline">
+                <a href={`mailto:${APP_CONFIG.SUPPORT_EMAIL}`} className="text-primary-ink underline">
                     {APP_CONFIG.SUPPORT_EMAIL}
                 </a>
                 . See our{' '}
-                <a href="/privacy" className="text-primary underline">
+                <a href="/privacy" className="text-primary-ink underline">
                     Privacy Policy
                 </a>{' '}
                 for what erasing covers.

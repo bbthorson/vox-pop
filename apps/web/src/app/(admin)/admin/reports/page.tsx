@@ -59,7 +59,7 @@ export default async function AdminReportsPage() {
                                 ) : (
                                     <Link
                                         href={`/admin/content/${encodeURIComponent(item.subjectId)}`}
-                                        className="font-medium text-primary hover:underline"
+                                        className="font-medium text-primary-ink hover:underline"
                                     >
                                         <code>{item.subjectId}</code>
                                     </Link>
@@ -75,7 +75,7 @@ export default async function AdminReportsPage() {
                                     A private prompt, so it can&apos;t be played or hidden here. Sent by{' '}
                                     <Link
                                         href={`/admin/users/${encodeURIComponent(item.privateAuthorUid)}`}
-                                        className="text-primary hover:underline"
+                                        className="text-primary-ink hover:underline"
                                     >
                                         this account
                                     </Link>

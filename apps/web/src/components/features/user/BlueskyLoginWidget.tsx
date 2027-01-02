@@ -298,7 +298,7 @@ const BlueskyLoginWidget: React.FC<BlueskyLoginWidgetProps> = ({ headingRef, cla
     return (
       <div className={`w-full ${className || ''}`}>
         <div className="flex flex-col items-center justify-center py-8 space-y-4">
-          <Loader2 className="h-12 w-12 animate-spin text-primary" />
+          <Loader2 className="h-12 w-12 animate-spin text-primary-ink" />
           <p className="text-muted-foreground">Checking your session...</p>
         </div>
       </div>

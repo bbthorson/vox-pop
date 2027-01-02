@@ -51,7 +51,7 @@ export function PromptCard({
                 href={promptUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="block rounded-xl border border-border bg-card p-4 hover:border-primary/40 hover:shadow-md transition-all group"
+                className="block rounded-xl border border-border bg-card p-4 hover:border-primary-ink/40 hover:shadow-md transition-all group"
             >
                 {/* Author row */}
                 {(authorName || authorHandle) && (
@@ -66,7 +66,7 @@ export function PromptCard({
                             />
                         ) : (
                             <div className="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center">
-                                <Mic className="w-3 h-3 text-primary" />
+                                <Mic className="w-3 h-3 text-primary-ink" />
                             </div>
                         )}
                         <span className="text-xs text-muted-foreground truncate">
@@ -76,7 +76,7 @@ export function PromptCard({
                 )}
 
                 {/* Title */}
-                <h2 className="text-base font-bold font-heading leading-tight line-clamp-2 group-hover:text-primary transition-colors">
+                <h2 className="text-base font-bold font-heading leading-tight line-clamp-2 group-hover:text-primary-ink transition-colors">
                     {title}
                 </h2>
 
@@ -97,7 +97,7 @@ export function PromptCard({
                             </>
                         )}
                     </div>
-                    <span className="text-xs font-medium text-primary group-hover:underline">
+                    <span className="text-xs font-medium text-primary-ink group-hover:underline">
                         Reply on {appName} &rarr;
                     </span>
                 </div>

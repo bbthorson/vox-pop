@@ -32,7 +32,7 @@ export function ReplyToTheirPrompt({ promptId, recipientLabel }: { promptId: str
                     Your reply
                 </MetaLabel>
                 <p className="text-sm flex items-center gap-2" role="status">
-                    <CheckCircle2 className="h-4 w-4 text-primary" aria-hidden />
+                    <CheckCircle2 className="h-4 w-4 text-primary-ink" aria-hidden />
                     Sent. {recipientLabel} will hear it in their inbox.
                 </p>
                 <Button

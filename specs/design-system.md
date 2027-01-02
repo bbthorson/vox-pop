@@ -12,7 +12,8 @@ last_validated: 2026-12-04
 register: workspace
 foundation: packages/design-tokens/src/tokens.css
 colors:
-  primary: "12 86% 44%"         # Warm coral (dark: 14 88% 62%)
+  primary: "12 86% 44%"         # Warm coral fill (dark: 14 88% 62%)
+  primaryInk: "12 86% 44%"      # Coral text, icons, strokes (same values today)
   accent: "32 70% 62%"          # Warm gold
   background: "36 30% 99%"
   foreground: "20 20% 14%"
@@ -267,7 +268,7 @@ The **colon** (`:`) is a brandable URL delimiter unique to Vox Pop — two dots,
 The Canvas API cannot resolve CSS variable references like `hsl(var(--primary))`. When using Canvas (e.g., `HairlineRipple`), resolve CSS variables at runtime:
 
 ```typescript
-const raw = getComputedStyle(document.documentElement).getPropertyValue('--primary').trim();
+const raw = getComputedStyle(document.documentElement).getPropertyValue('--primary-ink').trim();
 const color = `hsl(${raw})`; // "12 86% 44%" → "hsl(12 86% 44%)"
 ```
 
@@ -280,8 +281,25 @@ variable out of the react-native-css store.
 ## 6. General Styling Rules
 
 - **Text sizes**: Use standard Tailwind only (`text-xs`, `text-sm`, `text-base`, `text-lg`). Never use `text-[Npx]`, and never a fluid `text-[clamp(…)]` either; `text-2xs` is the token for fine print. Fluid serif headings have named sizes in the preset: `text-display` (32–44px, page and profile headings), `text-display-hero` (24–44px, the public prompt hero), `text-display-hero-long` (20–36px, the same hero for a title over 40 characters — pick it with `heroSizeFor()`), `text-display-compact` (16–24px, the embed) and `text-title` (22–28px, section titles). Reach them through `EditorialDisplay`'s `size` prop and `EditorialTitle` rather than the class. A new size goes in the preset and in `packages/design-tokens/src/font-sizes.mjs`, which teaches the `cn` helpers the name (without it `tailwind-merge` reads `text-display` as a colour and drops one of the two). Both this and the color rule below are lint errors (`vox-pop/no-arbitrary-font-size`, `vox-pop/no-hardcoded-colors`) in apps/web, apps/public, packages/ui and packages/brand-ui; apps/mobile enforces the color rule.
-- **Colors**: Use CSS variables via Tailwind (`text-primary`, `bg-success`, `text-destructive`, `bg-warning`). Never hardcode colors like `text-green-600` or `bg-red-500`, and never write a raw hex literal in a component.
+- **Colors**: Use CSS variables via Tailwind (`text-primary-ink`, `bg-success`, `text-destructive`, `bg-warning`). Never hardcode colors like `text-green-600` or `bg-red-500`, and never write a raw hex literal in a component.
   - **On mobile** the same class names work — that is the point of the generated `@theme` block, so a class lifted from `apps/web` resolves unchanged. Import the wrapped primitives from `@/tw` (plain `react-native` exports ignore `className`). When an API demands a JS color string rather than a class — `tabBarActiveTintColor`, a lucide icon `color` — use `themeFor(useColorScheme())` from `@/theme.generated`, not a literal.
+- **`--primary` vs `--primary-ink`**: the brand colour does two jobs.
+  - `bg-primary` — **fill**: buttons, tints, gradients, a filled button's glow,
+    native checkboxes (`accent-primary`). Content on it is
+    `text-primary-foreground`.
+  - `text-primary-ink`, `border-primary-ink`, `ring-primary-ink`,
+    `fill-primary-ink` — **ink**: links, icons, outlines, the dots' strokes and
+    anything else drawn on a page, card or tint. It must clear AA as text.
+    Thin marks that carry state count too, even when drawn as a background: the
+    active-tab bar and the unread dot are `bg-primary-ink`. Lint cannot see that
+    case.
+
+  Both hold the same coral in every register, because that coral passes both
+  ways. They are separate so a skin can use a light fill (a yellow) with dark
+  ink. Matching values hide mistakes, so `vox-pop/no-primary-fill-as-ink` is a
+  lint error in apps/web, apps/public (`.astro` pages included), packages/ui and
+  packages/brand-ui. apps/mobile has the token but its components still use
+  `primary` for both.
 - **`--border` vs `--input`**: these are two different jobs and hold two
   different values. Do not use one for the other.
   - `border-border` — **decoration**: card edges, panel chrome, the

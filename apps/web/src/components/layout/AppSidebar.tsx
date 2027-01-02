@@ -80,7 +80,7 @@ function SidebarContent() {
                             {isActive && (
                                 <span
                                     aria-hidden="true"
-                                    className="hidden lg:block absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-full bg-primary"
+                                    className="hidden lg:block absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-full bg-primary-ink"
                                 />
                             )}
                             <item.icon

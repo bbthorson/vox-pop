@@ -418,7 +418,7 @@ function PrivatePromptSignIn({
                     required
                     aria-invalid={error ? 'true' : undefined}
                     aria-describedby={error ? `${helpId} ${errorId}` : helpId}
-                    className="min-h-12 w-full rounded-lg border border-input bg-background px-3 py-2 text-base text-ink-strong placeholder:text-ink-subtle focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary"
+                    className="min-h-12 w-full rounded-lg border border-input bg-background px-3 py-2 text-base text-ink-strong placeholder:text-ink-subtle focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-ink"
                 />
                 <Button type="submit" className="mt-1 min-h-12 w-full" isLoading={busy} disabled={busy}>
                     Continue with AT Protocol
@@ -789,7 +789,7 @@ function OpenedPrivatePrompt({
                                     aria-hidden="true"
                                     className={cn(
                                         'font-mono text-sm tabular-nums',
-                                        secondsLeft <= WARN_SECONDS ? 'text-primary' : 'text-ink-muted',
+                                        secondsLeft <= WARN_SECONDS ? 'text-primary-ink' : 'text-ink-muted',
                                     )}
                                 >
                                     {formatClock(recordingSeconds)} / {formatClock(LIMIT_SECONDS)}

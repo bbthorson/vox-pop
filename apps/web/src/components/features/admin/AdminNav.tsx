@@ -33,7 +33,7 @@ export function AdminNav() {
                                 className={cn(
                                     'inline-block border-b-2 px-3 py-2 text-sm transition-colors',
                                     isActive
-                                        ? 'border-primary font-semibold text-foreground'
+                                        ? 'border-primary-ink font-semibold text-foreground'
                                         : 'border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/50 rounded-t-sm',
                                 )}
                             >

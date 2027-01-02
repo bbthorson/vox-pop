@@ -314,8 +314,8 @@ presets: `write` (10/15min), `read` (60/min), `auth` (5/min), `hourly` (20/hr),
 *   **Custom ESLint rules** in `eslint-rules/` are the repo's own enforcement:
     `require-success-envelope` + `no-success-envelope-extras` (the envelope),
     `no-firebase-data-access`, `prefer-https-url` (no bare
-    `z.string().url()`), `no-hardcoded-colors` + `no-arbitrary-font-size` (design
-    tokens), `use-create-app-route` (BFF routes declare middleware-derived
+    `z.string().url()`), `no-hardcoded-colors` + `no-arbitrary-font-size` +
+    `no-primary-fill-as-ink` (design tokens), `use-create-app-route` (BFF routes declare middleware-derived
     responses), `prefer-vi-stub` (tests change env and globals through
     `vi.stubEnv` / `vi.stubGlobal`), `no-fetch-redirect-error` (workerd throws
     on `redirect: 'error'` while Node accepts it; use `'manual'`). Read the rule's header comment before working around it — each

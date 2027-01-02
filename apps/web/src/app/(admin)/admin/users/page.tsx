@@ -77,7 +77,7 @@ export default async function AdminUsersPage(props: {
                                     <td className="px-3 py-2">
                                         <Link
                                             href={`/admin/users/${encodeURIComponent(user.uid)}`}
-                                            className="font-medium text-primary hover:underline"
+                                            className="font-medium text-primary-ink hover:underline"
                                         >
                                             {user.handle ? `@${user.handle}` : user.uid}
                                         </Link>

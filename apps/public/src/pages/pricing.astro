@@ -23,7 +23,7 @@ const free = getPlan('free');
 <MarketingLayout title={pricing.title} description={pricing.description}>
   <Section className="pt-12 md:pt-20 pb-12 md:pb-16">
     <Container size="lg">
-      <p class="mb-4 font-mono text-2xs uppercase tracking-[0.16em] text-primary">Pricing</p>
+      <p class="mb-4 font-mono text-2xs uppercase tracking-[0.16em] text-primary-ink">Pricing</p>
       <h1 class="font-heading text-3xl font-bold tracking-editorial text-foreground md:text-4xl lg:text-5xl" style="text-wrap: balance">
         {pricing.headline}
       </h1>
@@ -50,7 +50,7 @@ const free = getPlan('free');
       <p class="mt-6 max-w-prose text-muted-foreground">{pricing.paidNote}</p>
       <p class="mt-2 max-w-prose text-muted-foreground">
         {pricing.networksNote}{' '}
-        <a href="/growth" class="text-primary transition-colors hover:text-foreground">{pricing.networksLink}</a>
+        <a href="/growth" class="text-primary-ink transition-colors hover:text-foreground">{pricing.networksLink}</a>
       </p>
     </Container>
   </Section>

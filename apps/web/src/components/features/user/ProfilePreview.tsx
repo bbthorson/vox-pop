@@ -116,21 +116,21 @@ export function ProfilePreview({
                             <ul className="mt-3 flex flex-col gap-1.5 text-sm">
                                 {website && (
                                     <li>
-                                        <span className="text-primary underline underline-offset-2 break-all">
+                                        <span className="text-primary-ink underline underline-offset-2 break-all">
                                             {website.replace(/^https?:\/\//, '').replace(/\/$/, '')}
                                         </span>
                                     </li>
                                 )}
                                 {links?.map((link, i) => (
                                     <li key={`${link.label}:${i}`}>
-                                        <span className="text-primary underline underline-offset-2 break-all">
+                                        <span className="text-primary-ink underline underline-offset-2 break-all">
                                             {link.label || '(unnamed link)'}
                                         </span>
                                     </li>
                                 ))}
                                 {showBluesky && bluesky && (
                                     <li>
-                                        <span className="text-primary underline underline-offset-2 break-all">
+                                        <span className="text-primary-ink underline underline-offset-2 break-all">
                                             @{bluesky.handle} on Bluesky
                                         </span>
                                     </li>

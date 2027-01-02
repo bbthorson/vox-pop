@@ -386,7 +386,7 @@ export default function CallForwardingSetup() {
                         <button
                             onClick={() => handleSetupForwarding('shared')}
                             disabled={loading}
-                            className="p-4 rounded-lg border border-border hover:border-primary/50 text-left transition-colors"
+                            className="p-4 rounded-lg border border-border hover:border-primary-ink/50 text-left transition-colors"
                         >
                             <p className="text-sm font-medium text-foreground">Free</p>
                             <p className="text-xs text-muted-foreground mt-1">
@@ -405,7 +405,7 @@ export default function CallForwardingSetup() {
                             }
                             className={
                                 DEDICATED_NUMBERS_ENABLED
-                                    ? 'p-4 rounded-lg border border-border hover:border-primary/50 text-left transition-colors'
+                                    ? 'p-4 rounded-lg border border-border hover:border-primary-ink/50 text-left transition-colors'
                                     : 'p-4 rounded-lg border border-border/60 bg-muted/30 text-left opacity-60 cursor-not-allowed'
                             }
                         >
@@ -480,8 +480,8 @@ export default function CallForwardingSetup() {
             {/* Verifying */}
             {step === 'verifying' && (
                 <div className="space-y-3">
-                    <div className="flex items-center gap-3 p-4 rounded-lg border border-primary/20 bg-primary/5">
-                        <Loader2 className="h-5 w-5 animate-spin text-primary shrink-0" />
+                    <div className="flex items-center gap-3 p-4 rounded-lg border border-primary-ink/20 bg-primary/5">
+                        <Loader2 className="h-5 w-5 animate-spin text-primary-ink shrink-0" />
                         <div>
                             <p className="text-sm font-medium text-foreground">Calling your phone...</p>
                             <p className="text-xs text-muted-foreground">

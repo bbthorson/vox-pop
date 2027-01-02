@@ -79,7 +79,7 @@ export function PublishedShareCallout({ prompt, onDismiss, onOpenShareDialog }: 
             data-testid="prompt-published-share-callout"
             title={
                 <>
-                    <EditorialMeta as="span" className="block text-primary">
+                    <EditorialMeta as="span" className="block text-primary-ink">
                         Your prompt is live
                     </EditorialMeta>
                     <span className="mt-1 block text-base font-semibold text-foreground">

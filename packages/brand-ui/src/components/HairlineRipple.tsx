@@ -4,7 +4,7 @@ import React, { useEffect, useRef } from 'react';
 
 /**
  * Fallback when `getComputedStyle(document.documentElement)` can't resolve
- * `--primary` (a canvas painted before the cascade settles, or an embed render
+ * `--primary-ink` (a canvas painted before the cascade settles, or an embed render
  * where design-tokens CSS hasn't loaded). Hex matches the brand `primary`;
  * keep aligned if the brand color shifts.
  */
@@ -134,10 +134,10 @@ export function HairlineRipple({
         const resolved = (() => {
             if (color) return color;
             const raw = getComputedStyle(document.documentElement)
-                .getPropertyValue('--primary')
+                .getPropertyValue('--primary-ink')
                 .trim();
             if (!raw) return FALLBACK_PRIMARY;
-            // `--primary` is normally a bare HSL fragment (`12 92% 58%`), but
+            // `--primary-ink` is normally a bare HSL fragment (`12 92% 58%`), but
             // tolerate an override that's already a fully-formed color string.
             if (raw.startsWith('#') || raw.startsWith('hsl(') || raw.startsWith('rgb(')) {
                 return raw;

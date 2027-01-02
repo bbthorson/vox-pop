@@ -22,7 +22,7 @@ const { mvno } = marketingCopy;
 <MarketingLayout title="For MVNOs and Carriers | Vox Pop" description={mvno.hero.subheadline}>
   <Section className="pt-12 md:pt-20 pb-12 md:pb-16">
     <Container size="lg">
-      <p class="mb-4 font-mono text-2xs uppercase tracking-[0.16em] text-primary">{mvno.hero.badge}</p>
+      <p class="mb-4 font-mono text-2xs uppercase tracking-[0.16em] text-primary-ink">{mvno.hero.badge}</p>
       <h1 class="max-w-4xl font-heading text-3xl font-bold tracking-editorial text-foreground md:text-4xl lg:text-5xl" style="text-wrap: balance">
         {mvno.hero.headline}
       </h1>
@@ -41,7 +41,7 @@ const { mvno } = marketingCopy;
       <ol class="grid gap-px border border-rule bg-rule md:grid-cols-3" role="list">
         {mvno.integration.steps.map((step) => (
           <li class="flex flex-col gap-2 bg-background p-5">
-            <span class="font-mono text-2xs uppercase tracking-meta text-primary">{step.number}</span>
+            <span class="font-mono text-2xs uppercase tracking-meta text-primary-ink">{step.number}</span>
             <h3 class="font-heading font-bold text-foreground">{step.title}</h3>
             <p class="text-sm leading-relaxed text-muted-foreground">{step.description}</p>
           </li>

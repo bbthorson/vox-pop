@@ -490,7 +490,7 @@ function ReachSection({ reach, prompt }: { reach: PromptPerformance['reach']; pr
                             href={bsky.webUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-xs text-primary underline underline-offset-4"
+                            className="text-xs text-primary-ink underline underline-offset-4"
                         >
                             Open thread
                         </a>

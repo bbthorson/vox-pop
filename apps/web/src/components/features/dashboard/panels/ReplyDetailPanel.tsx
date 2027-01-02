@@ -238,7 +238,7 @@ export const ReplyDetailPanel = memo(function ReplyDetailPanel({ reply, onBack, 
                     <span>Reply to </span>
                     <DashboardLink
                         href={`/?tab=prompts&promptId=${encodeURIComponent(reply.record.promptId)}`}
-                        className="font-medium text-foreground hover:text-primary hover:underline"
+                        className="font-medium text-foreground hover:text-primary-ink hover:underline"
                     >
                         {promptTitle || 'Untitled prompt'}
                     </DashboardLink>
@@ -247,7 +247,7 @@ export const ReplyDetailPanel = memo(function ReplyDetailPanel({ reply, onBack, 
                 <div className="px-5 py-4 border-b border-border">
                     <div className="flex items-center gap-3">
                         <Avatar className="h-11 w-11 shrink-0">
-                            <AvatarFallback className="text-sm font-semibold bg-primary/10 text-primary">
+                            <AvatarFallback className="text-sm font-semibold bg-primary/10 text-primary-ink">
                                 {initials}
                             </AvatarFallback>
                         </Avatar>
@@ -271,7 +271,7 @@ export const ReplyDetailPanel = memo(function ReplyDetailPanel({ reply, onBack, 
                     {reply.author.handle && (
                         <DashboardLink
                             href={`/?tab=relationships&person=${encodeURIComponent(reply.author.handle)}`}
-                            className="inline-flex items-center gap-1 mt-2 text-xs text-primary hover:underline"
+                            className="inline-flex items-center gap-1 mt-2 text-xs text-primary-ink hover:underline"
                         >
                             View in {RELATIONSHIPS_TAB_LABEL}
                             <ArrowRight className="h-3 w-3" />

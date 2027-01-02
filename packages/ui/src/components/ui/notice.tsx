@@ -23,7 +23,7 @@ export type NoticeTone = 'neutral' | 'primary' | 'warning' | 'destructive';
 
 const TONE: Record<NoticeTone, { box: string; title: string }> = {
     neutral: { box: 'border-border bg-muted/50', title: 'text-foreground' },
-    primary: { box: 'border-primary/30 bg-primary/5', title: 'text-primary' },
+    primary: { box: 'border-primary-ink/30 bg-primary/5', title: 'text-primary-ink' },
     warning: { box: 'border-warning/40 bg-warning/10', title: 'text-foreground' },
     destructive: { box: 'border-destructive/30 bg-destructive/5', title: 'text-destructive' },
 };

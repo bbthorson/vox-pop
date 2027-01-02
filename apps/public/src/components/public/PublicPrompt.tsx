@@ -692,7 +692,7 @@ function EditorialPublicPrompt({ user, prompt }: { user: ProfileViewBasic; promp
                                         placeholder="you.bsky.social"
                                         aria-label="Your Bluesky or AT Protocol handle"
                                         disabled={linkBusy}
-                                        className="flex-1 min-w-0 rounded-lg border border-rule bg-background px-3 py-2 text-sm text-ink-strong placeholder:text-ink-subtle focus:outline-none focus:ring-2 focus:ring-primary/40"
+                                        className="flex-1 min-w-0 rounded-lg border border-rule bg-background px-3 py-2 text-sm text-ink-strong placeholder:text-ink-subtle focus:outline-none focus:ring-2 focus:ring-primary-ink/40"
                                     />
                                     <button
                                         type="submit"

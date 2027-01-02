@@ -206,7 +206,7 @@ export default function CreatePrivatePromptForm({ initialRecipient }: CreatePriv
         return (
             <div className="mx-auto w-full max-w-lg space-y-6 px-4 py-8" data-testid="private-prompt-created">
                 <header className="space-y-2 text-center">
-                    <EditorialMeta as="p" className="inline-flex items-center justify-center gap-1.5 text-primary">
+                    <EditorialMeta as="p" className="inline-flex items-center justify-center gap-1.5 text-primary-ink">
                         <Lock className="h-3.5 w-3.5" aria-hidden="true" />
                         Private prompt ready
                     </EditorialMeta>
@@ -381,7 +381,7 @@ export default function CreatePrivatePromptForm({ initialRecipient }: CreatePriv
                             aria-hidden="true"
                             className={cn(
                                 'font-mono text-sm tabular-nums',
-                                secondsLeft <= WARN_SECONDS ? 'text-primary' : 'text-muted-foreground',
+                                secondsLeft <= WARN_SECONDS ? 'text-primary-ink' : 'text-muted-foreground',
                             )}
                         >
                             {formatClock(recordingSeconds)} / {formatClock(LIMIT_SECONDS)}

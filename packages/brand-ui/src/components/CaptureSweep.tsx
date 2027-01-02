@@ -20,7 +20,7 @@ interface CaptureSweepProps {
 
 /** DotMark tones → the bare-HSL token each one paints with. */
 const TONE_VAR: Record<DotMarkTone, string> = {
-    primary: '--primary',
+    primary: '--primary-ink',
     'accent-warm': '--accent-warm',
     muted: '--ink-subtle',
 };

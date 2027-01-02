@@ -20,7 +20,7 @@ const { faq } = Astro.props;
   {faq.map((item, i) => (
     <details class="group py-4">
       <summary class="flex cursor-pointer list-none items-baseline gap-3 [&::-webkit-details-marker]:hidden">
-        <span class="font-mono text-2xs text-primary">{String(i + 1).padStart(2, '0')}</span>
+        <span class="font-mono text-2xs text-primary-ink">{String(i + 1).padStart(2, '0')}</span>
         <span class="flex-1 font-medium text-foreground">{item.question}</span>
         <ChevronDown className="h-4 w-4 shrink-0 text-ink-subtle transition-transform group-open:rotate-180" aria-hidden="true" />
       </summary>

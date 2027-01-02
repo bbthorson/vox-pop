@@ -124,7 +124,7 @@ export function PublicProfile({ user, prompts }: PublicProfileProps) {
                                             href={safeHref(user.website)}
                                             target="_blank"
                                             rel="noopener noreferrer me"
-                                            className="text-primary underline underline-offset-2 decoration-primary/40 hover:decoration-primary break-all"
+                                            className="text-primary-ink underline underline-offset-2 decoration-primary-ink/40 hover:decoration-primary-ink break-all"
                                         >
                                             {user.website.replace(/^https?:\/\//, '').replace(/\/$/, '')}
                                         </a>
@@ -136,7 +136,7 @@ export function PublicProfile({ user, prompts }: PublicProfileProps) {
                                             href={safeHref(link.url)}
                                             target="_blank"
                                             rel="noopener noreferrer me"
-                                            className="text-primary underline underline-offset-2 decoration-primary/40 hover:decoration-primary break-all"
+                                            className="text-primary-ink underline underline-offset-2 decoration-primary-ink/40 hover:decoration-primary-ink break-all"
                                         >
                                             {link.label}
                                         </a>
@@ -148,7 +148,7 @@ export function PublicProfile({ user, prompts }: PublicProfileProps) {
                                             href={`https://bsky.app/profile/${encodeURIComponent(user.bluesky.handle)}`}
                                             target="_blank"
                                             rel="noopener noreferrer me"
-                                            className="text-primary underline underline-offset-2 decoration-primary/40 hover:decoration-primary break-all"
+                                            className="text-primary-ink underline underline-offset-2 decoration-primary-ink/40 hover:decoration-primary-ink break-all"
                                         >
                                             @{user.bluesky.handle} on Bluesky
                                         </a>

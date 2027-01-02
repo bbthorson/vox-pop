@@ -81,7 +81,7 @@ describe('DotPair connector', () => {
         const paths = [...container.querySelectorAll('path')];
         expect(paths).toHaveLength(2);
         for (const p of paths) {
-            expect(p.getAttribute('stroke')).toBe('hsl(var(--primary) / 0.7)');
+            expect(p.getAttribute('stroke')).toBe('hsl(var(--primary-ink) / 0.7)');
             expect(p.getAttribute('stroke-dasharray')).toBe('1 7');
         }
     });

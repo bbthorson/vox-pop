@@ -14,7 +14,7 @@ import type { DotMarkTone } from './DotMark';
  * other hairline in the editorial register already uses.
  */
 const TONE_VAR: Record<DotMarkTone, string> = {
-    primary: '--primary',
+    primary: '--primary-ink',
     'accent-warm': '--accent-warm',
     muted: '--rule',
 };

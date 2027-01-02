@@ -105,7 +105,7 @@ export function MergedDotSuccess({
                         style={{ width: dotSize * 0.34, height: dotSize * 0.34 }}
                     >
                         <Check
-                            className="text-primary"
+                            className="text-primary-ink"
                             style={{ width: dotSize * 0.18, height: dotSize * 0.18 }}
                         />
                     </div>

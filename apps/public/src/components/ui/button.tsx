@@ -28,11 +28,11 @@ const buttonVariants = cva(
           FILLED_DISABLED,
         ),
         outline:
-          "border-2 border-input bg-background hover:bg-primary/5 hover:border-primary/50 hover:text-foreground",
+          "border-2 border-input bg-background hover:bg-primary/5 hover:border-primary-ink/50 hover:text-foreground",
         secondary:
           "bg-secondary text-secondary-foreground shadow-xs hover:bg-secondary/80 hover:-translate-y-0.5 active:translate-y-0",
         ghost: "hover:bg-primary/10 hover:text-foreground",
-        link: "text-primary underline-offset-4 hover:underline",
+        link: "text-primary-ink underline-offset-4 hover:underline",
       },
       size: {
         default: "h-12 px-6 py-3",

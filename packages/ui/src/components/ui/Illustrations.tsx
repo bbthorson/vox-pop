@@ -14,7 +14,7 @@ interface IllustrationProps {
 export function MicrophoneIllustration({ className }: IllustrationProps) {
     return (
         <motion.svg
-            className={cn("text-primary", className)}
+            className={cn("text-primary-ink", className)}
             width="120"
             height="120"
             viewBox="0 0 120 120"
@@ -184,7 +184,7 @@ export function QuietInboxIllustration({ className }: IllustrationProps) {
             <motion.text
                 x="95"
                 y="45"
-                fill="hsl(var(--primary))"
+                fill="hsl(var(--primary-ink))"
                 fontSize="16"
                 fontWeight="bold"
                 fontFamily="var(--font-rubik), sans-serif"
@@ -197,7 +197,7 @@ export function QuietInboxIllustration({ className }: IllustrationProps) {
             <motion.text
                 x="108"
                 y="32"
-                fill="hsl(var(--primary))"
+                fill="hsl(var(--primary-ink))"
                 fontSize="14"
                 fontWeight="bold"
                 fontFamily="var(--font-rubik), sans-serif"
@@ -210,7 +210,7 @@ export function QuietInboxIllustration({ className }: IllustrationProps) {
             <motion.text
                 x="118"
                 y="22"
-                fill="hsl(var(--primary))"
+                fill="hsl(var(--primary-ink))"
                 fontSize="11"
                 fontWeight="bold"
                 fontFamily="var(--font-rubik), sans-serif"
