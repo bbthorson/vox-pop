@@ -51,7 +51,7 @@ interface DotMarkProps {
  * (`ListenDot`, `ReplyDot`, icons, typography).
  *
  * Outline widths and the shadow are shape tokens (`design-tokens/shape.css`). The
- * circle is not: two dots are the brand in every skin.
+ * circle is not: two dots are the brand in every page theme.
  */
 export function DotMark({
     children,

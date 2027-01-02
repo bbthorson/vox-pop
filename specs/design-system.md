@@ -298,7 +298,7 @@ variable out of the react-native-css store.
     case.
 
   Both hold the same coral in every register, because that coral passes both
-  ways. They are separate so a skin can use a light fill (a yellow) with dark
+  ways. They are separate so a page theme can use a light fill (a yellow) with dark
   ink. Matching values hide mistakes, so `vox-pop/no-primary-fill-as-ink` is a
   lint error in apps/web, apps/public (`.astro` pages included), packages/ui and
   packages/brand-ui. apps/mobile has the token but its components still use
@@ -306,45 +306,45 @@ variable out of the react-native-css store.
 - **Shape tokens** (`packages/design-tokens/src/shape.css`): the shared Button and
   Card, the dots, and plates (framed boxes) take their corners, edges, shadows
   and hover movement from here (`rounded-control`, `shadow-dot`,
-  `--plate-border`, `--hover-lift`, …), so a skin can redraw them without
+  `--plate-border`, `--hover-lift`, …), so a page theme can redraw them without
   touching a component. Don't restate one of these on them with a stock class.
   Build a plate from `PLATE_CLASS` and its siblings in
   `packages/design-tokens/src/classes.mjs`. The dots have no radius token: they
-  are circles in every skin. Adding a radius or shadow means adding
+  are circles in every page theme. Adding a radius or shadow means adding
   its name to `shape-names.mjs` too, or `cn` can't tell that a caller's
   `shadow-none` replaces it. Other primitives (inputs, dialogs, chips)
   still use fixed classes.
-- **Skins** (`packages/design-tokens/src/skins.mjs`): a second look for the prompt
-  page, the embed and the prompt's share card. A skin is JSON-shaped data: four
+- **Page themes** (`packages/design-tokens/src/page-themes.mjs`): a second look for the prompt
+  page, the embed and the prompt's share card. A page theme is JSON-shaped data: four
   colours per scheme, two fonts, and named choices for corners, lines and depth.
-  `skinCss` works out every other token and returns a stylesheet that applies
-  under `<html data-skin>`; no skin means no attribute and no stylesheet.
-  - It derives readable text colours rather than trusting the skin, and
-    `packages/design-tokens/skins.test.mjs` checks AA for every shipped skin in
-    both schemes. `skinProblems` lists what it can't fix; the skin maker shows
-    it and won't hand the skin over.
+  `themeCss` works out every other token and returns a stylesheet that applies
+  under `<html data-page-theme>`; no page theme means no attribute and no stylesheet.
+  - It derives readable text colours rather than trusting the page theme, and
+    `packages/design-tokens/page-themes.test.mjs` checks AA for every shipped page theme in
+    both schemes. `themeProblems` lists what it can't fix; the page theme maker shows
+    it and won't hand the page theme over.
   - It throws on anything that isn't a `#rrggbb` or a listed name, so a stored
-    skin can't inject CSS. Keep it that way when adding options.
-  - A creator has one skin, picked in settings (Web & embed) and saved as
-    `users.page_skin`. It is on the public profile as `skin`, and `pickSkin`
+    page theme can't inject CSS. Keep it that way when adding options.
+  - A creator has one page theme, picked in settings (Web & embed) and saved as
+    `users.page_skin`. It is on the public profile as `skin`, and `pickTheme`
     turns it into what the profile, prompt pages, embed and cards draw.
     Organization pages and private prompts keep the house look.
-  - `?skin=<id>` previews another skin on those pages (`?skin=field`), and
-    `?skin=house` previews none.
-  - Adding a skin: add it to `SKINS` and to `PageSkinIdSchema` in
+  - `?theme=<id>` previews another page theme on those pages (`?theme=field`), and
+    `?theme=house` previews none.
+  - Adding a page theme: add it to `PAGE_THEMES` and to `PageThemeIdSchema` in
     `packages/shared/types/settings.ts`.
-  - **The skin maker** (`apps/public/src/pages/skins.astro`, `/skins`) is a tool
-    beside the app: no sign-in, no API. A skin leaves as JSON, in a file or in the
-    link's fragment (`apps/public/src/lib/skin-link.ts`). Its preview is built from
-    the prompt page's own components. Read any skin that comes from outside with
-    `parseSkin`. No page can wear a made skin yet.
-  - Adding a font: add it to `SKIN_FONTS` (headings, body, or both), import its `@font-face` rules in
+  - **The page theme maker** (`apps/public/src/pages/page-themes.astro`, `/page-themes`) is a tool
+    beside the app: no sign-in, no API. A page theme leaves as JSON, in a file or in the
+    link's fragment (`apps/public/src/lib/theme-link.ts`). Its preview is built from
+    the prompt page's own components. Read any page theme that comes from outside with
+    `parseTheme`. No page can wear a made page theme yet.
+  - Adding a font: add it to `THEME_FONTS` (headings, body, or both), import its `@font-face` rules in
     `apps/public/src/pages/[handle]/[promptId].astro`,
-    `apps/public/src/pages/[handle]/index.astro`, `apps/public/src/pages/skins.astro`, `apps/embed/src/lib/skin.ts`
-    and `apps/web/src/components/features/user/settings/PageSkinPicker.tsx`, and put static files for the share card in
+    `apps/public/src/pages/[handle]/index.astro`, `apps/public/src/pages/page-themes.astro`, `apps/embed/src/lib/page-theme.ts`
+    and `apps/web/src/components/features/user/settings/PageThemePicker.tsx`, and put static files for the share card in
     `apps/public/public/fonts`.
-  - The logo takes the skin's colours and heading font, in the header and on
-    cards. The dots, its own included, stay circles in every skin.
+  - The logo takes the page theme's colours and heading font, in the header and on
+    cards. The dots, its own included, stay circles in every page theme.
 - **`--border` vs `--input`**: these are two different jobs and hold two
   different values. Do not use one for the other.
   - `border-border` — **decoration**: card edges, panel chrome, the

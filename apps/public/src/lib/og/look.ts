@@ -1,8 +1,8 @@
 import { BRAND_COLORS, BRAND_FONTS } from '@vox-pop/ui/config/brand';
 import type { HandleResolution } from 'shared/types/views';
-import { SKIN_FONTS, findSkin, pickSkin, skinColors, type Skin } from '@vox-pop/design-tokens/skins';
+import { THEME_FONTS, findTheme, pickTheme, themeColors, type PageTheme } from '@vox-pop/design-tokens/page-themes';
 
-/** What a card is drawn with: the house look, or a skin's. */
+/** What a card is drawn with: the house look, or a page theme's. */
 export interface CardLook {
     paper: string;
     /** The listen dot: a fill with `onFill` on it. */
@@ -15,7 +15,7 @@ export interface CardLook {
     /** The app tile's fill and dots. */
     logo: string;
     onLogo: string;
-    /** The filled dot's edge, when the skin outlines its shapes. */
+    /** The filled dot's edge, when the page theme outlines its shapes. */
     outline: string | null;
     /** The filled dot's hard shadow. */
     shadow: string | null;
@@ -48,11 +48,11 @@ export const HOUSE_LOOK: CardLook = {
 };
 
 /** Cards are always drawn in the light scheme, as the house ones are. */
-export function cardLook(skin: Skin | null): CardLook {
-    if (!skin) return HOUSE_LOOK;
-    const colors = skinColors(skin.light, skin.lines);
-    const heading = SKIN_FONTS.heading[skin.fonts.heading].card;
-    const body = SKIN_FONTS.body[skin.fonts.body].card;
+export function cardLook(theme: PageTheme | null): CardLook {
+    if (!theme) return HOUSE_LOOK;
+    const colors = themeColors(theme.light, theme.lines);
+    const heading = THEME_FONTS.heading[theme.fonts.heading].card;
+    const body = THEME_FONTS.body[theme.fonts.body].card;
     return {
         paper: colors.background,
         fill: colors.primary,
@@ -62,8 +62,8 @@ export function cardLook(skin: Skin | null): CardLook {
         inkMuted: colors['muted-foreground'],
         logo: colors.primary,
         onLogo: colors['primary-foreground'],
-        outline: skin.lines === 'ink' ? colors['ink-strong'] : null,
-        shadow: skin.depth === 'offset' ? `8px 8px 0 ${colors['ink-strong']}` : null,
+        outline: theme.lines === 'ink' ? colors['ink-strong'] : null,
+        shadow: theme.depth === 'offset' ? `8px 8px 0 ${colors['ink-strong']}` : null,
         headingFont: heading.name,
         bodyFont: body.name,
         fonts: [
@@ -73,8 +73,8 @@ export function cardLook(skin: Skin | null): CardLook {
     };
 }
 
-/** The look of a page's card: the creator's skin, or the page's `?skin=` preview. Orgs keep the house look. */
-export function skinLook(resolution: HandleResolution, preview: string | null): CardLook {
+/** The look of a page's card: the creator's page theme, or the page's `?theme=` preview. Orgs keep the house look. */
+export function themeLook(resolution: HandleResolution, preview: string | null): CardLook {
     if (resolution.type !== 'user') return HOUSE_LOOK;
-    return cardLook(findSkin(pickSkin(resolution.profile.skin, preview)));
+    return cardLook(findTheme(pickTheme(resolution.profile.skin, preview)));
 }

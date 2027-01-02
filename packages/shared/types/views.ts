@@ -53,7 +53,8 @@ export const ProfileViewBasicSchema = z.object({
      */
     phoneVerified: z.boolean().optional(),
     /**
-     * The skin this creator's public pages wear; absent is the house look. A
+     * The page theme this creator's public pages wear; absent is the house look.
+     * Still called `skin` because the public API publishes it by that name. A
      * plain string, not the enum writes are held to, so an id this client
      * doesn't know falls back to the house look instead of failing the read.
      */

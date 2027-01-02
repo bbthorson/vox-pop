@@ -13,7 +13,7 @@ import '@fontsource/arvo/700-italic.css';
 import '@fontsource/courier-prime/400.css';
 import '@fontsource/courier-prime/700.css';
 import '@/styles/globals.css';
-import { skinCss, type Skin } from '@vox-pop/design-tokens/skins';
+import { themeCss, type PageTheme } from '@vox-pop/design-tokens/page-themes';
 
 interface Props {
   title?: string;
@@ -37,7 +37,7 @@ interface Props {
    */
   register?: 'marketing';
   /** A look other than the house one. The page that passes it loads its fonts. */
-  skin?: Skin | null;
+  theme?: PageTheme | null;
 }
 
 const {
@@ -49,7 +49,7 @@ const {
   // its own.
   canonicalUrl = new URL(Astro.url.pathname, Astro.url).href,
   register,
-  skin,
+  theme,
 } = Astro.props;
 const ogTitle = Astro.props.ogTitle ?? title;
 
@@ -57,7 +57,7 @@ const registerClass = register === 'marketing' ? ' register-marketing' : '';
 ---
 
 <!doctype html>
-<html lang="en" data-skin={skin ? '' : undefined}>
+<html lang="en" data-page-theme={theme ? '' : undefined}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -105,8 +105,8 @@ const registerClass = register === 'marketing' ? ' register-marketing' : '';
     <link rel="manifest" href="/manifest.json" />
     {/* Browser chrome reads theme-color before any CSS, so a variable can't resolve. */}
     {/* eslint-disable vox-pop/no-hardcoded-colors */}
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content={skin ? skin.light.accent : '#d13610'} />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content={skin ? (skin.dark ?? skin.light).paper : '#14110f'} />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content={theme ? theme.light.accent : '#d13610'} />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content={theme ? (theme.dark ?? theme.light).paper : '#14110f'} />
     {/* eslint-enable vox-pop/no-hardcoded-colors */}
     <script is:inline>
       (function () {
@@ -120,8 +120,8 @@ const registerClass = register === 'marketing' ? ' register-marketing' : '';
         }
       })();
     </script>
-    {/* Built from checked values only (see skins.mjs), so it is safe unescaped. */}
-    {skin && <style is:inline set:html={skinCss(skin)} />}
+    {/* Built from checked values only (see page-themes.mjs), so it is safe unescaped. */}
+    {theme && <style is:inline set:html={themeCss(theme)} />}
     <slot name="head" />
   </head>
   <!--

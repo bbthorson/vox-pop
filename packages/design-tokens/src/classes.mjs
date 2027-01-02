@@ -38,7 +38,7 @@ export const META_LABEL_CLASS =
 
 /**
  * A plate: a framed, structural box on the public pages. Corners follow the
- * register (`--radius-plate`); edge and shadow are shape tokens, so a skin
+ * register (`--radius-plate`); edge and shadow are shape tokens, so a page theme
  * redraws every plate at once. Ground, padding and clipping are the caller's.
  */
 export const PLATE_CLASS = 'rounded-plate border-(length:--plate-border) border-rule shadow-plate';

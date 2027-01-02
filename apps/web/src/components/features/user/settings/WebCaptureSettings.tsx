@@ -8,24 +8,24 @@ import { Button } from '@vox-pop/ui/components/ui/button';
 import { APP_CONFIG } from '@vox-pop/bff-client/config/app';
 import { getSettingsSection, settingsItemsFor, type SettingsItemDescriptor } from 'shared/types/settings';
 import { promptEmbedCode } from 'shared/types/prompt-share';
-import { PageSkinPicker } from './PageSkinPicker';
+import { PageThemePicker } from './PageThemePicker';
 import { SETTINGS_ICONS, SettingsRow, publicPageUrl } from './primitives';
 
 /**
  * Web & embed — at `/settings/web-capture`.
  *
  * Groups the web-based inbound levers together: your hosted public pages on
- * Vox Pop, the skin they wear, the embeddable recorder widget, and (upcoming) widget branding so
+ * Vox Pop, the page theme they wear, the embeddable recorder widget, and (upcoming) widget branding so
  * creators can match the recorder to their own site.
  */
-export default function WebCaptureSettings({ handle, skin }: { handle: string | null; skin: string | null }) {
+export default function WebCaptureSettings({ handle, theme }: { handle: string | null; theme: string | null }) {
   const items = settingsItemsFor(getSettingsSection('web-capture'), 'web');
 
   return (
     <div className="space-y-6">
       {items.map((item) => (
         <section key={item.id} id={item.id} className="scroll-mt-4 rounded-xl border border-border bg-card/50 p-5">
-          <WebCaptureItem item={item} handle={handle} skin={skin} />
+          <WebCaptureItem item={item} handle={handle} theme={theme} />
         </section>
       ))}
     </div>
@@ -35,11 +35,11 @@ export default function WebCaptureSettings({ handle, skin }: { handle: string | 
 function WebCaptureItem({
   item,
   handle,
-  skin,
+  theme,
 }: {
   item: SettingsItemDescriptor;
   handle: string | null;
-  skin: string | null;
+  theme: string | null;
 }) {
   const Icon = SETTINGS_ICONS[item.icon];
 
@@ -64,8 +64,8 @@ function WebCaptureItem({
       return <HostedPagesCard item={item} handle={handle} />;
     case 'embed-widget':
       return <EmbedWidgetCard item={item} handle={handle} />;
-    case 'page-skin':
-      return <PageSkinPicker item={item} handle={handle} initialSkin={skin} />;
+    case 'page-theme':
+      return <PageThemePicker item={item} handle={handle} initialTheme={theme} />;
     default:
       return (
         <SettingsRow

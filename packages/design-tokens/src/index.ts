@@ -9,7 +9,7 @@
  *   `@vox-pop/design-tokens/fonts`           — font config constants
  *   `@vox-pop/design-tokens/classes`         — shared Tailwind class strings
  *                                              (build-free; not re-exported here)
- *   `@vox-pop/design-tokens/skins`           — skins: looks as data (build-free)
+ *   `@vox-pop/design-tokens/page-themes`           — page themes: looks as data (build-free)
  *
  * The bare `@vox-pop/design-tokens` import is a convenience for callers
  * that want a couple of values without picking a subpath.

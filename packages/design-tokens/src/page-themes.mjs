@@ -1,27 +1,27 @@
 /**
- * Skins: whole looks for the prompt page, the embed and the share card.
+ * Page themes: whole looks for the prompt page, the embed and the share card.
  *
- * A skin is plain data: four colours per scheme, two fonts and three named
- * choices of shape. Everything else is worked out here, so a skin is small
+ * A page theme is plain data: four colours per scheme, two fonts and three named
+ * choices of shape. Everything else is worked out here, so a page theme is small
  * enough for a person to make and can be stored as JSON. It can't carry CSS:
  * colours must be `#rrggbb`, and every other value has to name an entry in one of
- * the lists below. `skinCss` throws on anything else, so a skin that came from a
+ * the lists below. `themeCss` throws on anything else, so a page theme that came from a
  * user is safe to put in a page.
  *
- * Contrast is handled, not trusted. Text that isn't the skin's own ink is moved
+ * Contrast is handled, not trusted. Text that isn't the page theme's own ink is moved
  * towards that ink until it clears 4.5:1, and an accent too pale to read as text
  * (a yellow on paper) stays a fill while the ink takes over links and outlines.
  * What can't be fixed that way, an ink that doesn't read on its own ground, is
- * reported by `skinProblems`.
+ * reported by `themeProblems`.
  *
- * The house look is not a skin. No skin means no `data-skin` and no extra CSS.
+ * The house look is not a page theme. No page theme means no `data-page-theme` and no extra CSS.
  *
  * Build-free `.mjs`, for the reason given in `classes.mjs`; the embed's Vite dev
  * server also serves it straight to the browser.
  */
 
 /**
- * Fonts a skin may name, by what they can do: Arvo has no light weights for body
+ * Fonts a page theme may name, by what they can do: Arvo has no light weights for body
  * text and Rubik's headings would need a bold file we don't ship. Each app loads
  * the files for the ones it offers. `variation` drives width on a variable face;
  * `voice` is the weight and width of the quietest and loudest caption words (the
@@ -31,7 +31,7 @@
  * The Rubik family has two names because apps/public loads the variable face and
  * apps/embed the static one.
  */
-export const SKIN_FONTS = {
+export const THEME_FONTS = {
     heading: {
         archivo: {
             label: 'Archivo Condensed',
@@ -72,8 +72,8 @@ const DEPTHS = {
 /** `soft` keeps the house hairlines, `ink` outlines everything in the ink. */
 const LINES = { soft: null, ink: '1.5px' };
 
-/** The skins we ship. */
-export const SKINS = {
+/** The page themes we ship. */
+export const PAGE_THEMES = {
     field: {
         name: 'Field Deck',
         light: { paper: '#fffdf3', surface: '#fffdf3', ink: '#12110d', accent: '#e8ff00' },
@@ -85,25 +85,25 @@ export const SKINS = {
     },
 };
 
-/** The shipped skin with this id, or null. Safe on any string, such as a query parameter. */
-export function findSkin(id) {
-    return typeof id === 'string' && Object.hasOwn(SKINS, id) ? SKINS[id] : null;
+/** The shipped page theme with this id, or null. Safe on any string, such as a query parameter. */
+export function findTheme(id) {
+    return typeof id === 'string' && Object.hasOwn(PAGE_THEMES, id) ? PAGE_THEMES[id] : null;
 }
 
 /**
- * The id of the skin to draw, or null for the house look. `preview` (the page's
- * `?skin=`) beats the creator's `saved` choice, and `house` previews no skin.
+ * The id of the page theme to draw, or null for the house look. `preview` (the page's
+ * `?theme=`) beats the creator's `saved` choice, and `house` previews no page theme.
  * An id we don't know, or no longer ship, is ignored.
  */
-export function pickSkin(saved, preview) {
+export function pickTheme(saved, preview) {
     if (preview === 'house') return null;
-    return [preview, saved].find((id) => findSkin(id)) ?? null;
+    return [preview, saved].find((id) => findTheme(id)) ?? null;
 }
 
 /* ── Colour ─────────────────────────────────────────────────────────────── */
 
 function rgb(hex) {
-    if (typeof hex !== 'string' || !/^#[0-9a-f]{6}$/i.test(hex)) throw new Error('Skin colours must be #rrggbb');
+    if (typeof hex !== 'string' || !/^#[0-9a-f]{6}$/i.test(hex)) throw new Error('Theme colours must be #rrggbb');
     return [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 }
 
@@ -148,17 +148,17 @@ function textOn(fill, candidates) {
 }
 
 /**
- * The house status colours, as hex. Red must still mean "wrong" in every skin, so
- * these are ours, moved towards the skin's ink only as far as its ground needs.
- * `skins.test.mjs` asserts they match `tokens.ts`.
+ * The house status colours, as hex. Red must still mean "wrong" in every page theme, so
+ * these are ours, moved towards the page theme's ink only as far as its ground needs.
+ * `page-themes.test.mjs` asserts they match `tokens.ts`.
  */
 export const STATUS = {
     light: { destructive: '#b81e1e', success: '#0c6e64', warning: '#9a5404', info: '#0e69aa' },
     dark: { destructive: '#f36868', success: '#41c8b1', warning: '#f6aa28', info: '#2bb3f3' },
 };
 
-/** Every colour a skin's page uses, as `#rrggbb`, worked out from its four. */
-export function skinColors(palette, lines = 'soft') {
+/** Every colour a themed page uses, as `#rrggbb`, worked out from its four. */
+export function themeColors(palette, lines = 'soft') {
     const { paper, surface, ink, accent } = palette;
     const sunken = mix(paper, ink, 0.07);
     const grounds = [paper, surface, sunken];
@@ -222,7 +222,7 @@ function hslFragment(hex) {
 /* ── CSS ────────────────────────────────────────────────────────────────── */
 
 function pick(list, key, what) {
-    if (typeof key !== 'string' || !Object.hasOwn(list, key)) throw new Error(`Unknown skin ${what}`);
+    if (typeof key !== 'string' || !Object.hasOwn(list, key)) throw new Error(`Unknown theme ${what}`);
     return list[key];
 }
 
@@ -230,14 +230,14 @@ const block = (selector, vars) =>
     `${selector}{${Object.entries(vars).map(([name, value]) => `--${name}:${value}`).join(';')}}`;
 
 const colorVars = (palette, lines) =>
-    Object.fromEntries(Object.entries(skinColors(palette, lines)).map(([name, hex]) => [name, hslFragment(hex)]));
+    Object.fromEntries(Object.entries(themeColors(palette, lines)).map(([name, hex]) => [name, hslFragment(hex)]));
 
-function shapeVars(skin) {
-    const corner = pick(CORNERS, skin.corners, 'corners');
-    const line = pick(LINES, skin.lines, 'lines');
-    const depth = pick(DEPTHS, skin.depth, 'depth');
-    const heading = pick(SKIN_FONTS.heading, skin.fonts?.heading, 'heading font');
-    const body = pick(SKIN_FONTS.body, skin.fonts?.body, 'body font');
+function shapeVars(theme) {
+    const corner = pick(CORNERS, theme.corners, 'corners');
+    const line = pick(LINES, theme.lines, 'lines');
+    const depth = pick(DEPTHS, theme.depth, 'depth');
+    const heading = pick(THEME_FONTS.heading, theme.fonts?.heading, 'heading font');
+    const body = pick(THEME_FONTS.body, theme.fonts?.body, 'body font');
     return {
         'font-arvo': heading.family,
         'font-rubik': body.family,
@@ -249,7 +249,7 @@ function shapeVars(skin) {
             'voice-width-loud': body.voice.width[1],
         }),
         ...(corner && { radius: corner, 'radius-plate': corner, 'radius-control': corner, 'radius-card': corner }),
-        // The header's logo (apps/public SiteHeader) wears the skin too.
+        // The header's logo (apps/public SiteHeader) wears the page theme too.
         'logo-tile': 'hsl(var(--primary))',
         'logo-dots': 'hsl(var(--primary-foreground))',
         ...(line && {
@@ -284,39 +284,39 @@ function shapeVars(skin) {
 }
 
 /**
- * The stylesheet for a skin. Put it in the page and set `data-skin` on `<html>`.
+ * The stylesheet for a page theme. Put it in the page and set `data-page-theme` on `<html>`.
  *
  * Each rule names `.theme-editorial` as well as the root, because the register
- * sets the same variables on a nested element and would win there. A skin with no
+ * sets the same variables on a nested element and would win there. A page theme with no
  * `dark` looks the same in both schemes.
  *
- * `within` dresses one element instead of the page, for the skin maker's preview.
+ * `within` dresses one element instead of the page, for the page theme maker's preview.
  * It goes into the stylesheet as it is, so it must be a selector from our own code,
  * specific enough to beat the register's classes, such as an id.
  */
-export function skinCss(skin, within) {
-    const scope = (root) => (within ? `${root} ${within}` : `${root}[data-skin],${root}[data-skin] .theme-editorial`);
-    const light = block(scope('html'), { ...colorVars(skin.light, skin.lines), ...shapeVars(skin) });
-    if (!skin.dark) return light;
-    return light + block(scope('html.dark'), colorVars(skin.dark, skin.lines));
+export function themeCss(theme, within) {
+    const scope = (root) => (within ? `${root} ${within}` : `${root}[data-page-theme],${root}[data-page-theme] .theme-editorial`);
+    const light = block(scope('html'), { ...colorVars(theme.light, theme.lines), ...shapeVars(theme) });
+    if (!theme.dark) return light;
+    return light + block(scope('html.dark'), colorVars(theme.dark, theme.lines));
 }
 
-export const SKIN_NAME_MAX = 40;
+export const THEME_NAME_MAX = 40;
 
 /**
- * A skin from outside (a file, a link, someone's repo), or null if it isn't one.
+ * A page theme from outside (a file, a link, someone's repo), or null if it isn't one.
  * Returns a new object holding only the fields we know, so nothing extra rides
- * along. It can still be hard to read: check `skinProblems` before offering it.
+ * along. It can still be hard to read: check `themeProblems` before offering it.
  */
-export function parseSkin(value) {
+export function parseTheme(value) {
     if (typeof value !== 'object' || value === null) return null;
     const palette = (from) => {
         const { paper, surface, ink, accent } = from;
         return { paper, surface, ink, accent };
     };
     try {
-        const skin = {
-            name: (typeof value.name === 'string' && value.name.trim().slice(0, SKIN_NAME_MAX)) || 'Untitled',
+        const theme = {
+            name: (typeof value.name === 'string' && value.name.trim().slice(0, THEME_NAME_MAX)) || 'Untitled',
             light: palette(value.light),
             ...(value.dark && { dark: palette(value.dark) }),
             fonts: { heading: value.fonts.heading, body: value.fonts.body },
@@ -324,20 +324,20 @@ export function parseSkin(value) {
             lines: value.lines,
             depth: value.depth,
         };
-        skinCss(skin);
-        return skin;
+        themeCss(theme);
+        return theme;
     } catch {
         return null;
     }
 }
 
-/** What is wrong with a skin's colours that can't be worked around, in words. Empty when it's fine. */
-export function skinProblems(skin) {
+/** What is wrong with a page theme's colours that can't be worked around, in words. Empty when it's fine. */
+export function themeProblems(theme) {
     const problems = [];
     for (const scheme of ['light', 'dark']) {
-        const palette = skin[scheme];
+        const palette = theme[scheme];
         if (!palette) continue;
-        const c = skinColors(palette, skin.lines);
+        const c = themeColors(palette, theme.lines);
         for (const [what, ground] of [['the page', c.background], ['a card', c.card], ['a shaded area', c.muted]]) {
             // 7, not 4.5: softer text is made by mixing the ink with the page, and needs the room.
             if (contrast(palette.ink, ground) < 7) problems.push(`${scheme}: the ink is too close to ${what}`);

@@ -1,6 +1,6 @@
 /**
  * Vox Pop shape tokens: corners, borders, shadows and hover movement for the
- * shared Button and Card, the dots, and plates (framed boxes). A skin changes these to change how controls are
+ * shared Button and Card, the dots, and plates (framed boxes). A page theme changes these to change how controls are
  * drawn, not only what colour they are.
  *
  * A separate file from `tokens.css` for the same reason as `motion.css`: every

@@ -27,13 +27,13 @@ import { httpsUrl } from './records';
  */
 
 /**
- * The skins a creator can save for their public pages. The skins themselves are
- * in `packages/design-tokens/src/skins.mjs`; this list is what the API accepts,
+ * The page themes a creator can save for their public pages. The page themes themselves are
+ * in `packages/design-tokens/src/page-themes.mjs`; this list is what the API accepts,
  * kept here so the BFF and mobile don't depend on the design package.
- * `PageSkinPicker.test.tsx` in apps/web fails if the two differ.
+ * `PageThemePicker.test.tsx` in apps/web fails if the two differ.
  */
-export const PageSkinIdSchema = z.enum(['field']);
-export type PageSkinId = z.infer<typeof PageSkinIdSchema>;
+export const PageThemeIdSchema = z.enum(['field']);
+export type PageThemeId = z.infer<typeof PageThemeIdSchema>;
 
 // ---------------------------------------------------------------------------
 // Platforms & icons
@@ -332,13 +332,13 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionDescriptor[] = [
                 feature: 'capture.embed-widget',
             },
             {
-                id: 'page-skin',
-                label: 'Page skin',
+                id: 'page-theme',
+                label: 'Page theme',
                 blurb: 'The look of your profile, prompt pages, embeds and share cards.',
                 icon: 'palette',
                 comingSoon: false,
                 platforms: ['web'],
-                feature: 'capture.page-skin',
+                feature: 'capture.page-theme',
             },
             {
                 id: 'embed-branding',

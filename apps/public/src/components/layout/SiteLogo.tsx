@@ -1,8 +1,8 @@
 /**
- * The Vox Pop mark, drawn inline so a skin can recolour it. Without a skin the
- * fallbacks below are `public/favicon.svg` exactly; `skinCss` in
- * `@vox-pop/design-tokens/skins` sets the variables. Keep the shapes in step
- * with the favicon: a skin changes the logo's colours, never its dots.
+ * The Vox Pop mark, drawn inline so a page theme can recolour it. Without a page theme the
+ * fallbacks below are `public/favicon.svg` exactly; `themeCss` in
+ * `@vox-pop/design-tokens/page-themes` sets the variables. Keep the shapes in step
+ * with the favicon: a page theme changes the logo's colours, never its dots.
  */
 export function SiteLogo({ className }: { className?: string }) {
   return (

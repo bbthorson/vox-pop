@@ -1,0 +1,30 @@
+---
+export const prerender = true;
+
+// The faces a page theme can name that the house look doesn't already load.
+import '@fontsource-variable/archivo/standard.css';
+import MarketingLayout from '@/layouts/MarketingLayout.astro';
+import { Section } from '@/components/layout/Section';
+import { Container } from '@/components/layout/Container';
+import { ThemeMaker } from '@/components/page-themes/ThemeMaker';
+
+/**
+ * The page theme maker: a tool beside the app, not part of it. No sign-in and no API
+ * calls; a page theme leaves as a link or a file. Unlisted (noindex, not in the sitemap
+ * or the nav) until a page can wear what it makes.
+ */
+---
+
+<MarketingLayout title="Page theme maker | Vox Pop" description="Design a look for a Vox Pop page and take it away as a link or a file.">
+  <meta slot="head" name="robots" content="noindex" />
+  <Section className="pt-12 md:pt-16 pb-16 md:pb-24">
+    <Container size="lg">
+      <h1 class="font-heading text-3xl font-bold tracking-editorial text-foreground md:text-4xl">Page theme maker</h1>
+      <p class="mt-4 mb-10 max-w-prose text-base leading-relaxed text-muted-foreground">
+        Design a look for a Vox Pop page. Your theme lives in this page’s link, so nothing is saved on our side.
+        You can’t wear your own theme on your pages yet.
+      </p>
+      <ThemeMaker client:load />
+    </Container>
+  </Section>
+</MarketingLayout>

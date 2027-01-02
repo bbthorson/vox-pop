@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { ConnectorConfigRecordSchema, TimestampSchema, httpsUrl } from './types/records';
 import { AudioEmbedSchema, ReplyRefSchema, AudioPostViewSchema } from './types/audio';
 import { ProfileViewSelfSchema } from './types/views';
-import { PageSkinIdSchema } from './types/settings';
+import { PageThemeIdSchema } from './types/settings';
 
 /**
  * Create-request codec for the new Antiphony `dev.antiphony.audio.post` model
@@ -144,7 +144,7 @@ export const UpdateProfileRequestSchema = z.object({
     url: httpsUrl(),
   })).max(5).optional(),
   /** The look of the creator's public pages. `null` is the house look. */
-  skin: PageSkinIdSchema.nullable().optional(),
+  skin: PageThemeIdSchema.nullable().optional(),
 });
 
 /**

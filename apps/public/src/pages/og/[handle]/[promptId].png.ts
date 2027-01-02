@@ -4,7 +4,7 @@ import { serverProxy } from '@vox-pop/bff-client/server-proxy';
 import { rateLimit, RATE_LIMITS } from '@vox-pop/bff-client/rate-limit';
 import { reportError } from 'shared/observability/report-error';
 import { promptCard, fallbackCard } from '@/lib/og/cards';
-import { HOUSE_LOOK, skinLook } from '@/lib/og/look';
+import { HOUSE_LOOK, themeLook } from '@/lib/og/look';
 import { assetFetcherFor, renderOrFallback } from '@/lib/og/render-card';
 import { normalizeHandle } from '@/lib/og/handle';
 import { inlineAvatar } from '@/lib/og/avatar';
@@ -28,7 +28,7 @@ export const GET: APIRoute = async ({ params, url, request }) => {
     const promptId = params.promptId || '';
     const fetchAsset = assetFetcherFor(url.origin, env);
 
-    const preview = url.searchParams.get('skin');
+    const preview = url.searchParams.get('theme');
     const { node, look } = await buildCard(handle, promptId, preview).catch((err) => {
         reportError(err instanceof Error ? err : new Error(String(err)), {
             source: 'og-prompt-card',
@@ -45,7 +45,7 @@ export const GET: APIRoute = async ({ params, url, request }) => {
     }, look.fonts);
 };
 
-/** The fallback card never wears a skin: it is drawn when we don't know whose page this is. */
+/** The fallback card never wears a page theme: it is drawn when we don't know whose page this is. */
 const FALLBACK = { node: fallbackCard(), look: HOUSE_LOOK };
 
 async function buildCard(handle: string, promptId: string, preview: string | null) {
@@ -75,7 +75,7 @@ async function buildCard(handle: string, promptId: string, preview: string | nul
             ? resolution.profile.avatarUrl
             : resolution.org.record.avatarUrl;
 
-    const look = skinLook(resolution, preview);
+    const look = themeLook(resolution, preview);
     const node = promptCard({
         title: prompt.record.title,
         handle: cardHandle,

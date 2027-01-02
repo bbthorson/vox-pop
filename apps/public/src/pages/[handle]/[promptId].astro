@@ -1,12 +1,12 @@
 ---
 export const prerender = false;
 
-// The faces a skin can name. Only the `@font-face` rules cost anything until a
-// skin uses them: a browser fetches a font file when text needs it.
+// The faces a page theme can name. Only the `@font-face` rules cost anything until a
+// page theme uses them: a browser fetches a font file when text needs it.
 import '@fontsource-variable/archivo/standard.css';
 import PublicShellLayout from '@/layouts/PublicShellLayout.astro';
 import { serverProxy } from '@vox-pop/bff-client/server-proxy';
-import { findSkin, pickSkin } from '@vox-pop/design-tokens/skins';
+import { findTheme, pickTheme } from '@vox-pop/design-tokens/page-themes';
 import { PublicPrompt } from '@/components/public/PublicPrompt';
 import { BlueskyReplies } from '@/components/public/BlueskyReplies';
 import { NotFoundNotice } from '@/components/public/NotFoundNotice';
@@ -39,12 +39,12 @@ const [prompt, resolution] =
  */
 const notFound = !resolution || !prompt || !promptBelongsTo(resolution, prompt);
 /**
- * The creator's chosen skin. `?skin=<id>` previews another (`house` for none),
+ * The creator's chosen page theme. `?theme=<id>` previews another (`house` for none),
  * which is what the settings picker links to. An org's pages keep the house look.
  */
-const skinId = notFound || resolution?.type !== 'user'
+const themeId = notFound || resolution?.type !== 'user'
   ? null
-  : pickSkin(resolution.profile.skin, Astro.url.searchParams.get('skin'));
+  : pickTheme(resolution.profile.skin, Astro.url.searchParams.get('theme'));
 const canonical = resolution ? canonicalHandle(resolution, handle) : handle;
 const targetUser = !resolution
   ? null
@@ -82,7 +82,7 @@ let description: string;
  * actually resolves — advertising a card for a 404 would have crawlers cache
  * an image for a URL that has no content.
  *
- * The skin is in the URL so that changing it gives crawlers a new image to fetch.
+ * The page theme is in the URL so that changing it gives crawlers a new image to fetch.
  *
  * The canonical handle (not the requested casing) keeps one card URL per
  * prompt, matching the 308 above.
@@ -106,7 +106,7 @@ if (notFound || !prompt || !targetUser) {
   title = `${prompt.record.title} | Vox Pop`;
   ogTitle = prompt.record.title;
   description = prompt.record.description || `Record a voice reply to ${displayName}'s prompt.`;
-  ogImage = new URL(`/og/${canonical}/${promptId}.png${skinId ? `?skin=${skinId}` : ''}`, Astro.url).href;
+  ogImage = new URL(`/og/${canonical}/${promptId}.png${themeId ? `?theme=${themeId}` : ''}`, Astro.url).href;
   // An unlisted prompt is open to whoever has the link, but its author kept it
   // off their profile and out of the sitemap, so a leaked link must not make it
   // a search result. The header covers crawlers that never parse the page.
@@ -132,7 +132,7 @@ if (notFound || !prompt || !targetUser) {
 }
 ---
 
-<PublicShellLayout title={title} ogTitle={ogTitle} description={description} ogImage={ogImage} variant={prompt ? 'prompt' : 'utility'} skin={findSkin(skinId)}>
+<PublicShellLayout title={title} ogTitle={ogTitle} description={description} ogImage={ogImage} variant={prompt ? 'prompt' : 'utility'} theme={findTheme(themeId)}>
   {/* oEmbed discovery. Without it a pasted prompt link stays a bare link in
       WordPress, Ghost, Notion and anything else that finds providers by
       reading the page rather than from a registry. */}

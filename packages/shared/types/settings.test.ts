@@ -118,7 +118,7 @@ describe('settings descriptors', () => {
         expect(getSettingsSection('web-capture').items.map((i) => i.id)).toEqual([
             'hosted-pages',
             'embed-widget',
-            'page-skin',
+            'page-theme',
             'embed-branding',
         ]);
         expect(getSettingsSection('webhooks').items.map((i) => i.id)).toEqual(['inbound-webhooks']);
