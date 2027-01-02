@@ -16,23 +16,35 @@ import { cn } from '../../lib/utils';
 const FILLED_DISABLED =
   "[&:disabled:not([aria-busy=true])]:bg-muted [&:disabled:not([aria-busy=true])]:text-muted-foreground [&:disabled:not([aria-busy=true])]:shadow-none [&:disabled:not([aria-busy=true])]:opacity-100"
 
+/** A filled button's edge. Zero wide today; a skin can outline its buttons. */
+const FILLED_EDGE = "border-(length:--control-fill-border) border-ink-strong"
+
+/** Rise on hover, settle on press. Distances are shape tokens. */
+const LIFT = "hover:-translate-y-(--hover-lift) active:translate-y-(--press-sink)"
+
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl text-sm font-medium ring-offset-background transition-all duration-200 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 aria-busy:opacity-100 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-control text-sm font-medium ring-offset-background transition-all duration-200 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 aria-busy:opacity-100 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
         default: cn(
-          "bg-primary text-primary-foreground shadow-lg shadow-primary/25 hover:shadow-xl hover:shadow-primary/30 hover:-translate-y-0.5 active:translate-y-0 active:shadow-md",
+          "bg-primary text-primary-foreground shadow-control hover:shadow-control-hover active:shadow-control-active",
+          FILLED_EDGE,
+          LIFT,
           FILLED_DISABLED,
         ),
         destructive: cn(
-          "bg-destructive text-destructive-foreground shadow-lg shadow-destructive/25 hover:shadow-xl hover:shadow-destructive/30 hover:-translate-y-0.5 active:translate-y-0",
+          "bg-destructive text-destructive-foreground shadow-control-danger hover:shadow-control-danger-hover",
+          FILLED_EDGE,
+          LIFT,
           FILLED_DISABLED,
         ),
         outline:
-          "border-2 border-input bg-background hover:bg-primary/5 hover:border-primary-ink/50 hover:text-foreground",
-        secondary:
-          "bg-secondary text-secondary-foreground shadow-xs hover:bg-secondary/80 hover:-translate-y-0.5 active:translate-y-0",
+          "border-(length:--control-outline-border) border-input bg-background hover:bg-primary/5 hover:border-primary-ink/50 hover:text-foreground",
+        secondary: cn(
+          "bg-secondary text-secondary-foreground shadow-control-quiet hover:bg-secondary/80",
+          LIFT,
+        ),
         ghost: "hover:bg-primary/10 hover:text-foreground",
         link: "text-primary-ink underline-offset-4 hover:underline",
       },
@@ -41,7 +53,7 @@ const buttonVariants = cva(
         sm: "h-10 px-4",
         lg: "h-14 px-8",
         icon: "h-12 w-12",
-        xl: "h-14 rounded-lg px-10 text-lg font-semibold shadow-md hover:shadow-lg",
+        xl: "h-14 px-10 text-lg font-semibold",
       },
     },
     defaultVariants: {
@@ -59,14 +71,21 @@ export interface ButtonProps
 }
 
 /**
- * The shared action control. Pinned to `rounded-xl` so it stays a rounded
- * control in every register — never square it off to match a squared plate
- * under `.register-marketing`.
+ * The shared action control. Its corners, edges, shadows and movement are the
+ * shape tokens in `@vox-pop/design-tokens/shape.css`, so a skin restyles every
+ * button at once. Do not square one off with a class to match a squared plate
+ * under `.register-marketing`: a control stays a rounded control.
  *
  * `variant`: default (coral), destructive, outline, secondary, ghost, link.
  * `size`: sm (40px), default (48px), lg (56px), xl, icon. `isLoading` shows a
  * spinner, disables the button and marks it `aria-busy`; `asChild` renders the
  * child element instead of a `<button>`.
+ *
+ * From an `.astro` file, `asChild` does NOT work: Astro hands children over as an
+ * opaque slot wrapper, so Radix's `Slot` has nothing to clone and the link comes
+ * out unstyled. Style the anchor directly there:
+ *
+ *   <a href="/login" class={cn(buttonVariants({ size: 'lg' }), 'px-8')}>…</a>
  */
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant, size, asChild = false, isLoading, ...props }, ref) => {

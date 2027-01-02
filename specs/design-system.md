@@ -109,7 +109,7 @@ as `hsl(var(--primary))`. Each consumer reads that one source differently:
 
 | Consumer | How it reads the tokens |
 | --- | --- |
-| `apps/web`, `apps/public`, `apps/embed` | `globals.css` (apps/embed: `src/embed.css`) does `@import "@vox-pop/design-tokens/tokens.css"` (plus `motion.css`); Tailwind v3 resolves `bg-primary` etc. through the shared preset. |
+| `apps/web`, `apps/public`, `apps/embed` | `globals.css` (apps/embed: `src/embed.css`) does `@import "@vox-pop/design-tokens/tokens.css"` (plus `motion.css` and `shape.css`); Tailwind v3 resolves `bg-primary` etc. through the shared preset. |
 | Canvas / JS at runtime | `tokens.ts` (`lightTokens`/`darkTokens`), or `getComputedStyle` — see "Canvas and CSS Variables" below. |
 | `apps/mobile` | **Generated.** `apps/mobile/scripts/generate-theme.mjs` reads `tokens.ts` (via the built `dist/tokens.js`) and emits `src/styles/tokens.css` (a Tailwind v4 `@theme` block) plus `src/theme.generated.ts` (hex, for props that take a JS color). |
 | OG images / manifest / `theme-color` | `BRAND_COLORS` in `@vox-pop/ui/config/brand`: hex conversions asserted against `tokens.ts` by `brand.test.ts`. OG cards are drawn in the editorial register (`bgPaper`, `ink`, `inkMuted`, `rule`). |
@@ -300,6 +300,14 @@ variable out of the react-native-css store.
   lint error in apps/web, apps/public (`.astro` pages included), packages/ui and
   packages/brand-ui. apps/mobile has the token but its components still use
   `primary` for both.
+- **Shape tokens** (`packages/design-tokens/src/shape.css`): the shared Button and
+  Card take their corners, edges, shadows and hover movement from here
+  (`rounded-control`, `shadow-control`, `rounded-card`, `--hover-lift`, …), so a
+  skin can redraw them without touching a component. Don't restate one of these
+  on a Button or Card with a stock class. Adding a radius or shadow means adding
+  its name to `shape-names.mjs` too, or `cn` can't tell that a caller's
+  `shadow-none` replaces it. Other primitives (inputs, dialogs, chips, the dots)
+  still use fixed classes.
 - **`--border` vs `--input`**: these are two different jobs and hold two
   different values. Do not use one for the other.
   - `border-border` — **decoration**: card edges, panel chrome, the
