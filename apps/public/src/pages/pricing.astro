@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils';
 import FaqList from '@/components/features/landing/FaqList.astro';
 import { marketingCopy } from '@/copy/landingCopy';
 import { getPlan } from '@/copy/plans';
+import { PLATE_CLASS } from '@vox-pop/design-tokens/classes';
 
 /**
  * The pricing page. Only the free plan can be used today, so the page lists
@@ -31,7 +32,7 @@ const free = getPlan('free');
         {pricing.subheadline}
       </p>
 
-      <div class="mt-10 max-w-2xl rounded-plate border-2 border-ink-strong bg-surface-raised p-5 md:p-7">
+      <div class={cn(PLATE_CLASS, 'mt-10 max-w-2xl border-(length:--plate-border-strong) border-ink-strong bg-surface-raised p-5 md:p-7')}>
         <div class="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-ink-strong pb-2">
           <h2 class="font-heading text-xl font-bold tracking-editorial text-foreground md:text-2xl">{free.name}</h2>
           <span class="font-mono text-lg tabular-nums text-foreground">{free.price}</span>

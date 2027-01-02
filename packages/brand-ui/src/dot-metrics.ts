@@ -82,3 +82,17 @@ export const DOT_SIZE = {
     /** Editorial surfaces that go side-by-side on md+ (the public prompt page). */
     editorialWide: 'size-[clamp(10rem,24dvh,15rem)] md:size-[clamp(12rem,22dvmin,18rem)]',
 } as const;
+
+/**
+ * The filled buttons in and beside a dot: record, stop, send. Size and position
+ * are the caller's. The edge is the filled Button's, so a skin that outlines its
+ * buttons outlines these too.
+ */
+export const DOT_CONTROL_CLASS =
+    'rounded-full bg-primary text-primary-foreground flex items-center justify-center ' +
+    'border-(length:--control-fill-border) border-ink-strong shadow-dot-control';
+
+/** The quiet buttons in and beside a dot: preview, discard. */
+export const DOT_CONTROL_QUIET_CLASS =
+    'rounded-full bg-card flex items-center justify-center ' +
+    'border-(length:--control-outline-border) border-border shadow-control-quiet';

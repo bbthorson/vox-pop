@@ -10,8 +10,9 @@ import { useContainerSize } from '../hooks/use-container-size';
 import { HairlineRipple } from './HairlineRipple';
 import { CaptureSweep } from './CaptureSweep';
 import { DotMark, type DotMarkVariant, type DotMarkTone } from './DotMark';
+import { cn } from '../utils/cn';
 import { ListenDot } from './ListenDot';
-import { DOT_PRIMARY_CONTROL, DOT_PRIMARY_ICON, DOT_STOP_ICON } from '../dot-metrics';
+import { DOT_CONTROL_CLASS, DOT_CONTROL_QUIET_CLASS, DOT_PRIMARY_CONTROL, DOT_PRIMARY_ICON, DOT_STOP_ICON } from '../dot-metrics';
 import {
     phaseTransition,
     micBreathing,
@@ -482,7 +483,7 @@ export function ReplyDot({
                                 >
                                     <m.button
                                         onClick={handleTapToRecord}
-                                        className="rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow-lg"
+                                        className={DOT_CONTROL_CLASS}
                                         style={{
                                             width: DOT_PRIMARY_CONTROL,
                                             height: DOT_PRIMARY_CONTROL,
@@ -514,7 +515,7 @@ export function ReplyDot({
                                 <m.button
                                     key="recording"
                                     onClick={handleStop}
-                                    className="rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow-lg"
+                                    className={DOT_CONTROL_CLASS}
                                     style={{
                                         width: DOT_PRIMARY_CONTROL,
                                         height: DOT_PRIMARY_CONTROL,
@@ -569,7 +570,7 @@ export function ReplyDot({
                                     className="flex flex-col items-center gap-2"
                                     {...phaseTransition}
                                 >
-                                    <div className="w-12 h-12 rounded-full border-2 border-primary-ink/30 flex items-center justify-center">
+                                    <div className="w-12 h-12 rounded-full border-(length:--dot-border) border-primary-ink/(--dot-filled-edge) flex items-center justify-center">
                                         <Mic className="h-5 w-5 text-primary-ink/60" />
                                     </div>
                                     <span className="text-xs text-muted-foreground">Recording saved</span>
@@ -611,7 +612,7 @@ export function ReplyDot({
                     <m.button
                         key="discard-flank"
                         onClick={handleDiscard}
-                        className="absolute z-10 w-12 h-12 rounded-full border-2 border-border bg-card flex items-center justify-center shadow-xs"
+                        className={cn('absolute z-10 w-12 h-12', DOT_CONTROL_QUIET_CLASS)}
                         // Dynamic offset lives in `left` (not `transform`) so a
                         // future transform-based animation (e.g. a hover scale)
                         // can't clobber the positioning. `transform` stays purely
@@ -636,7 +637,7 @@ export function ReplyDot({
                     <m.button
                         key="send-flank"
                         onClick={handleAccept}
-                        className="absolute z-10 w-14 h-14 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow-lg"
+                        className={cn('absolute z-10 w-14 h-14', DOT_CONTROL_CLASS)}
                         // Dynamic offset in `left` (see discard button); transform
                         // stays purely for vertical centering.
                         style={{

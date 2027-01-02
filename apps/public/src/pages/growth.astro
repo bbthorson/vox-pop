@@ -8,6 +8,7 @@ import { buttonVariants } from '@vox-pop/ui/components/ui/button';
 import { cn } from '@/lib/utils';
 import { APP_CONFIG } from '@vox-pop/bff-client/config/app';
 import { marketingCopy } from '@/copy/landingCopy';
+import { PLATE_GRID_CLASS } from '@vox-pop/design-tokens/classes';
 
 /**
  * The networks page: a hero and two marked cells, one for what works today
@@ -36,7 +37,7 @@ const { growth } = marketingCopy;
 
   <Section variant="muted" border className="py-12 md:py-16">
     <Container size="lg">
-      <div class="grid gap-px border border-rule bg-rule md:grid-cols-2">
+      <div class={cn(PLATE_GRID_CLASS, 'md:grid-cols-2')}>
         {growth.points.map((point) => (
           <div class="flex flex-col gap-2 bg-background p-5">
             <span class={cn(

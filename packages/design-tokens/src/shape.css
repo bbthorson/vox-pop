@@ -1,6 +1,6 @@
 /**
  * Vox Pop shape tokens: corners, borders, shadows and hover movement for the
- * shared Button and Card. A skin changes these to change how controls are
+ * shared Button and Card, the dots, and plates (framed boxes). A skin changes these to change how controls are
  * drawn, not only what colour they are.
  *
  * A separate file from `tokens.css` for the same reason as `motion.css`: every
@@ -39,6 +39,28 @@
     --card-border: 1px;
     --shadow-card: 0 1px 2px 0 rgb(0 0 0 / 0.05);
     --shadow-card-hover: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+
+    /* Plates: the framed boxes on the public pages. Corners are `--radius-plate`
+       in `tokens.css`, which changes per register. A raised plate is one picked
+       out from the page, like the demo. */
+    --plate-border: 1px;
+    --plate-border-strong: 2px;
+    --shadow-plate: 0 0 #0000;
+    --shadow-plate-raised: var(--shadow-editorial);
+
+    /* The dots. Always circles: that is the brand, so there is no radius here. */
+    --dot-border: 2px;
+    /* The ghost (quiescent) dot. */
+    --dot-border-quiet: 1px;
+    /* Strength of a filled dot's outline. Rings are always full strength. */
+    --dot-filled-edge: 30%;
+    --shadow-dot: var(--shadow-editorial);
+    /* The record, stop and send buttons. Their edge is `--control-fill-border`. */
+    --shadow-dot-control: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+    /* Behind the play and pause glyphs. */
+    --drop-shadow-dot-glyph: 0 3px 3px rgb(0 0 0 / 0.12);
+    /* The string between two dots. */
+    --dot-string: 2px;
 
     /* How far a button or interactive card rises on hover, and how far a button
        sinks below its resting place when pressed. */

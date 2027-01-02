@@ -1,4 +1,6 @@
 ---
+import { PLATE_CLASS } from '@vox-pop/design-tokens/classes';
+import { cn } from '@/lib/utils';
 /**
  * A code sample on the `/developers` pages. Plain `<pre>`, no highlighter:
  * the samples are short, and a build-time highlighter would bake hex colours
@@ -16,7 +18,7 @@ interface Props {
 const { label, code } = Astro.props;
 ---
 
-<figure class="my-6 overflow-hidden rounded-plate border border-rule bg-surface-sunken">
+<figure class={cn(PLATE_CLASS, 'my-6 overflow-hidden bg-surface-sunken')}>
   {label && (
     <figcaption class="border-b border-rule px-4 py-2 font-mono text-2xs uppercase tracking-meta text-ink-subtle">
       {label}

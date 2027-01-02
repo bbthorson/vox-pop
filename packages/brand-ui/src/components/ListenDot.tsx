@@ -489,7 +489,7 @@ export function ListenDot({
                     constant). */}
                 <Pause
                   size={iconSize}
-                  className="text-primary-ink fill-primary-ink drop-shadow-md"
+                  className="text-primary-ink fill-primary-ink drop-shadow-dot-glyph"
                 />
               </m.div>
             ) : (
@@ -501,7 +501,7 @@ export function ListenDot({
                 <Play
                   size={iconSize}
                   style={{ marginLeft: playGlyphOffset(iconSize) }}
-                  className="drop-shadow-md text-primary-ink fill-primary-ink"
+                  className="drop-shadow-dot-glyph text-primary-ink fill-primary-ink"
                 />
               </m.div>
             )}

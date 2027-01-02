@@ -6,6 +6,8 @@ import { developerGuides, developerReference, developersIntro } from '@/copy/dev
 import { PUBLIC_SPEC_PATH, apiBaseUrl } from '@/lib/developers/public-spec';
 import { APP_CONFIG } from '@vox-pop/bff-client/config/app';
 import CodeBlock from '@/components/developers/CodeBlock.astro';
+import { PLATE_CLASS } from '@vox-pop/design-tokens/classes';
+import { cn } from '@/lib/utils';
 
 /**
  * The `/developers` index: what the API covers today, then the contents
@@ -32,7 +34,7 @@ const entries = [...developerGuides, developerReference];
   </p>
 
   <h2>Guides</h2>
-  <div class="rounded-plate border border-rule bg-surface-raised">
+  <div class={cn(PLATE_CLASS, 'bg-surface-raised')}>
     {entries.map((entry, i) => (
       <a
         href={`/developers/${entry.slug}`}

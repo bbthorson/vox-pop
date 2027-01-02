@@ -21,4 +21,8 @@ export const SHADOW_NAMES = [
     'control-quiet',
     'card',
     'card-hover',
+    'plate',
+    'plate-raised',
+    'dot',
+    'dot-control',
 ];

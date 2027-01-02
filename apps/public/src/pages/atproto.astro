@@ -8,6 +8,7 @@ import { buttonVariants } from '@vox-pop/ui/components/ui/button';
 import { cn } from '@/lib/utils';
 import { APP_CONFIG } from '@vox-pop/bff-client/config/app';
 import { marketingCopy } from '@/copy/landingCopy';
+import { PLATE_GRID_CLASS } from '@vox-pop/design-tokens/classes';
 
 /**
  * Why Vox Pop is built on AT Protocol and Antiphony.
@@ -64,7 +65,7 @@ const { atproto } = marketingCopy;
       <h2 class="mb-6 font-heading text-2xl font-bold tracking-editorial text-foreground md:text-3xl">
         {atproto.statusTitle}
       </h2>
-      <div class="grid gap-px border border-rule bg-rule md:grid-cols-2">
+      <div class={cn(PLATE_GRID_CLASS, 'md:grid-cols-2')}>
         {atproto.statusPoints.map((point) => (
           <div class="flex flex-col gap-2 bg-background p-5">
             <span class={cn(

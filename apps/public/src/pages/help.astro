@@ -6,6 +6,8 @@ import { Section } from '@/components/layout/Section';
 import { Container } from '@/components/layout/Container';
 import { APP_CONFIG } from '@vox-pop/bff-client/config/app';
 import { helpArticles, helpIntro } from '@/copy/helpCopy';
+import { PLATE_CLASS } from '@vox-pop/design-tokens/classes';
+import { cn } from '@/lib/utils';
 
 /**
  * The help index as a contents page — the Directory architecture instead of
@@ -26,7 +28,7 @@ import { helpArticles, helpIntro } from '@/copy/helpCopy';
         </p>
       </div>
 
-      <div class="mt-10 rounded-plate border border-rule bg-surface-raised">
+      <div class={cn(PLATE_CLASS, 'mt-10 bg-surface-raised')}>
         {helpArticles.map((article, i) => (
           <a
             href={`/help/${article.slug}`}

@@ -11,6 +11,7 @@ import DemoEmbed from '@/components/features/landing/DemoEmbed.astro';
 import FaqList from '@/components/features/landing/FaqList.astro';
 import { APP_CONFIG } from '@vox-pop/bff-client/config/app';
 import { marketingCopy } from '@/copy/landingCopy';
+import { PLATE_RAISED_CLASS } from '@vox-pop/design-tokens/classes';
 
 /**
  * The homepage in three short beats: the hero with the live widget, how it
@@ -105,7 +106,7 @@ const structuredData = {
         ))}
       </ol>
       <figure class="m-0 mt-14">
-        <div class="overflow-hidden rounded-plate border border-rule bg-surface-raised shadow-editorial">
+        <div class={cn(PLATE_RAISED_CLASS, 'overflow-hidden bg-surface-raised')}>
           <picture>
             <source media="(max-width: 767px)" srcset={howItWorks.screenshot.mobileSrc} width="780" height="1688" />
             <img src={howItWorks.screenshot.src} alt={howItWorks.screenshot.alt} loading="lazy" decoding="async" class="block h-auto w-full" width="2800" height="1760" />
