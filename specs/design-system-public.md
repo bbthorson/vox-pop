@@ -12,7 +12,7 @@ register: editorial
 scope: .theme-editorial            # Applied on <body> by apps/public's RootLayout.astro
 foundation: packages/design-tokens/src/tokens.css   # imported by apps/public/src/styles/globals.css
 colors:
-  primary: "12 86% 44%"            # Brand coral #d13610 — unified across both Listen (filled) and Reply (ring) dots
+  primary: "12 86% 44%"            # Brand coral #d13610 — unified across both the Listen and Reply dots
   accentWarm: "20 75% 50%"         # Optional editorial terracotta accent (no longer used on ReplyDot)
   background: "34 36% 97%"         # Warm paper
   foreground: "20 20% 14%"         # Warm ink
@@ -85,14 +85,14 @@ The two-dots metaphor is the brand core. The dot primitives live in `@vox-pop/br
 
 The single circular visual primitive (`packages/brand-ui/src/components/DotMark.tsx`).
 
-- `variant`: `filled` (has content), `ring` (awaiting content), `ghost` (merged/quiescent).
-- `tone`: `primary` (canonical brand coral — used for both Listen and Reply dots, where `filled` vs `ring` carries the distinction), `accent-warm` (optional editorial terracotta), `muted` (neutral for ghost/merged).
+- `variant`: `filled` (has audio), `empty` (a recorder with no audio yet: the same dot with a sunken face), `ring` (your turn, for a dot too small to hold a button), `ghost` (merged/quiescent).
+- `tone`: `primary` (canonical brand coral — used for both Listen and Reply dots, where the face and the button carry the distinction), `accent-warm` (optional editorial terracotta), `muted` (neutral for ghost/merged).
 - `size`: explicit pixel size; falls back to `className` sizing.
 - `label`: optional Arvo small-caps label rendered inside the circle (auto-hides below 140px).
 
 Every **audio-state indicator** is a `DotMark` — not a bare `<div className="rounded-full">` or a bespoke SVG. The rule is about meaning, not geometry: a circle that says "someone spoke" or "your turn" is a dot, and drawing it any other way is how the two states drift apart. Circles that carry no audio state — the dashboard's unread pip, the decorative pair on `not-found.tsx` — may stay plain elements. The legacy `components/ui/Dot.tsx` has been deleted.
 
-The `ring` variant's stroke is full-strength in every tone (`border-primary-ink`, `border-accent-warm`, and `border-input` for `muted`), never an alpha: a ring means "your turn", so it carries meaning and must clear WCAG 1.4.11's 3:1 on every ground.
+The `ring` variant's stroke is full-strength in every tone (`border-primary-ink`, `border-accent-warm`, and `border-input` for `muted`), never an alpha: a ring means "your turn", so it carries meaning and must clear WCAG 1.4.11's 3:1 on every ground. An `empty` dot's outline can be as quiet as a `filled` one's, because the record button inside it carries the meaning and clears 3:1.
 
 ### HairlineRipple
 

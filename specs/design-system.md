@@ -192,6 +192,9 @@ and the product speak one language:
 | bottom | `ring` | "awaiting content" — your reply, not yet given |
 
 That asymmetry states the whole product in one glyph: someone spoke, your turn.
+(On the page, the reply dot is `empty` rather than `ring`: the same body as the
+listen dot, sunken until it holds audio. The mark keeps the ring, which still
+reads at icon size.)
 The dots do not touch and there is no connector — they are "disconnected but
 paired", so the gap is generous on purpose. At small sizes the silhouette
 resolves to a colon, the delimiter this section already calls brandable.

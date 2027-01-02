@@ -160,6 +160,8 @@ export function skinColors(palette, lines = 'soft') {
         ring: accentInk,
         'surface-raised': surface,
         'surface-sunken': sunken,
+        // Darker than the page in both schemes, so an empty dot reads as a hollow.
+        'dot-empty': luminance(paper) > 0.18 ? sunken : mix(paper, '#000000', 0.5),
         'ink-strong': ink,
         'ink-muted': readable(mix(ink, paper, 0.25), ink, grounds, 4.5),
         'ink-subtle': readable(mix(ink, paper, 0.42), ink, grounds, 4.5),

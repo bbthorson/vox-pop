@@ -24,6 +24,8 @@ function unreadable(colors) {
     const pairs = [
         ...text.flatMap((t) => grounds.map((g) => [t, g, 4.5])),
         ...grounds.map((g) => ['input', g, 3]),
+        // The dot's label sits on its empty face.
+        ['ink-subtle', 'dot-empty', 4.5],
         ...['primary', 'accent', 'destructive', 'success', 'warning', 'info'].map((fill) => [`${fill}-foreground`, fill, 4.5]),
     ];
     return pairs.filter(([a, b, min]) => contrast(colors[a], colors[b]) < min).map(([a, b]) => `${a} on ${b}`);

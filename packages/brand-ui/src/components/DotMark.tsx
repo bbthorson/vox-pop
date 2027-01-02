@@ -6,7 +6,7 @@ import { cn } from '../utils/cn';
 
 const DOT_LABEL_MIN = 140;
 
-export type DotMarkVariant = 'filled' | 'ring' | 'ghost';
+export type DotMarkVariant = 'filled' | 'empty' | 'ring' | 'ghost';
 export type DotMarkTone = 'primary' | 'accent-warm' | 'muted';
 
 interface DotMarkProps {
@@ -14,8 +14,12 @@ interface DotMarkProps {
     /**
      * Visual treatment:
      * - `filled`: solid surface, heavy border, shadow — "content lives here"
-     * - `ring`: transparent with outlined stroke — "awaiting content". The
-     *   stroke is full-strength (>= 3:1) because this state carries meaning.
+     * - `empty`: the same dot with a sunken face: "nothing recorded yet".
+     *   For a recorder, whose button inside says what to do; it turns into
+     *   `filled` when there is audio.
+     * - `ring`: transparent with outlined stroke: "your turn", for a dot too
+     *   small to hold a button. The stroke is full-strength (>= 3:1) because
+     *   nothing else says it.
      * - `ghost`: muted, subtle — for merged or quiescent states
      */
     variant?: DotMarkVariant;
@@ -66,12 +70,14 @@ export function DotMark({
     const variantClass =
         variant === 'filled'
             ? 'bg-surface-raised border-(length:--dot-border) shadow-dot'
-            : variant === 'ring'
-              ? 'bg-transparent border-(length:--dot-border)'
-              : 'bg-surface-sunken border-(length:--dot-border-quiet)';
+            : variant === 'empty'
+              ? 'bg-dot-empty border-(length:--dot-border) shadow-dot'
+              : variant === 'ring'
+                ? 'bg-transparent border-(length:--dot-border)'
+                : 'bg-surface-sunken border-(length:--dot-border-quiet)';
 
     const toneBorderClass =
-        variant === 'filled'
+        variant === 'filled' || variant === 'empty'
             ? tone === 'primary'
                 ? 'border-primary-ink/(--dot-filled-edge)'
                 : tone === 'accent-warm'

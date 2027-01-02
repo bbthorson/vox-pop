@@ -199,7 +199,7 @@ export function ReplyDot({
     dotClassName,
     dotLabel,
     dotLayoutId,
-    dotVariant = 'ring',
+    dotVariant = 'empty',
     dotTone = 'primary',
     maxDurationMs,
 }: ReplyDotProps) {
@@ -382,9 +382,9 @@ export function ReplyDot({
 
     // Fill the dot once a reply has been captured, mirroring the always-filled
     // listen dot: DotMark's `filled` variant reads as "content lives here", vs
-    // `ring` = "awaiting content". `audioBlob` is set on record-complete and
-    // cleared on discard/reset, so the dot reverts to its empty ring if the
-    // recording is thrown away. Falls back to the caller's `dotVariant` (ring
+    // `empty` = "awaiting content". `audioBlob` is set on record-complete and
+    // cleared on discard/reset, so the dot reverts to its sunken face if the
+    // recording is thrown away. Falls back to the caller's `dotVariant` (empty
     // by default) while there's nothing recorded.
     const hasRecordedContent = audioBlob !== null;
     const effectiveDotVariant: DotMarkVariant = hasRecordedContent ? 'filled' : dotVariant;
