@@ -21,7 +21,9 @@ describe('DotMark', () => {
         const filled = classesOf(<DotMark variant="filled" />);
         const empty = classesOf(<DotMark variant="empty" />);
         expect(empty).toContain('bg-dot-empty');
-        expect(empty.filter((c) => c !== 'bg-dot-empty')).toEqual(filled.filter((c) => c !== 'bg-surface-raised'));
+        expect(empty.filter((c) => c !== 'bg-dot-empty')).toEqual(
+            filled.filter((c) => c !== 'bg-surface-raised' && !c.startsWith('has-[[data-progress]]')),
+        );
     });
 
     it('keeps a ring at full strength, because it means "your turn"', () => {

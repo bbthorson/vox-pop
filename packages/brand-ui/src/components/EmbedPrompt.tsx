@@ -26,8 +26,6 @@ export interface EmbedPromptProps {
      * there is no proxy hop to add here). Omit / null for a text-only prompt.
      */
     audioUrl?: string | null;
-    /** Pre-computed waveform peaks for the listen-dot ripple. */
-    waveformPeaks?: number[];
     /** Creator handle (shown as `@handle`, and used for the reply handoff). */
     handle?: string;
     /** Creator display name (falls back to handle for the reply host label). */
@@ -84,7 +82,6 @@ export function EmbedPrompt({
     title,
     description,
     audioUrl,
-    waveformPeaks,
     handle,
     displayName,
     organizationName,
@@ -126,7 +123,6 @@ export function EmbedPrompt({
                         <AudioDot
                             className={EMBED_DOT_SIZE}
                             audioUrl={audioUrl}
-                            peaks={waveformPeaks}
                             fallback={
                                 <div className="px-3 text-center text-xs text-ink-muted">
                                     Text-only prompt

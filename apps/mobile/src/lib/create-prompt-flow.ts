@@ -33,8 +33,6 @@ import { ApiError } from './api-error';
 export const MIN_TITLE_LENGTH = 3;
 /** Matches the title `maxLength` on web's `CreatePromptForm`. */
 export const MAX_TITLE_LENGTH = 80;
-/** Matches the description `maxLength` on web's `CreatePromptForm`. */
-export const MAX_DESCRIPTION_LENGTH = 200;
 
 export type CreatePromptStage = 'idle' | 'uploading' | 'creating' | 'done';
 

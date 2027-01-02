@@ -10,15 +10,13 @@ import { ApiError } from '@/lib/api-error';
  * separately retryable (see `lib/create-prompt-flow.ts`).
  *
  * The wire body is Antiphony's `CreateAudioPostRequest`, unchanged from what
- * apps/web sends: `title` is the prompt's title, `description` is the post's
- * `text`, and the audio rides as a `dev.antiphony.embed.audio`. A prompt is a
+ * apps/web sends: `title` is the prompt's title and the audio rides as a `dev.antiphony.embed.audio`. A prompt is a
  * thread root, so there is deliberately no `reply` — the BFF rejects a body
  * carrying one with a 400.
  */
 
 interface CreatePromptInput {
     title: string;
-    description: string;
     blob: BlobRef;
     /** Duration from the recorder, in ms. Omitted when the recorder didn't report one. */
     durationMs?: number | null;
@@ -48,7 +46,6 @@ export async function createPrompt(input: CreatePromptInput): Promise<string> {
         '/prompts',
         {
             title: input.title,
-            text: input.description,
             embed: {
                 $type: 'dev.antiphony.embed.audio' as const,
                 audio: input.blob,

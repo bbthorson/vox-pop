@@ -56,6 +56,8 @@
     --dot-empty: var(--surface-sunken);
     /* Strength of a filled or empty dot's outline. Rings are always full strength. */
     --dot-filled-edge: 30%;
+    /* The arc that fills the outline as audio plays. */
+    --dot-progress: 4px;
     --shadow-dot: var(--shadow-editorial);
     /* The record, stop and send buttons. Their edge is `--control-fill-border`. */
     --shadow-dot-control: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);

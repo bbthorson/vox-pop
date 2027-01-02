@@ -15,7 +15,6 @@ interface PromptCreationState {
   isRecording: boolean;
   isLoading: boolean;
   title: string;
-  description: string;
   error: string | null;
   promptSubmitted: boolean;
   newPromptId: string | null;
@@ -49,7 +48,6 @@ type PromptCreationAction =
   | { type: 'STOP_RECORDING' }
   | { type: 'SET_AUDIO_BLOB'; payload: Blob | null }
   | { type: 'SET_TITLE'; payload: string }
-  | { type: 'SET_DESCRIPTION'; payload: string }
   | { type: 'SET_AS_GREETING'; payload: boolean }
   | { type: 'SET_DENOISE'; payload: boolean }
   | { type: 'SET_LISTED'; payload: boolean }
@@ -69,7 +67,6 @@ const initialState: PromptCreationState = {
   isRecording: false,
   isLoading: false,
   title: '',
-  description: '',
   error: null,
   promptSubmitted: false,
   newPromptId: null,
@@ -97,8 +94,6 @@ function promptCreationReducer(state: PromptCreationState, action: PromptCreatio
       return { ...state, audioBlob: action.payload };
     case 'SET_TITLE':
       return { ...state, title: action.payload };
-    case 'SET_DESCRIPTION':
-      return { ...state, description: action.payload };
     case 'SET_AS_GREETING':
       return { ...state, setAsGreeting: action.payload };
     case 'SET_DENOISE':
@@ -137,7 +132,6 @@ function promptCreationReducer(state: PromptCreationState, action: PromptCreatio
  *     stopRecording: () => void,
  *     setAudioBlob: (blob: Blob | null) => void,
  *     setTitle: (title: string) => void,
- *     setDescription: (description: string) => void,
  *     handleSubmitPrompt: () => Promise<void>,
  *     reset: () => void,
  *   }
@@ -183,11 +177,6 @@ export function usePromptCreation({
     dispatch({ type: 'SET_TITLE', payload: title });
   }, []);
 
-  // Action: Set the description of the prompt.
-  const setDescription = useCallback((description: string) => {
-    dispatch({ type: 'SET_DESCRIPTION', payload: description });
-  }, []);
-
   // Action: Opt the prompt audio into denoising (Creator Pro).
   const setDenoise = useCallback((value: boolean) => {
     dispatch({ type: 'SET_DENOISE', payload: value });
@@ -218,7 +207,7 @@ export function usePromptCreation({
    *
    *   1. The route-group transition `(focus)` → `(dashboard)` can fall
    *      back to a hard navigation in some browsers/Next configs. With
-   *      the form still mounted and `audioBlob`/`title`/`description`
+   *      the form still mounted and `audioBlob`/`title`
    *      still in state, the unsaved-changes `beforeunload` listener
    *      (CreatePromptForm.tsx) fired and the browser threw a native
    *      "Leave this page?" dialog right after the user clicked
@@ -260,7 +249,6 @@ export function usePromptCreation({
     // we're sending.
     const audioBlob = state.audioBlob;
     const title = state.title;
-    const description = state.description;
     const denoise = state.denoise;
     const orgId = state.orgId;
     const listed = state.listed;
@@ -288,7 +276,6 @@ export function usePromptCreation({
           '/prompts',
           {
             title,
-            text: description,
             embed,
             ...(denoise ? { processing: { denoise: true } } : {}),
             // Sent with the create, not as a PATCH after it, so the prompt is
@@ -311,7 +298,8 @@ export function usePromptCreation({
             storage?: string;
           }>('/atproto/pds-prompts', {
             title,
-            text: description,
+            // Required there, and there is none: the recording says it.
+            text: '',
             embed,
             ...(denoise ? { processing: { denoise: true } } : {}),
             ...(setAsGreeting ? { setAsGreeting: true } : {}),
@@ -380,7 +368,6 @@ export function usePromptCreation({
   }, [
     state.audioBlob,
     state.title,
-    state.description,
     state.denoise,
     state.listed,
     state.orgId,
@@ -404,7 +391,6 @@ export function usePromptCreation({
       stopRecording,
       setAudioBlob,
       setTitle,
-      setDescription,
       setAsGreeting,
       setDenoise,
       setListed,

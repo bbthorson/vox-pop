@@ -47,8 +47,6 @@ interface UseCreatePromptResult {
     recorder: ReturnType<typeof useAudioRecorder>;
     title: string;
     setTitle: (value: string) => void;
-    description: string;
-    setDescription: (value: string) => void;
     state: CreatePromptState;
     /** True once the form should be shown — i.e. a recording exists. */
     hasRecording: boolean;
@@ -81,7 +79,6 @@ export function useCreatePrompt(): UseCreatePromptResult {
     const queryClient = useQueryClient();
 
     const [title, setTitle] = useState('');
-    const [description, setDescription] = useState('');
     const [isRestoring, setIsRestoring] = useState(true);
     const [restoredFromDraft, setRestoredFromDraft] = useState(false);
     // Not saved with the draft: it is a one-tap choice, and a restored draft
@@ -120,7 +117,6 @@ export function useCreatePrompt(): UseCreatePromptResult {
             if (draft) {
                 adoptRecordingRef.current({ uri: draft.uri, durationMs: draft.durationMs });
                 setTitle(draft.title);
-                setDescription(draft.description);
                 dispatch({ type: 'RESET', idempotencyKey: draft.idempotencyKey });
                 setRestoredFromDraft(true);
             }
@@ -137,7 +133,6 @@ export function useCreatePrompt(): UseCreatePromptResult {
     // failure path — including the app being killed mid-upload — leaves a way
     // back to the recording.
     const debouncedTitle = useDebounce(title, DRAFT_SAVE_DEBOUNCE_MS);
-    const debouncedDescription = useDebounce(description, DRAFT_SAVE_DEBOUNCE_MS);
     const recordingUri = recorder.recording?.uri ?? null;
     const recordingDurationMs = recorder.recording?.durationMs ?? 0;
 
@@ -147,7 +142,6 @@ export function useCreatePrompt(): UseCreatePromptResult {
             uri: recordingUri,
             durationMs: recordingDurationMs,
             title: debouncedTitle,
-            description: debouncedDescription,
             idempotencyKey: state.idempotencyKey,
             createdAt: Date.now(),
         });
@@ -156,7 +150,6 @@ export function useCreatePrompt(): UseCreatePromptResult {
         recordingUri,
         recordingDurationMs,
         debouncedTitle,
-        debouncedDescription,
         state.idempotencyKey,
         state.stage,
     ]);
@@ -175,7 +168,6 @@ export function useCreatePrompt(): UseCreatePromptResult {
         // Captured up front so a keystroke landing while the request is in
         // flight can't change what was sent — the same guard apps/web keeps.
         const submittedTitle = title.trim();
-        const submittedDescription = description.trim();
         const { uri, durationMs } = recording;
 
         // Step 1, skipped entirely when a prior attempt already stored the
@@ -198,7 +190,6 @@ export function useCreatePrompt(): UseCreatePromptResult {
         try {
             const postId = await createPrompt({
                 title: submittedTitle,
-                description: submittedDescription,
                 blob,
                 durationMs,
                 idempotencyKey: state.idempotencyKey,
@@ -214,13 +205,12 @@ export function useCreatePrompt(): UseCreatePromptResult {
             if (submitGenRef.current !== gen) return;
             dispatch({ type: 'FAILED', message: describeCreatePromptError(err, 'create') });
         }
-    }, [recorder.recording, title, description, state, queryClient, denoise, denoiseOffer]);
+    }, [recorder.recording, title, state, queryClient, denoise, denoiseOffer]);
 
     const discard = useCallback(() => {
         submitGenRef.current += 1;
         recorder.discardRecording();
         setTitle('');
-        setDescription('');
         setRestoredFromDraft(false);
         setDenoise(false);
         dispatch({ type: 'RESET', idempotencyKey: randomUUID() });
@@ -233,8 +223,6 @@ export function useCreatePrompt(): UseCreatePromptResult {
         recorder,
         title,
         setTitle,
-        description,
-        setDescription,
         state,
         hasRecording,
         canSubmit: canSubmitPrompt({ hasRecording, title, state }),

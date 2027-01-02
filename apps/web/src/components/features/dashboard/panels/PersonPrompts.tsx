@@ -312,7 +312,6 @@ export function PersonPromptDetailPanel({
                                 <AudioDot
                                     className={DOT_SIZE.panel}
                                     audioUrl={prompt.record.audioUrl}
-                                    peaks={prompt.record.waveformPeaks}
                                     subject={prompt.record.title || 'prompt'}
                                     mediaSession={{ title: prompt.record.title || 'Prompt', artist: label }}
                                 />

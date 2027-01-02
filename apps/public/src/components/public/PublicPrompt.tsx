@@ -25,7 +25,7 @@ import {
 import type { AudioEmbed } from 'shared/types/audio';
 import { BlobRefSchema } from 'shared/types/blob';
 import { REPLY_MAX_DURATION_MS } from 'shared/types/audio-limits';
-import { PromptCaptionSlot, usePromptCaptions } from './PromptCaption';
+import { PromptWords, usePromptCaptions } from './PromptCaption';
 
 import AuthenticatedProviders from '@/components/layout/AuthenticatedProviders';
 import { TwoDotsAuthProvider, useTwoDotsAuth } from './TwoDotsAuthContext';
@@ -38,8 +38,6 @@ import {
     ReplyDot,
     MergedDotSuccess,
     DotPair,
-    EditorialDisplay,
-    heroSizeFor,
     MotionProviderMax,
     PROMPT_CLOSED_MESSAGE,
     type AuthProvider,
@@ -761,7 +759,6 @@ function EditorialPublicPrompt({ user, prompt }: { user: ProfileViewBasic; promp
                                         label="LISTEN"
                                         layoutId="listen-dot"
                                         audioUrl={prompt.record.audioUrl}
-                                        peaks={prompt.record.waveformPeaks}
                                         onProgress={captions.onProgress}
                                         onEnded={captions.onEnded}
                                         fallback={
@@ -824,20 +821,10 @@ function EditorialPublicPrompt({ user, prompt }: { user: ProfileViewBasic; promp
                                             </span>
                                         </a>
 
-                                        {/* `hero`: a lower floor than the default —
-                                            on the prompt hero we compete with two dots
-                                            plus a footer in 100dvh, so the title has
-                                            to yield on short viewports. A long title
-                                            steps down again to `heroLong`
-                                            (`heroSizeFor`): at `hero` a 70-character
-                                            question ran to 4 lines on a phone and
-                                            pushed both dots off the screen. */}
-                                        <EditorialDisplay as="h1" size={heroSizeFor(prompt.record.title)}>
-                                            {prompt.record.title}
-                                        </EditorialDisplay>
-                                        <PromptCaptionSlot
-                                            captions={captions}
+                                        <PromptWords
+                                            title={prompt.record.title}
                                             description={prompt.record.description}
+                                            captions={captions}
                                         />
                                     </div>
                                 }

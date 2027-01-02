@@ -9,12 +9,10 @@ import { Input } from '@/components/Input';
 import { Label } from '@/components/Label';
 import { RecordingPanel } from '@/components/RecordingPanel';
 import { StepProgressBar } from '@/components/StepProgressBar';
-import { Textarea } from '@/components/Textarea';
 import { useCreatePrompt } from '@/hooks/use-create-prompt';
 import { useThemeColors } from '@/hooks/use-theme-colors';
 import { cn } from '@/lib/cn';
 import {
-    MAX_DESCRIPTION_LENGTH,
     MAX_TITLE_LENGTH,
     MIN_TITLE_LENGTH,
 } from '@/lib/create-prompt-flow';
@@ -54,8 +52,6 @@ export default function NewPromptScreen() {
         recorder,
         title,
         setTitle,
-        description,
-        setDescription,
         state,
         hasRecording,
         canSubmit,
@@ -248,22 +244,6 @@ export default function NewPromptScreen() {
                                                 {title.length}/{MAX_TITLE_LENGTH}
                                             </Text>
                                         </View>
-                                    </View>
-
-                                    <View className="gap-2">
-                                        <Label>Description</Label>
-                                        <Textarea
-                                            value={description}
-                                            onChangeText={setDescription}
-                                            editable={!isLocked}
-                                            maxLength={MAX_DESCRIPTION_LENGTH}
-                                            placeholder="Add context (optional)…"
-                                            accessibilityLabel="Prompt description"
-                                            testID="prompt-description-input"
-                                        />
-                                        <Text className="text-right text-xs text-muted-foreground">
-                                            {description.length}/{MAX_DESCRIPTION_LENGTH}
-                                        </Text>
                                     </View>
 
                                     {/* Noise removal, on every plan (`audio.noise-removal`);

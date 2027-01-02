@@ -37,7 +37,7 @@
 
 - id: capture.prompt-captions
   name: Prompt captions
-  description: The public prompt page captions the creator's question while it plays, and gives screen readers the full transcript.
+  description: The public prompt page captions the creator's question while it plays, in the title's place, and offers the full transcript to read.
   layer: client
   surfaces:
     - apps/public/src/components/public/PromptCaption.tsx

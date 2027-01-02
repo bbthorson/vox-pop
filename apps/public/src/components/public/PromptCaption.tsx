@@ -1,5 +1,14 @@
 import { Fragment, useCallback, useMemo, useState, type CSSProperties } from 'react';
-import { EditorialLede } from '@vox-pop/brand-ui';
+import { EditorialDisplay, EditorialLede, heroSizeFor } from '@vox-pop/brand-ui';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
+} from '@vox-pop/ui/components/ui/dialog';
+import { cn } from '@vox-pop/ui/lib/utils';
 import type { TranscriptSegment } from 'shared/types/audio';
 import { chunkCaptions, cueAt } from 'shared/utils/captions';
 import { voicedParts, voiceSegments, type VoicedSegment } from 'shared/utils/voice';
@@ -14,13 +23,10 @@ import { voicedParts, voiceSegments, type VoicedSegment } from 'shared/utils/voi
  *
  * ## Where it sits
  *
- * In the description's slot, between the dots. The hero is pinned to one
- * viewport (`h-dvh`, overflow hidden), so a caption line *added* under the dots
- * would push the reply dot off short phones the moment playback started.
- * Instead, while the prompt plays (and while it is paused part-way), the slot
- * shows the current cue; before the first play and after the end it shows the
- * creator's description. The slot keeps two lines of height whenever there is
- * a transcript, so swapping between the two never moves the dots.
+ * Between the dots, in the title's place while the prompt plays (`PromptWords`).
+ * The hero is pinned to one viewport (`h-dvh`, overflow hidden), so nothing may
+ * grow when playback starts. A captioned prompt doesn't show its description:
+ * the recording already says it, and "Read it" opens the whole transcript.
  *
  * ## Set the way it was said
  *
@@ -31,20 +37,18 @@ import { voicedParts, voiceSegments, type VoicedSegment } from 'shared/utils/voi
  * ## Accessibility
  *
  * The visible cue is `aria-hidden`: a screen reader user is already hearing
- * the audio, and a live region re-announcing it would talk over it. They get
- * the whole transcript once, as visually hidden text, which is also the only
- * route for someone who cannot play audio at all.
+ * the audio, and a live region re-announcing it would talk over it. The title
+ * stays the page's heading throughout, and "Read it" is there for everyone.
  */
 
 /**
- * Cue size, in characters. The lede is `text-base` in a column that narrows to
- * about 16rem on the smallest phones, which fits 30 characters a line even with
- * every word set at its loudest, in either look; two lines keeps a cue readable
- * at speaking pace. A character count rather than a
- * measured width: this renders on the server first, where nothing can measure,
- * and `line-clamp-2` catches the occasional wide line.
+ * Cue size, in characters, for captions set at display size. Chosen
+ * so two lines fit every screen from 320px up with every word at its loudest, in
+ * either look (the words' column is narrowest beside the dots on a tablet, so the
+ * type steps down there). A character count rather than a measured width: this renders on
+ * the server first, where nothing can measure.
  */
-const CUE_CHARS_PER_LINE = 30;
+const CUE_CHARS_PER_LINE = 18;
 const CUE_LINES = 2;
 
 interface PromptCaptions {
@@ -52,7 +56,7 @@ interface PromptCaptions {
     caption: VoicedSegment | 'gap' | null;
     /** Whether there is a transcript to caption from at all. */
     available: boolean;
-    /** The full transcript text, for the visually hidden copy. */
+    /** The full transcript text, for "Read it". */
     fullText: string;
     /** Wire to `AudioDot`'s `onProgress`. */
     onProgress: (progress: number, isPlaying: boolean, positionMs: number) => void;
@@ -85,7 +89,7 @@ export function usePromptCaptions(
         () => (segments ?? []).map((s) => s.text.trim()).filter(Boolean).join(' '),
         [segments],
     );
-    // `null` = not started (or finished): show the description. Anything else,
+    // `null` = not started (or finished): show the title. Anything else,
     // `'gap'` included, = playing or paused part-way.
     const [caption, setCaption] = useState<PromptCaptions['caption']>(null);
 
@@ -106,48 +110,79 @@ export function usePromptCaptions(
 }
 
 /**
- * The description slot: the current cue while the prompt plays, the creator's
- * description otherwise. Renders exactly what it did before captions existed
- * (the description, or nothing) for a prompt with no transcript.
+ * The words between the dots. Title and captions take turns: the title is the
+ * headline until play, then shrinks to a line above what is being said. Both are
+ * laid in one grid cell, so the swap never moves the dots.
  */
-export function PromptCaptionSlot({
-    captions,
+export function PromptWords({
+    title,
     description,
+    captions,
 }: {
-    captions: PromptCaptions;
+    title: string;
     description: string | null | undefined;
+    captions: PromptCaptions;
 }) {
+    // `hero`: a lower floor than the default, because the title shares one
+    // viewport with two dots and a footer. A long one steps down (`heroSizeFor`).
+    const headline = (className?: string) => (
+        <EditorialDisplay as="h1" size={heroSizeFor(title)} className={className}>
+            {title}
+        </EditorialDisplay>
+    );
     if (!captions.available) {
-        return description ? <EditorialLede>{description}</EditorialLede> : null;
+        return (
+            <>
+                {headline()}
+                {description && <EditorialLede>{description}</EditorialLede>}
+            </>
+        );
     }
 
-    const showingCaption = captions.caption !== null;
+    const { caption } = captions;
+    const playing = caption !== null;
     return (
         <>
-            <EditorialLede
-                as="div"
-                // `2lh`: two lines of this element's own line height, so the
-                // slot is the same height for a one-line description, a
-                // two-line cue, or the silence between cues.
-                className="min-h-[2lh] line-clamp-2"
-                data-testid="prompt-caption-slot"
-            >
-                {showingCaption ? (
+            <div className="grid w-full grid-cols-1 place-items-center text-center">
+                {/* Faded, not removed: it stays the page's heading for a screen reader. */}
+                {headline(cn('col-start-1 row-start-1 transition-opacity', playing && 'opacity-0'))}
+                <div
+                    aria-hidden="true"
+                    className={cn(
+                        'col-start-1 row-start-1 flex w-full flex-col items-center gap-1 transition-opacity',
+                        !playing && 'opacity-0',
+                    )}
+                >
+                    {/* Holds its line before play, so nothing grows when it starts. */}
+                    <p className="max-w-full truncate text-xs text-ink-muted">{playing ? title : '\u00a0'}</p>
                     <p
-                        aria-hidden="true"
                         data-testid="prompt-caption"
-                        className="text-ink-strong"
+                        className="min-h-[2lh] font-sans text-display-hero-long md:text-2xl lg:text-title xl:text-display-hero-long leading-tight text-ink-strong line-clamp-2"
                     >
-                        {captions.caption !== null && captions.caption !== 'gap' && <Voiced cue={captions.caption} />}
+                        {caption !== null && caption !== 'gap' && <Voiced cue={caption} />}
                     </p>
-                ) : (
-                    description && <p>{description}</p>
-                )}
-            </EditorialLede>
-            <p className="sr-only" data-testid="prompt-transcript">
-                Transcript: {captions.fullText}
-            </p>
+                </div>
+            </div>
+            <ReadIt title={title} text={captions.fullText} />
         </>
+    );
+}
+
+/** The whole transcript, for somebody who can't listen right now. */
+function ReadIt({ title, text }: { title: string; text: string }) {
+    return (
+        <Dialog>
+            <DialogTrigger className="min-h-6 px-2 text-xs text-ink-muted underline underline-offset-4 transition-colors hover:text-ink-strong">
+                Read it
+            </DialogTrigger>
+            <DialogContent>
+                <DialogHeader className="px-6">
+                    <DialogTitle>{title}</DialogTitle>
+                    <DialogDescription>A transcript of the recording. It may have small mistakes.</DialogDescription>
+                </DialogHeader>
+                <p className="max-h-[60dvh] overflow-y-auto leading-relaxed text-ink-strong">{text}</p>
+            </DialogContent>
+        </Dialog>
     );
 }
 

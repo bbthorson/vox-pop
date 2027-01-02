@@ -12,7 +12,6 @@ const DRAFT: PromptDraft = {
     uri: 'file:///cache/rec.m4a',
     durationMs: 12_500,
     title: 'What made you start?',
-    description: 'Context for the question',
     idempotencyKey: 'draft-key-1',
     createdAt: NOW,
 };
@@ -29,14 +28,14 @@ describe('parsePromptDraft', () => {
         expect(restored?.idempotencyKey).toBe('draft-key-1');
     });
 
-    it('defaults the optional text fields', () => {
+    it('defaults an untyped title', () => {
         const raw = JSON.stringify({
             uri: 'file:///cache/rec.m4a',
             durationMs: 1000,
             idempotencyKey: 'k',
             createdAt: NOW,
         });
-        expect(parsePromptDraft(raw, NOW)).toMatchObject({ title: '', description: '' });
+        expect(parsePromptDraft(raw, NOW)).toMatchObject({ title: '' });
     });
 
     it('returns null when there is nothing stored', () => {

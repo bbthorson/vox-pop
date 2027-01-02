@@ -69,7 +69,9 @@ export function DotMark({
 
     const variantClass =
         variant === 'filled'
-            ? 'bg-surface-raised border-(length:--dot-border) shadow-dot'
+            ? // Playing (`ListenDot` sets `data-progress`): the outline becomes the
+              // track its progress fills, so it goes quiet and the shadow rests.
+              'bg-surface-raised border-(length:--dot-border) shadow-dot has-[[data-progress]]:shadow-none has-[[data-progress]]:[--dot-filled-edge:25%]'
             : variant === 'empty'
               ? 'bg-dot-empty border-(length:--dot-border) shadow-dot'
               : variant === 'ring'
@@ -115,7 +117,7 @@ export function DotMark({
             layout={enableLayoutAnim}
             layoutId={layoutId}
             className={cn(
-                'rounded-full relative flex items-center justify-center transition-colors',
+                'group/dot rounded-full relative flex items-center justify-center transition-colors',
                 variantClass,
                 toneBorderClass,
                 className
@@ -134,6 +136,7 @@ export function DotMark({
                         // Always ink-subtle: terracotta at /70 is ~2:1, and this
                         // is real text, not decoration.
                         'text-ink-subtle',
+                        'transition-opacity group-has-[[data-progress]]/dot:opacity-0',
                         labelPosClass
                     )}
                 >
