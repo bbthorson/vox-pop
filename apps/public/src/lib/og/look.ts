@@ -51,8 +51,8 @@ export const HOUSE_LOOK: CardLook = {
 export function cardLook(skin: Skin | null): CardLook {
     if (!skin) return HOUSE_LOOK;
     const colors = skinColors(skin.light, skin.lines);
-    const heading = SKIN_FONTS[skin.fonts.heading].card;
-    const body = SKIN_FONTS[skin.fonts.body].card;
+    const heading = SKIN_FONTS.heading[skin.fonts.heading].card;
+    const body = SKIN_FONTS.body[skin.fonts.body].card;
     return {
         paper: colors.background,
         fill: colors.primary,
@@ -67,8 +67,8 @@ export function cardLook(skin: Skin | null): CardLook {
         headingFont: heading.name,
         bodyFont: body.name,
         fonts: [
-            { name: heading.name, path: heading.heading, weight: 700 },
-            { name: body.name, path: body.body, weight: 400 },
+            { name: heading.name, path: heading.path, weight: 700 },
+            { name: body.name, path: body.path, weight: 400 },
         ],
     };
 }

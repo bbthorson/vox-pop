@@ -118,10 +118,13 @@ export function PromptWords({
     title,
     description,
     captions,
+    transcript = true,
 }: {
     title: string;
     description: string | null | undefined;
     captions: PromptCaptions;
+    /** Offer "Read it" under the words. */
+    transcript?: boolean;
 }) {
     // `hero`: a lower floor than the default, because the title shares one
     // viewport with two dots and a footer. A long one steps down (`heroSizeFor`).
@@ -163,7 +166,7 @@ export function PromptWords({
                     </p>
                 </div>
             </div>
-            <ReadIt title={title} text={captions.fullText} />
+            {transcript && <ReadIt title={title} text={captions.fullText} />}
         </>
     );
 }

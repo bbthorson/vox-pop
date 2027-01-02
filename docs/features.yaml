@@ -86,9 +86,26 @@
   paid: false
   ties_into: [capture.web-recording, capture.embed-widget, identity.public-profile]
   note: >-
-    One skin per creator, chosen from the ones we ship. Making your own is not
-    built. Organization pages keep the house look: branding them belongs to org
+    One skin per creator, chosen from the ones we ship. The skin maker
+    (capture.skin-maker) can design others, but no page can wear one yet.
+    Organization pages keep the house look: branding them belongs to org
     white-label (specs/open-core-placement.md).
+
+- id: capture.skin-maker
+  name: Skin maker
+  description: A page with no sign-in for designing a skin and taking it away as a link or a file.
+  layer: client
+  surfaces:
+    - apps/public/src/pages/skins.astro
+    - apps/public/src/components/skins/SkinMaker.tsx
+    - apps/public/src/lib/skin-link.ts
+  status: shipped
+  paid: false
+  ties_into: [capture.page-skin]
+  note: >-
+    At voxpop.audio/skins, unlisted. Nothing is stored: the skin lives in the
+    link's fragment. The plan is for skins to live in the creator's own PDS, and
+    for pages to wear them from there.
 
 - id: capture.embed-branding
   name: Embed widget branding
