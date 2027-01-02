@@ -4,8 +4,7 @@ import { serverProxy } from '@vox-pop/bff-client/server-proxy';
 import { rateLimit, RATE_LIMITS } from '@vox-pop/bff-client/rate-limit';
 import { reportError } from 'shared/observability/report-error';
 import { promptCard, fallbackCard } from '@/lib/og/cards';
-import { cardLook, type CardLook } from '@/lib/og/look';
-import { findSkin } from '@vox-pop/design-tokens/skins';
+import { HOUSE_LOOK, skinLook } from '@/lib/og/look';
 import { assetFetcherFor, renderOrFallback } from '@/lib/og/render-card';
 import { normalizeHandle } from '@/lib/og/handle';
 import { inlineAvatar } from '@/lib/og/avatar';
@@ -29,15 +28,13 @@ export const GET: APIRoute = async ({ params, url, request }) => {
     const promptId = params.promptId || '';
     const fetchAsset = assetFetcherFor(url.origin, env);
 
-    // The page's `?skin=`, which it repeats on its `og:image`.
-    const look = cardLook(findSkin(url.searchParams.get('skin')));
-
-    const node = await buildCard(handle, promptId, look).catch((err) => {
+    const preview = url.searchParams.get('skin');
+    const { node, look } = await buildCard(handle, promptId, preview).catch((err) => {
         reportError(err instanceof Error ? err : new Error(String(err)), {
             source: 'og-prompt-card',
             path: url.pathname,
         });
-        return fallbackCard();
+        return FALLBACK;
     });
 
     return renderOrFallback(node, fetchAsset, url.origin, (err) => {
@@ -48,20 +45,23 @@ export const GET: APIRoute = async ({ params, url, request }) => {
     }, look.fonts);
 };
 
-async function buildCard(handle: string, promptId: string, look: CardLook) {
-    if (!isPlausibleHandle(handle) || !isPlausiblePromptId(promptId)) return fallbackCard();
+/** The fallback card never wears a skin: it is drawn when we don't know whose page this is. */
+const FALLBACK = { node: fallbackCard(), look: HOUSE_LOOK };
+
+async function buildCard(handle: string, promptId: string, preview: string | null) {
+    if (!isPlausibleHandle(handle) || !isPlausiblePromptId(promptId)) return FALLBACK;
 
     const [prompt, resolution] = await Promise.all([
         serverProxy.prompts.getCachedPromptData(promptId),
         serverProxy.feeds.getCachedHandleResolution(handle),
     ]);
-    if (!prompt || !resolution) return fallbackCard();
+    if (!prompt || !resolution) return FALLBACK;
 
     // Mirror the page's ownership check: a prompt id is global, so
     // `/@someone-else/{promptId}` must not render a card for a prompt that
     // handle doesn't own — otherwise the card becomes a way to attribute
     // anyone's prompt to anyone's profile.
-    if (!promptBelongsTo(resolution, prompt)) return fallbackCard();
+    if (!promptBelongsTo(resolution, prompt)) return FALLBACK;
 
     const cardHandle = canonicalHandle(resolution, handle);
 
@@ -75,7 +75,8 @@ async function buildCard(handle: string, promptId: string, look: CardLook) {
             ? resolution.profile.avatarUrl
             : resolution.org.record.avatarUrl;
 
-    return promptCard({
+    const look = skinLook(resolution, preview);
+    const node = promptCard({
         title: prompt.record.title,
         handle: cardHandle,
         avatarDataUri: await inlineAvatar(avatarUrl ?? null),
@@ -84,4 +85,5 @@ async function buildCard(handle: string, promptId: string, look: CardLook) {
         replyCount: prompt.replyCount,
         look,
     });
+    return { node, look };
 }

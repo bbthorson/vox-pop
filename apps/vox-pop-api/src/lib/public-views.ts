@@ -62,6 +62,11 @@ export const ProfileViewPublic = z
             .object({ handle: z.string(), did: z.string() })
             .optional()
             .openapi({ description: 'Their Bluesky account. Present only when they chose to show it.' }),
+        skin: z.string().optional().openapi({
+            description:
+                "The look they chose for their pages, such as `field`. Absent for the standard look. Treat an id " +
+                "you don't know as absent: new ones are added over time.",
+        }),
     })
     .openapi('ProfileViewPublic', {
         description: 'A public profile. Email, phone number and account settings are never included.',

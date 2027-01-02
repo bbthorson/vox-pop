@@ -38,6 +38,8 @@ export declare const STATUS: Record<'light' | 'dark', Record<'destructive' | 'su
 
 /** The shipped skin with this id, or null. */
 export declare function findSkin(id: string | null | undefined): Skin | null;
+/** The id of the skin to draw, or null for the house look. A known `preview` beats `saved`; `house` previews no skin. */
+export declare function pickSkin(saved: string | null | undefined, preview?: string | null): string | null;
 /** WCAG contrast ratio between two `#rrggbb` colours. */
 export declare function contrast(a: string, b: string): number;
 /** Every colour a skin's page uses, as `#rrggbb`, keyed by token name. */

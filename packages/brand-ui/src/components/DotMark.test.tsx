@@ -17,6 +17,13 @@ describe('DotMark', () => {
         );
     });
 
+    it('gives an empty dot the same outline and shadow as a filled one, on a sunken face', () => {
+        const filled = classesOf(<DotMark variant="filled" />);
+        const empty = classesOf(<DotMark variant="empty" />);
+        expect(empty).toContain('bg-dot-empty');
+        expect(empty.filter((c) => c !== 'bg-dot-empty')).toEqual(filled.filter((c) => c !== 'bg-surface-raised'));
+    });
+
     it('keeps a ring at full strength, because it means "your turn"', () => {
         expect(classesOf(<DotMark variant="ring" />)).toContain('border-primary-ink');
     });

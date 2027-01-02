@@ -26,6 +26,15 @@ import { httpsUrl } from './records';
  * component types.
  */
 
+/**
+ * The skins a creator can save for their public pages. The skins themselves are
+ * in `packages/design-tokens/src/skins.mjs`; this list is what the API accepts,
+ * kept here so the BFF and mobile don't depend on the design package.
+ * `PageSkinPicker.test.tsx` in apps/web fails if the two differ.
+ */
+export const PageSkinIdSchema = z.enum(['field']);
+export type PageSkinId = z.infer<typeof PageSkinIdSchema>;
+
 // ---------------------------------------------------------------------------
 // Platforms & icons
 // ---------------------------------------------------------------------------
@@ -298,7 +307,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionDescriptor[] = [
     {
         id: 'web-capture',
         label: 'Web & embed',
-        blurb: 'Your hosted prompt pages, embeddable recorder, and widget branding.',
+        blurb: 'Your hosted prompt pages, how they look, and the embeddable recorder.',
         icon: 'globe',
         segment: 'web-capture',
         group: 'inbound',
@@ -323,9 +332,18 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionDescriptor[] = [
                 feature: 'capture.embed-widget',
             },
             {
+                id: 'page-skin',
+                label: 'Page skin',
+                blurb: 'The look of your profile, prompt pages, embeds and share cards.',
+                icon: 'palette',
+                comingSoon: false,
+                platforms: ['web'],
+                feature: 'capture.page-skin',
+            },
+            {
                 id: 'embed-branding',
                 label: 'Widget branding',
-                blurb: 'Match your embedded recorder’s colors, logos, and styling to your site.',
+                blurb: 'Match your embedded recorder to your site with your own colors and logo.',
                 icon: 'palette',
                 comingSoon: true,
                 platforms: ['web'],

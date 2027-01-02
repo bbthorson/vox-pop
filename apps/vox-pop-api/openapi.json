@@ -171,6 +171,10 @@
               "did"
             ],
             "description": "Their Bluesky account. Present only when they chose to show it."
+          },
+          "skin": {
+            "type": "string",
+            "description": "The look they chose for their pages, such as `field`. Absent for the standard look. Treat an id you don't know as absent: new ones are added over time."
           }
         },
         "required": [
@@ -1019,6 +1023,9 @@
           },
           "phoneVerified": {
             "type": "boolean"
+          },
+          "skin": {
+            "type": "string"
           },
           "createdAt": {
             "anyOf": [
@@ -1883,6 +1890,9 @@
           "phoneVerified": {
             "type": "boolean"
           },
+          "skin": {
+            "type": "string"
+          },
           "createdAt": {
             "anyOf": [
               {
@@ -2179,6 +2189,9 @@
           },
           "phoneVerified": {
             "type": "boolean"
+          },
+          "skin": {
+            "type": "string"
           },
           "createdAt": {
             "anyOf": [
@@ -5103,6 +5116,9 @@
                               "phoneVerified": {
                                 "type": "boolean"
                               },
+                              "skin": {
+                                "type": "string"
+                              },
                               "createdAt": {
                                 "anyOf": [
                                   {
@@ -5856,6 +5872,9 @@
                               },
                               "phoneVerified": {
                                 "type": "boolean"
+                              },
+                              "skin": {
+                                "type": "string"
                               },
                               "createdAt": {
                                 "anyOf": [
@@ -26131,6 +26150,16 @@
                       ]
                     },
                     "maxItems": 5
+                  },
+                  "skin": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "enum": [
+                      "field",
+                      null
+                    ]
                   }
                 }
               }
@@ -31585,6 +31614,9 @@
                                 },
                                 "phoneVerified": {
                                   "type": "boolean"
+                                },
+                                "skin": {
+                                  "type": "string"
                                 },
                                 "createdAt": {
                                   "anyOf": [
@@ -49214,6 +49246,9 @@
                               },
                               "phoneVerified": {
                                 "type": "boolean"
+                              },
+                              "skin": {
+                                "type": "string"
                               },
                               "createdAt": {
                                 "anyOf": [

@@ -15,6 +15,7 @@ import {
   APP_HEADER_ROW,
 } from '@vox-pop/ui/config/app-header';
 import { APP_CONFIG } from '@vox-pop/bff-client/config/app';
+import { SiteLogo } from '@/components/layout/SiteLogo';
 import { PublicPageHeaderAction } from '@/components/public/PublicPromptHeaderActions';
 
 /**
@@ -132,18 +133,7 @@ export default function SiteHeader({
               apex and this capture surface are the same origin, so `/` is the
               front door from both. */}
           <a href="/" className={APP_HEADER_BRAND}>
-            {/* The mark was missing here — apps/web's bar has always been
-                mark + wordmark, this one was wordmark alone, so a visitor
-                crossing from the capture surface to the inbox met two
-                different brands. Plain <img>: this component renders under
-                Astro, which has no next/image. */}
-            <img
-              src="/favicon.svg"
-              alt=""
-              width={32}
-              height={32}
-              className={APP_HEADER_BRAND_MARK}
-            />
+            <SiteLogo className={APP_HEADER_BRAND_MARK} />
             <span className={APP_HEADER_BRAND_WORDMARK}>{APP_CONFIG.NAME}</span>
           </a>
 

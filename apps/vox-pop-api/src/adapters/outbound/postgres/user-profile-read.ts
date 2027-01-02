@@ -55,6 +55,7 @@ const UserRowSchema = z.object({
     avatar_url: z.string().nullable(),
     website: z.string().nullable(),
     usage_intent: z.string().nullable(),
+    page_skin: z.string().nullable(),
     links: z.array(z.object({ label: z.string(), url: z.string() })).nullable(),
     phone_ciphertext: z.string().nullable(),
     phone_verified: z.boolean().optional(),
@@ -126,6 +127,7 @@ async function rowToProfile(row: UserRow): Promise<ProfileView> {
         avatarUrl: row.avatar_url,
         website: row.website,
         usageIntent: row.usage_intent,
+        skin: nullToUndefined(row.page_skin),
         links: nullToUndefined(row.links),
         phoneNumber,
         ...(row.phone_verified === false ? { phoneVerified: false } : {}),
@@ -167,7 +169,7 @@ async function rowToProfile(row: UserRow): Promise<ProfileView> {
 export async function loadUserProfile(uid: string): Promise<ProfileView | null> {
     if (!uid || !uid.trim()) return null;
     const rows = parseUserRows(await getSql()`
-        SELECT uid, handle, display_name, bio, avatar_url, website, usage_intent, links,
+        SELECT uid, handle, display_name, bio, avatar_url, website, usage_intent, page_skin, links,
                phone_ciphertext, phone_verified, bluesky_handle, bluesky_did,
                is_verified, stats_followers, stats_following, stats_prompts, tier,
                new_replier_count, unread_reply_count, last_seen_at, created_at
@@ -192,7 +194,7 @@ export async function loadUserProfiles(uids: string[]): Promise<Map<string, Prof
     if (uniqueIds.length === 0) return result;
 
     const rows = parseUserRows(await getSql()`
-        SELECT uid, handle, display_name, bio, avatar_url, website, usage_intent, links,
+        SELECT uid, handle, display_name, bio, avatar_url, website, usage_intent, page_skin, links,
                phone_ciphertext, phone_verified, bluesky_handle, bluesky_did,
                is_verified, stats_followers, stats_following, stats_prompts, tier,
                new_replier_count, unread_reply_count, last_seen_at, created_at

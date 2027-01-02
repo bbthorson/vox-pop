@@ -52,7 +52,9 @@
     --dot-border: 2px;
     /* The ghost (quiescent) dot. */
     --dot-border-quiet: 1px;
-    /* Strength of a filled dot's outline. Rings are always full strength. */
+    /* The face of a recorder's dot before there is audio in it. */
+    --dot-empty: var(--surface-sunken);
+    /* Strength of a filled or empty dot's outline. Rings are always full strength. */
     --dot-filled-edge: 30%;
     --shadow-dot: var(--shadow-editorial);
     /* The record, stop and send buttons. Their edge is `--control-fill-border`. */

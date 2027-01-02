@@ -47,6 +47,12 @@ describe('loadUserProfile', () => {
         expect(await read.loadUserProfile('   ')).toBeNull();
     });
 
+    it('reads the saved skin, and leaves it out when there is none', async () => {
+        await setColumns('u-1', { page_skin: 'field' });
+        expect((await read.loadUserProfile('u-1'))?.skin).toBe('field');
+        expect((await read.loadUserProfile('u-2'))?.skin).toBeUndefined();
+    });
+
     it('maps the columns a caller actually sees', async () => {
         await setColumns('u-1', {
             handle: 'brad',

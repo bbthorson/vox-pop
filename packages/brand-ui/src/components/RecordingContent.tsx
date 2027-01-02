@@ -109,7 +109,7 @@ interface RecordingContentProps {
  * than wrapping it). That ownership is the whole point: the `review`-phase
  * action buttons (discard / accept) render as absolutely-positioned flanks
  * OUTSIDE the dot's `overflow-hidden` circle, so we never get the cramped
- * "three buttons inside the dot" layout. The dot is a `ring` while empty and
+ * "three buttons inside the dot" layout. The dot is `empty` at first and
  * fills to `filled` once a recording exists — matching ReplyDot.
  */
 export function RecordingContent({
@@ -315,9 +315,9 @@ export function RecordingContent({
     // Fill the dot once something is recorded; ring while empty (ReplyDot parity).
     // Keyed on `isReview` too, not just the `audioBlob` prop: phase flips to
     // 'review' synchronously on record-complete while the blob propagates from
-    // the parent on the next render, so reading the prop alone flickers 'ring'
+    // the parent on the next render, so reading the prop alone flickers 'empty'
     // for one frame.
-    const effectiveDotVariant: DotMarkVariant = audioBlob || isReview ? 'filled' : 'ring';
+    const effectiveDotVariant: DotMarkVariant = audioBlob || isReview ? 'filled' : 'empty';
     // Flank distance from center: half the *shrunken* dot radius + gap. dotSize
     // is the un-scaled measured diameter, so apply the scale here.
     const flankOffset = (dotSize * REVIEW_DOT_SCALE) / 2 + REVIEW_FLANK_GAP;

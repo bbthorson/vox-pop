@@ -9,13 +9,18 @@ describe('applySkin', () => {
     });
 
     it('dresses the page in a skin we ship', () => {
-        applySkin('field');
+        applySkin('field', null);
         expect(document.documentElement.dataset.skin).toBe('');
         expect(document.querySelector('style')?.textContent).toContain('html[data-skin]');
     });
 
+    it('lets a preview override the saved skin', () => {
+        applySkin('field', 'house');
+        expect(document.documentElement.dataset.skin).toBeUndefined();
+    });
+
     it('leaves the house look alone for an unknown name', () => {
-        applySkin('constructor');
+        applySkin('constructor', null);
         expect(document.documentElement.dataset.skin).toBeUndefined();
         expect(document.querySelector('style')).toBeNull();
     });

@@ -52,6 +52,12 @@ export const ProfileViewBasicSchema = z.object({
      * (`specs/future/atproto-first-replies.md` § 3.2). Omitted when verified.
      */
     phoneVerified: z.boolean().optional(),
+    /**
+     * The skin this creator's public pages wear; absent is the house look. A
+     * plain string, not the enum writes are held to, so an id this client
+     * doesn't know falls back to the house look instead of failing the read.
+     */
+    skin: z.string().optional(),
     createdAt: TimestampSchema.optional(),
 });
 export type ProfileViewBasic = z.infer<typeof ProfileViewBasicSchema>;
@@ -78,13 +84,14 @@ export function toProfileViewBasic(profile: {
     stats?: { followers: number; following: number; prompts: number };
     badges?: string[];
     isVerified?: boolean;
+    skin?: string;
     createdAt?: unknown;
 }): ProfileViewBasic {
-    const { id, handle, displayName, avatarUrl, bio, website, links, bluesky, stats, badges, isVerified, createdAt } = profile;
+    const { id, handle, displayName, avatarUrl, bio, website, links, bluesky, stats, badges, isVerified, skin, createdAt } = profile;
     return {
         id, handle, displayName, avatarUrl, bio, website, links,
         bluesky,
-        stats, badges, isVerified, createdAt,
+        stats, badges, isVerified, skin, createdAt,
     } as ProfileViewBasic;
 }
 

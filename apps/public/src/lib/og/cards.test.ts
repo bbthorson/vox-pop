@@ -76,6 +76,12 @@ describe('OG cards', () => {
         await expectPng('prompt-field', png);
     }, 30_000);
 
+    it('renders a profile card in a skin', async () => {
+        const look = cardLook(findSkin('field'));
+        const node = profileCard({ displayName: 'Brad Thorson', handle: 'bradthorson', bio: 'Making podcasts.', initials: 'BT', promptCount: 3, look });
+        await expectPng('profile-field', await renderCard(node, fetchAsset, look.fonts));
+    }, 30_000);
+
     it('renders a prompt card', async () => {
         await expectCard(
             'prompt',

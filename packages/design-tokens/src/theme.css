@@ -53,6 +53,7 @@
   --color-ink-subtle: hsl(var(--ink-subtle));
   --color-surface-raised: hsl(var(--surface-raised));
   --color-surface-sunken: hsl(var(--surface-sunken));
+  --color-dot-empty: hsl(var(--dot-empty));
   --color-overlay: hsl(var(--overlay));
   --color-overlay-foreground: hsl(var(--overlay-foreground));
   --color-rule: hsl(var(--rule));

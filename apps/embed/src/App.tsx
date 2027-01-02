@@ -30,6 +30,18 @@ function parseRoute(pathname: string): { handle: string; promptId: string } | nu
     }
 }
 
+/**
+ * Put on the creator's skin, or the one `?skin=` previews. Awaited before the
+ * prompt shows, so the house look never flashes first. The code and fonts are in
+ * their own chunk, so a creator with no skin costs the host page nothing; if it
+ * fails to load, the embed works in the house look.
+ */
+async function dress(saved: string | null | undefined): Promise<void> {
+    const preview = new URLSearchParams(window.location.search).get('skin');
+    if (!saved && !preview) return;
+    await import('./lib/skin').then(({ applySkin }) => applySkin(saved, preview)).catch(() => {});
+}
+
 type State =
     | { phase: 'loading' }
     | { phase: 'error'; message: string }
@@ -59,6 +71,8 @@ export function App() {
                     route.promptId,
                     controller.signal,
                 );
+                await dress(user.skin);
+                if (controller.signal.aborted) return;
                 setState({ phase: 'ready', user, prompt });
             } catch (err: unknown) {
                 if (err instanceof Error && err.name === 'AbortError') return;

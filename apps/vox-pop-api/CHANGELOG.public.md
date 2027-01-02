@@ -18,6 +18,17 @@ contract is `0.x`:
 At `1.0` the contract moves to strict semver. Breaking items are marked
 **BREAKING**. The URL major (`/api/v1`) is unchanged by every entry below.
 
+## [0.5.2] — 2027-01-02
+
+Creators can choose a look for their public pages. A patch bump: one additive
+optional response field.
+
+### Added
+
+- `ProfileView.skin`: optional id of the skin the creator's pages wear. Absent means
+  the standard Vox Pop look. Expect new ids over time, and treat one you don't know
+  as absent.
+
 ## [0.5.1] — 2026-12-20
 
 Added the optional `blueskyPost` field to public prompt views when the creator has

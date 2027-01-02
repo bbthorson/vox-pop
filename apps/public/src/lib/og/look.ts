@@ -1,16 +1,20 @@
 import { BRAND_COLORS, BRAND_FONTS } from '@vox-pop/ui/config/brand';
-import { SKIN_FONTS, skinColors, type Skin } from '@vox-pop/design-tokens/skins';
+import type { HandleResolution } from 'shared/types/views';
+import { SKIN_FONTS, findSkin, pickSkin, skinColors, type Skin } from '@vox-pop/design-tokens/skins';
 
 /** What a card is drawn with: the house look, or a skin's. */
 export interface CardLook {
     paper: string;
-    /** The listen dot and the brand tile's neighbours: a fill with `onFill` on it. */
+    /** The listen dot: a fill with `onFill` on it. */
     fill: string;
     onFill: string;
     /** The accent drawn on paper: the reply ring, the handle. */
     accentInk: string;
     ink: string;
     inkMuted: string;
+    /** The app tile's fill and dots. */
+    logo: string;
+    onLogo: string;
     /** The filled dot's edge, when the skin outlines its shapes. */
     outline: string | null;
     /** The filled dot's hard shadow. */
@@ -34,6 +38,8 @@ export const HOUSE_LOOK: CardLook = {
     accentInk: BRAND_COLORS.primary,
     ink: BRAND_COLORS.ink,
     inkMuted: BRAND_COLORS.inkMuted,
+    logo: BRAND_COLORS.primary,
+    onLogo: BRAND_COLORS.textLight,
     outline: null,
     shadow: null,
     headingFont: BRAND_FONTS.heading,
@@ -54,6 +60,8 @@ export function cardLook(skin: Skin | null): CardLook {
         accentInk: colors['primary-ink'],
         ink: colors.foreground,
         inkMuted: colors['muted-foreground'],
+        logo: colors.primary,
+        onLogo: colors['primary-foreground'],
         outline: skin.lines === 'ink' ? colors['ink-strong'] : null,
         shadow: skin.depth === 'offset' ? `8px 8px 0 ${colors['ink-strong']}` : null,
         headingFont: heading.name,
@@ -63,4 +71,10 @@ export function cardLook(skin: Skin | null): CardLook {
             { name: body.name, path: body.body, weight: 400 },
         ],
     };
+}
+
+/** The look of a page's card: the creator's skin, or the page's `?skin=` preview. Orgs keep the house look. */
+export function skinLook(resolution: HandleResolution, preview: string | null): CardLook {
+    if (resolution.type !== 'user') return HOUSE_LOOK;
+    return cardLook(findSkin(pickSkin(resolution.profile.skin, preview)));
 }
