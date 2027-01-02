@@ -5,7 +5,7 @@ import FocusCard from '@/components/layout/FocusCard';
 import { getSettingsSection } from 'shared/types/settings';
 
 /**
- * Web & embed — hosted pages and their skin, embeddable recorder snippet, and upcoming widget
+ * Web & embed — hosted pages and their page theme, embeddable recorder snippet, and upcoming widget
  * branding controls.
  */
 export default async function WebCaptureSettingsPage() {
@@ -15,7 +15,7 @@ export default async function WebCaptureSettingsPage() {
   return (
     <FocusCard size="compact">
       <SettingsSectionShell title={section.label} description={section.blurb}>
-        <WebCaptureSettings handle={profile.handle ?? null} skin={profile.skin ?? null} />
+        <WebCaptureSettings handle={profile.handle ?? null} theme={profile.skin ?? null} />
       </SettingsSectionShell>
     </FocusCard>
   );

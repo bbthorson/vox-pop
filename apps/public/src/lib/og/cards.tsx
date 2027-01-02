@@ -32,7 +32,7 @@ import { HOUSE_LOOK, type CardLook } from '@/lib/og/look';
  * video (`apps/web/src/lib/share-video/draw.ts`) uses the same palette, so the
  * unfurl, the video and the page read as one surface.
  *
- * The prompt and profile cards are the exception: their pages can wear a skin,
+ * The prompt and profile cards are the exception: their pages can wear a page theme,
  * so they take a `look` and match, logo included.
  */
 
@@ -240,7 +240,7 @@ interface PromptCardInput {
     durationMs?: number | null;
     /** Replies so far, from the prompt read the route already makes. */
     replyCount?: number | null;
-    /** The page's skin, as a card look. The house look when omitted. */
+    /** The page theme, as a card look. The house look when omitted. */
     look?: CardLook;
 }
 
@@ -478,7 +478,7 @@ interface ProfileCardInput {
     /** Inlined avatar as a data URI, or null to fall back to initials. */
     avatarDataUri?: string | null;
     promptCount?: number;
-    /** The page's skin, as a card look. The house look when omitted. */
+    /** The page theme, as a card look. The house look when omitted. */
     look?: CardLook;
 }
 

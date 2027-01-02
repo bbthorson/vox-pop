@@ -50,9 +50,9 @@
       "types": "./src/shape-names.d.ts",
       "default": "./src/shape-names.mjs"
     },
-    "./skins": {
-      "types": "./src/skins.d.ts",
-      "default": "./src/skins.mjs"
+    "./page-themes": {
+      "types": "./src/page-themes.d.ts",
+      "default": "./src/page-themes.mjs"
     }
   },
   "files": [
@@ -67,14 +67,14 @@
     "src/font-sizes.d.ts",
     "src/shape-names.mjs",
     "src/shape-names.d.ts",
-    "src/skins.mjs",
-    "src/skins.d.ts"
+    "src/page-themes.mjs",
+    "src/page-themes.d.ts"
   ],
   "scripts": {
     "build": "tsc",
     "watch": "tsc --watch --preserveWatchOutput",
     "typecheck": "tsc --noEmit",
-    "test": "node --test tokens.lockstep.test.mjs skins.test.mjs",
+    "test": "node --test tokens.lockstep.test.mjs page-themes.test.mjs",
     "test:spec": "node --test spec-header.test.mjs",
     "lint": "eslint .",
     "prepare": "if command -v tsc >/dev/null 2>&1; then tsc; fi"

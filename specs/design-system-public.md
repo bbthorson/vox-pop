@@ -204,6 +204,6 @@ says what the screen shows rather than that it is a screenshot.
 - **Don't** hardcode hex colors. There is one coral, `--primary`, defined in `packages/design-tokens/src/tokens.ts`; editorial reads the same value as the workspace. Surfaces with no CSS cascade (OG images, the manifest) take its hex conversions from `BRAND_COLORS` in `packages/ui/src/config/brand.ts`, which `brand.test.ts` checks against the tokens.
 - **Don't** mix editorial and workspace in a single page. If a surface is ambiguous (onboarding, growth marketing), decide the register first and commit.
 - **Don't** delete `ListenDot` / `ReplyDot` — the standalone embed and the dashboard's `AudioDot` still depend on them.
-- **Do** build a framed box from `PLATE_CLASS`, `PLATE_RAISED_CLASS` or `PLATE_GRID_CLASS` (`@vox-pop/design-tokens/classes`), rather than hardcoding corners, edge and shadow. They follow the register and the skin.
+- **Do** build a framed box from `PLATE_CLASS`, `PLATE_RAISED_CLASS` or `PLATE_GRID_CLASS` (`@vox-pop/design-tokens/classes`), rather than hardcoding corners, edge and shadow. They follow the register and the page theme.
 - **Don't** square off a control to match a squared plate. Controls keep their radius in every register; that contrast is the point, not an oversight.
 - **Don't** reach for `font-mono` as a body face, or on the capture surface. It is the marketing register's meta layer.

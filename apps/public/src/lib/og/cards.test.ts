@@ -4,7 +4,7 @@ import { describe, it, expect } from 'vitest';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { renderCard, CARD_SIZE, type AssetFetcher } from './render-card';
-import { findSkin } from '@vox-pop/design-tokens/skins';
+import { findTheme } from '@vox-pop/design-tokens/page-themes';
 import { cardLook } from './look';
 import { promptCard, profileCard, fallbackCard, formatDuration, promptMetaLine } from './cards';
 
@@ -66,8 +66,8 @@ describe('OG cards', () => {
         expect(source.includes('AGFzbQ')).toBe(false);
     });
 
-    it('renders a prompt card in a skin, with its own faces', async () => {
-        const look = cardLook(findSkin('field'));
+    it('renders a prompt card in a page theme, with its own faces', async () => {
+        const look = cardLook(findTheme('field'));
         const png = await renderCard(
             promptCard({ title: 'What was the moment you knew you had to leave?', handle: 'bradthorson', durationMs: 12_000, look }),
             fetchAsset,
@@ -76,8 +76,8 @@ describe('OG cards', () => {
         await expectPng('prompt-field', png);
     }, 30_000);
 
-    it('renders a profile card in a skin', async () => {
-        const look = cardLook(findSkin('field'));
+    it('renders a profile card in a page theme', async () => {
+        const look = cardLook(findTheme('field'));
         const node = profileCard({ displayName: 'Brad Thorson', handle: 'bradthorson', bio: 'Making podcasts.', initials: 'BT', promptCount: 3, look });
         await expectPng('profile-field', await renderCard(node, fetchAsset, look.fonts));
     }, 30_000);

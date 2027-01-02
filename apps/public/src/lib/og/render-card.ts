@@ -114,8 +114,8 @@ function fetchFont(fetchAsset: AssetFetcher, path: string): Promise<ArrayBuffer>
 }
 
 /**
- * The house faces always load, even for a skinned card: satori falls back to
- * them for any script the skin's own faces don't cover.
+ * The house faces always load, even for a themed card: satori falls back to
+ * them for any script the page theme's own faces don't cover.
  */
 function loadFonts(fetchAsset: AssetFetcher, extra: CardFont[]): Promise<SatoriOptions['fonts']> {
     return Promise.all(

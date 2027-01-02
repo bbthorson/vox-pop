@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { ConflictError, NotFoundError } from 'shared/errors';
-import type { PageSkinId } from 'shared/types/settings';
+import type { PageThemeId } from 'shared/types/settings';
 import { getPool, getSql } from '../../../lib/neon.js';
 import { parseRows, UidRowSchema } from '../../../lib/sql-rows.js';
 import { logger } from '../../../lib/logger.js';
@@ -77,7 +77,7 @@ export interface ProfileWriteDto {
     avatarUrl?: string | null;
     website?: string | null;
     usageIntent?: string | null;
-    skin?: PageSkinId | null;
+    skin?: PageThemeId | null;
     links?: { label: string; url: string }[];
     /**
      * Linked AT Proto identity. Written in the same transaction as the handle

@@ -16,7 +16,7 @@ import { cn } from '../../lib/utils';
 const FILLED_DISABLED =
   "[&:disabled:not([aria-busy=true])]:bg-muted [&:disabled:not([aria-busy=true])]:text-muted-foreground [&:disabled:not([aria-busy=true])]:shadow-none [&:disabled:not([aria-busy=true])]:opacity-100"
 
-/** A filled button's edge. Zero wide today; a skin can outline its buttons. */
+/** A filled button's edge. Zero wide today; a page theme can outline its buttons. */
 const FILLED_EDGE = "border-(length:--control-fill-border) border-ink-strong"
 
 /** Rise on hover, settle on press. Distances are shape tokens. */
@@ -72,7 +72,7 @@ export interface ButtonProps
 
 /**
  * The shared action control. Its corners, edges, shadows and movement are the
- * shape tokens in `@vox-pop/design-tokens/shape.css`, so a skin restyles every
+ * shape tokens in `@vox-pop/design-tokens/shape.css`, so a page theme restyles every
  * button at once. Do not square one off with a class to match a squared plate
  * under `.register-marketing`: a control stays a rounded control.
  *

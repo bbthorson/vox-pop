@@ -6,7 +6,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: () => {} }) }))
 
 describe('WebCaptureSettings', () => {
   it('renders hosted page URL, embed snippet, and coming-soon widget branding', () => {
-    render(<WebCaptureSettings handle="alice" skin={null} />);
+    render(<WebCaptureSettings handle="alice" theme={null} />);
     expect(screen.getByText('Hosted pages')).toBeDefined();
     expect(screen.getByText(/\/@alice$/)).toBeDefined();
     expect(screen.getByText('Embed widget')).toBeDefined();
@@ -17,7 +17,7 @@ describe('WebCaptureSettings', () => {
   });
 
   it('prompts the user to set a handle when none is configured', () => {
-    render(<WebCaptureSettings handle={null} skin={null} />);
+    render(<WebCaptureSettings handle={null} theme={null} />);
     expect(screen.getByText(/Public profile/)).toBeDefined();
   });
 });

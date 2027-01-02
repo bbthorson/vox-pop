@@ -7,12 +7,12 @@ import { ExternalLink } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@vox-pop/ui/lib/utils';
 import { darkEditorialTokens, editorialTokens, type TokenSet } from '@vox-pop/design-tokens/tokens';
-import { SKINS, SKIN_FONTS, findSkin, skinColors, type Skin, type SkinPalette } from '@vox-pop/design-tokens/skins';
+import { PAGE_THEMES, THEME_FONTS, findTheme, themeColors, type PageTheme, type ThemePalette } from '@vox-pop/design-tokens/page-themes';
 import { useAuthenticatedApi } from '@vox-pop/web-auth/components/auth/use-authenticated-api';
-import { PageSkinIdSchema, type PageSkinId, type SettingsItemDescriptor } from 'shared/types/settings';
+import { PageThemeIdSchema, type PageThemeId, type SettingsItemDescriptor } from 'shared/types/settings';
 import { publicPageUrl } from './primitives';
 
-/** What a preview is drawn with. CSS colours, so the house look and a skin can share it. */
+/** What a preview is drawn with. CSS colours, so the house look and a page theme can share it. */
 interface PreviewLook {
   paper: string;
   surface: string;
@@ -39,9 +39,9 @@ function houseLook(tokens: TokenSet): PreviewLook {
   };
 }
 
-function skinLook(skin: Skin, palette: SkinPalette): PreviewLook {
-  const colors = skinColors(palette, skin.lines);
-  const font = SKIN_FONTS.heading[skin.fonts.heading];
+function themeLook(theme: PageTheme, palette: ThemePalette): PreviewLook {
+  const colors = themeColors(palette, theme.lines);
+  const font = THEME_FONTS.heading[theme.fonts.heading];
   return {
     paper: colors.background,
     surface: colors.card,
@@ -50,14 +50,14 @@ function skinLook(skin: Skin, palette: SkinPalette): PreviewLook {
     onAccent: colors['primary-foreground'],
     accentInk: colors['primary-ink'],
     border: `2px solid ${colors['primary-ink']}`,
-    shadow: skin.depth === 'offset' ? `3px 3px 0 ${colors['primary-ink']}` : undefined,
+    shadow: theme.depth === 'offset' ? `3px 3px 0 ${colors['primary-ink']}` : undefined,
     heading: { fontFamily: font.family, fontVariationSettings: font.variation },
   };
 }
 
 interface Option {
   /** What is saved; `null` is the house look. */
-  id: PageSkinId | null;
+  id: PageThemeId | null;
   name: string;
   light: PreviewLook;
   dark: PreviewLook;
@@ -65,29 +65,29 @@ interface Option {
 
 const OPTIONS: readonly Option[] = [
   { id: null, name: 'Classic', light: houseLook(editorialTokens), dark: houseLook(darkEditorialTokens) },
-  ...PageSkinIdSchema.options.map((id) => {
-    const skin = SKINS[id];
-    return { id, name: skin.name, light: skinLook(skin, skin.light), dark: skinLook(skin, skin.dark ?? skin.light) };
+  ...PageThemeIdSchema.options.map((id) => {
+    const theme = PAGE_THEMES[id];
+    return { id, name: theme.name, light: themeLook(theme, theme.light), dark: themeLook(theme, theme.dark ?? theme.light) };
   }),
 ];
 
 /**
- * Page skin: one look for everything this creator publishes. Choosing one saves
+ * Page theme: one look for everything this creator publishes. Choosing one saves
  * it straight away, so there is no second button to miss.
  */
-export function PageSkinPicker({
+export function PageThemePicker({
   item,
   handle,
-  initialSkin,
+  initialTheme,
 }: {
   item: SettingsItemDescriptor;
   handle: string | null;
-  initialSkin: string | null;
+  initialTheme: string | null;
 }) {
   const api = useAuthenticatedApi();
   const router = useRouter();
-  // A skin we no longer ship shows visitors the house look, so show that here.
-  const [selected, setSelected] = useState<string | null>(findSkin(initialSkin) ? initialSkin : null);
+  // A page theme we no longer ship shows visitors the house look, so show that here.
+  const [selected, setSelected] = useState<string | null>(findTheme(initialTheme) ? initialTheme : null);
   const [saving, setSaving] = useState(false);
 
   const choose = async (option: Option) => {
@@ -100,7 +100,7 @@ export function PageSkinPicker({
       router.refresh();
     } catch {
       setSelected(previous);
-      toast.error('Could not save your skin. Try again.');
+      toast.error('Could not save your theme. Try again.');
     } finally {
       setSaving(false);
     }
@@ -122,13 +122,13 @@ export function PageSkinPicker({
               )}
             >
               <span className="flex" aria-hidden="true">
-                <SkinPreview look={option.light} />
-                <SkinPreview look={option.dark} />
+                <ThemePreview look={option.light} />
+                <ThemePreview look={option.dark} />
               </span>
               <span className="flex items-center gap-2 border-t border-border bg-background px-3 py-2 text-sm font-medium text-foreground">
                 <input
                   type="radio"
-                  name="page-skin"
+                  name="page-theme"
                   className="accent-primary outline-none"
                   checked={selected === option.id}
                   onChange={() => choose(option)}
@@ -138,7 +138,7 @@ export function PageSkinPicker({
             </label>
             {handle && (
               <a
-                href={`${publicPageUrl(handle)}?skin=${option.id ?? 'house'}`}
+                href={`${publicPageUrl(handle)}?theme=${option.id ?? 'house'}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
@@ -156,7 +156,7 @@ export function PageSkinPicker({
 }
 
 /** The prompt page in miniature: the listen dot, a question, the reply dot. */
-function SkinPreview({ look }: { look: PreviewLook }) {
+function ThemePreview({ look }: { look: PreviewLook }) {
   const dot = 'flex h-9 w-9 shrink-0 items-center justify-center rounded-full';
   return (
     <span className="flex flex-1 flex-col items-center gap-2 px-2 py-4" style={{ backgroundColor: look.paper }}>

@@ -11,13 +11,13 @@ import {
     DotPair,
     MotionProviderMax,
 } from '@vox-pop/brand-ui';
-import { skinCss, type Skin } from '@vox-pop/design-tokens/skins';
+import { themeCss, type PageTheme } from '@vox-pop/design-tokens/page-themes';
 import { Button } from '@vox-pop/ui/components/ui/button';
 import { Card, CardContent } from '@vox-pop/ui/components/ui/card';
 import { SiteLogo } from '@/components/layout/SiteLogo';
 import { PromptWords, usePromptCaptions } from '@/components/public/PromptCaption';
 
-const PREVIEW_ID = 'skin-preview';
+const PREVIEW_ID = 'theme-preview';
 
 /** A made-up recording, `[word, loudness 0 to 1]`, so captions show their range. */
 const SAMPLE: readonly (readonly [string, number])[] = [
@@ -59,11 +59,11 @@ function silentWav(ms: number): Blob {
 }
 
 /**
- * A prompt page in a box, wearing `skin`. It is built from the page's own parts,
+ * A prompt page in a box, wearing `theme`. It is built from the page's own parts,
  * so it can't drift from what visitors see.
  */
-export function SkinPreview({ skin }: { skin: Skin }) {
-    const css = useMemo(() => skinCss(skin, `#${PREVIEW_ID}`), [skin]);
+export function ThemePreview({ theme }: { theme: PageTheme }) {
+    const css = useMemo(() => themeCss(theme, `#${PREVIEW_ID}`), [theme]);
     const captions = usePromptCaptions(SEGMENTS, PEAKS);
     const [audioUrl, setAudioUrl] = useState<string>();
     useEffect(() => {
@@ -75,7 +75,7 @@ export function SkinPreview({ skin }: { skin: Skin }) {
     return (
         <MotionProviderMax>
             <MotionConfig reducedMotion="user">
-                {/* `skinCss` builds this from checked values only, so it is safe unescaped. */}
+                {/* `themeCss` builds this from checked values only, so it is safe unescaped. */}
                 <style dangerouslySetInnerHTML={{ __html: css }} />
                 <div
                     id={PREVIEW_ID}
@@ -99,7 +99,7 @@ export function SkinPreview({ skin }: { skin: Skin }) {
                                 />
                             }
                             between={
-                                // "Read it" opens outside this box, where the skin doesn't reach.
+                                // "Read it" opens outside this box, where the page theme doesn't reach.
                                 <PromptWords title="What song never gets old?" description={null} captions={captions} transcript={false} />
                             }
                             reply={

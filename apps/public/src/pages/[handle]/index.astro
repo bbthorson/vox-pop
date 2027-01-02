@@ -1,12 +1,12 @@
 ---
 export const prerender = false;
 
-// The faces a skin can name; see the prompt page.
+// The faces a page theme can name; see the prompt page.
 import '@fontsource-variable/archivo/standard.css';
 import type { UserProfileData } from 'shared/types/views';
 import PublicShellLayout from '@/layouts/PublicShellLayout.astro';
 import { serverProxy } from '@vox-pop/bff-client/server-proxy';
-import { findSkin, pickSkin } from '@vox-pop/design-tokens/skins';
+import { findTheme, pickTheme } from '@vox-pop/design-tokens/page-themes';
 import { PublicProfile } from '@/components/public/PublicProfile';
 import { OrgPublicProfile } from '@/components/public/OrgPublicProfile';
 import { NotFoundNotice } from '@/components/public/NotFoundNotice';
@@ -31,8 +31,8 @@ let orgData: Awaited<ReturnType<typeof serverProxy.feeds.getCachedOrgProfileData
 let notFound = false;
 /** Absolute `og:image` — see the prompt page for why it is origin-relative. */
 let ogImage: string | undefined;
-/** The creator's skin, or the `?skin=` preview; see the prompt page. */
-let skinId: string | null = null;
+/** The creator's page theme, or the `?theme=` preview; see the prompt page. */
+let themeId: string | null = null;
 
 const resolution = isPlausibleHandle(handle)
   ? await serverProxy.feeds.getCachedHandleResolution(handle)
@@ -60,8 +60,8 @@ if (!resolution) {
     );
     title = `@${profileUser.handle} | Vox Pop`;
     description = profileUser.bio || `Check out ${profileUser.displayName || '@' + profileUser.handle}'s audio prompts on Vox Pop.`;
-    skinId = pickSkin(profileUser.skin, Astro.url.searchParams.get('skin'));
-    ogImage = new URL(`/og/${profileUser.handle || handle}.png${skinId ? `?skin=${skinId}` : ''}`, Astro.url).href;
+    themeId = pickTheme(profileUser.skin, Astro.url.searchParams.get('theme'));
+    ogImage = new URL(`/og/${profileUser.handle || handle}.png${themeId ? `?theme=${themeId}` : ''}`, Astro.url).href;
   }
 } else {
   orgData = await serverProxy.feeds.getCachedOrgProfileData(resolution.org.record.slug);
@@ -84,7 +84,7 @@ if (notFound) {
 }
 ---
 
-<PublicShellLayout title={title} description={description} ogImage={ogImage} skin={findSkin(skinId)}>
+<PublicShellLayout title={title} description={description} ogImage={ogImage} theme={findTheme(themeId)}>
   {notFound ? (
     <NotFoundNotice client:load />
   ) : profileUser ? (

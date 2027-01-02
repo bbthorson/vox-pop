@@ -30,7 +30,7 @@ import { voicedParts, voiceSegments, type VoicedSegment } from 'shared/utils/voi
  *
  * ## Set the way it was said
  *
- * Where the prompt has levels, louder words are heavier and, in a skin whose
+ * Where the prompt has levels, louder words are heavier and, in a page theme whose
  * font allows it, wider (`shared/utils/voice`, `.voiced`). Without word timings
  * that works a sentence at a time; without levels the cue is plain.
  *

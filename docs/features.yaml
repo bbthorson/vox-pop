@@ -56,7 +56,7 @@
     transcribed and show no captions, until their author asks for one with
     `POST /api/v1/prompts/{postId}/transcribe`: the share video dialog's "Add
     captions" on web, and the Captions section of the prompt screen on mobile.
-    Louder words are set heavier, and wider in a skin whose font allows it. That
+    Louder words are set heavier, and wider in a page theme whose font allows it. That
     needs the prompt's waveform; a word at a time needs word timings, which
     Antiphony records from 2027-01-01, and earlier prompts go by the sentence.
 
@@ -72,39 +72,39 @@
   paid: false
   ties_into: [capture.web-recording]
 
-- id: capture.page-skin
-  name: Page skins
+- id: capture.page-theme
+  name: Page themes
   description: Creators pick a look for their profile, prompt pages, embeds and share cards.
   layer: client
   surfaces:
-    - packages/design-tokens/src/skins.mjs
-    - apps/web/src/components/features/user/settings/PageSkinPicker.tsx
+    - packages/design-tokens/src/page-themes.mjs
+    - apps/web/src/components/features/user/settings/PageThemePicker.tsx
     - apps/public/src/pages/[handle]/[promptId].astro
     - apps/public/src/lib/og/look.ts
-    - apps/embed/src/lib/skin.ts
+    - apps/embed/src/lib/page-theme.ts
   status: shipped
   paid: false
   ties_into: [capture.web-recording, capture.embed-widget, identity.public-profile]
   note: >-
-    One skin per creator, chosen from the ones we ship. The skin maker
-    (capture.skin-maker) can design others, but no page can wear one yet.
+    One page theme per creator, chosen from the ones we ship. The page theme maker
+    (capture.theme-maker) can design others, but no page can wear one yet.
     Organization pages keep the house look: branding them belongs to org
     white-label (specs/open-core-placement.md).
 
-- id: capture.skin-maker
-  name: Skin maker
-  description: A page with no sign-in for designing a skin and taking it away as a link or a file.
+- id: capture.theme-maker
+  name: Page theme maker
+  description: A page with no sign-in for designing a page theme and taking it away as a link or a file.
   layer: client
   surfaces:
-    - apps/public/src/pages/skins.astro
-    - apps/public/src/components/skins/SkinMaker.tsx
-    - apps/public/src/lib/skin-link.ts
+    - apps/public/src/pages/page-themes.astro
+    - apps/public/src/components/page-themes/ThemeMaker.tsx
+    - apps/public/src/lib/theme-link.ts
   status: shipped
   paid: false
-  ties_into: [capture.page-skin]
+  ties_into: [capture.page-theme]
   note: >-
-    At voxpop.audio/skins, unlisted. Nothing is stored: the skin lives in the
-    link's fragment. The plan is for skins to live in the creator's own PDS, and
+    At voxpop.audio/page-themes, unlisted. Nothing is stored: the page theme lives in the
+    link's fragment. The plan is for page themes to live in the creator's own PDS, and
     for pages to wear them from there.
 
 - id: capture.embed-branding

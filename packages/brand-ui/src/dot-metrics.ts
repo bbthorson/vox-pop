@@ -85,7 +85,7 @@ export const DOT_SIZE = {
 
 /**
  * The filled buttons in and beside a dot: record, stop, send. Size and position
- * are the caller's. The edge is the filled Button's, so a skin that outlines its
+ * are the caller's. The edge is the filled Button's, so a page theme that outlines its
  * buttons outlines these too.
  */
 export const DOT_CONTROL_CLASS =
