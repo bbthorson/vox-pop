@@ -78,7 +78,6 @@ const baseMockState = {
   isLoading: false,
   isRecording: false,
   title: '',
-  description: '',
   error: null,
   promptSubmitted: false,
   newPromptId: null,
@@ -93,7 +92,6 @@ const baseMockActions = {
   stopRecording: vi.fn(),
   setAudioBlob: vi.fn(),
   setTitle: vi.fn(),
-  setDescription: vi.fn(),
   handleSubmitPrompt: vi.fn(),
   reset: vi.fn(),
   setAsGreeting: vi.fn(),
@@ -239,7 +237,6 @@ describe('CreatePromptForm', () => {
         ...baseMockState,
         audioBlob: new Blob([''], { type: 'audio/webm' }),
         title: 'Test Title',
-        description: 'Test Description',
       },
       actions: baseMockActions,
     });
@@ -249,7 +246,6 @@ describe('CreatePromptForm', () => {
     });
 
     expect(screen.getByTestId('prompt-title-input')).toBeDefined();
-    expect(screen.getByTestId('prompt-description-input')).toBeDefined();
     expect(screen.getByTestId('prompt-submit-button')).toBeDefined();
   });
 
@@ -279,7 +275,7 @@ describe('CreatePromptForm', () => {
         actions: baseMockActions,
       });
 
-    it('never writes the live transcript into the description', async () => {
+    it('suggests a title from the live transcript', async () => {
       mockGenerateTitle.mockResolvedValue('What are you wondering about?');
       withTitle('');
       await act(async () => {
@@ -288,7 +284,6 @@ describe('CreatePromptForm', () => {
       await act(async () => {
         speechOnFinal?.(LONG_TAKE);
       });
-      expect(baseMockActions.setDescription).not.toHaveBeenCalled();
       expect(baseMockActions.setTitle).toHaveBeenCalledWith('What are you wondering about?');
     });
 

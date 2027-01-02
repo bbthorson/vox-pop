@@ -52,7 +52,6 @@ async function submit(result: { current: ReturnType<typeof usePromptCreation> },
   await act(async () => {
     result.current.actions.setAudioBlob(blob);
     result.current.actions.setTitle('Test Prompt');
-    result.current.actions.setDescription('A description');
   });
   await act(async () => {
     await result.current.actions.handleSubmitPrompt();
@@ -155,7 +154,6 @@ describe('usePromptCreation', () => {
     expect(path).toBe('/prompts');
     expect(body).toMatchObject({
       title: 'Test Prompt',
-      text: 'A description',
       embed: { $type: 'dev.antiphony.embed.audio', audio: mockBlobRef },
     });
     // No legacy fields: `audioUrl` (a storage URL Antiphony can't use) and
@@ -257,7 +255,7 @@ describe('usePromptCreation', () => {
       '/atproto/pds-prompts',
       expect.objectContaining({
         title: 'Test Prompt',
-        text: 'A description',
+        text: '',
         setAsGreeting: true,
       }),
     );

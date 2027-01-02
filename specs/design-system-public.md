@@ -96,13 +96,17 @@ The `ring` variant's stroke is full-strength in every tone (`border-primary-ink`
 
 ### HairlineRipple
 
-The production audio visualizer (`packages/brand-ui/src/components/HairlineRipple.tsx`) — concentric hairline rings spawning at the dot edge on a heartbeat cadence, accelerating/brightening with audio amplitude, honoring `prefers-reduced-motion` (static rings, no RAF). Rendered inside `ListenDot`/`ReplyDot`, and standalone as the dashboard's "now playing" micro-ripple. Replaced `RadialBlob` in PR #563.
+The production audio visualizer (`packages/brand-ui/src/components/HairlineRipple.tsx`) — concentric hairline rings spawning at the dot edge on a heartbeat cadence, accelerating/brightening with audio amplitude, honoring `prefers-reduced-motion` (static rings, no RAF). Rendered around `ReplyDot` while recording, and standalone as the dashboard's "now playing" micro-ripple. Replaced `RadialBlob` in PR #563.
+
+### Playback
+
+A playing dot shows two things: the pause glyph, and its own outline filling in clockwise. The outline goes quiet to act as the track, and the shadow and label step back until the clip ends. No ripples, wedge or second ring: on the prompt page the captions carry the voice.
 
 ### DotPair
 
 Spatial arrangement: vertical column, listen dot on top, reply dot on bottom, optional `between` slot rendered on the connector with hairlines above and below.
 
-Pass `listen`, `reply`, and optional `between` slots. `between` reads as the prompt copy on the editorial prompt page — meta tag, serif title, lede.
+Pass `listen`, `reply`, and optional `between` slots. `between` reads as the prompt copy on the editorial prompt page: byline, then the title, which gives its place to the captions while the prompt plays (`PromptWords`). A "Read it" link opens the transcript. The description shows only when there is no transcript.
 
 An `orbit` variant (asymmetric diagonal arrangement with a curved arc) shipped alongside `stacked` in PR #301 and was removed as dead code in a later cleanup. If a future marketing surface wants an asymmetric, signature composition of the two-dots mark, bring it back at that point with the context to tune it.
 

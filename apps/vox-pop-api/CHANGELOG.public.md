@@ -18,6 +18,16 @@ contract is `0.x`:
 At `1.0` the contract moves to strict semver. Breaking items are marked
 **BREAKING**. The URL major (`/api/v1`) is unchanged by every entry below.
 
+## [0.5.3] — 2027-01-02
+
+Transcripts can carry the time of each word. A patch bump: one additive optional
+response field.
+
+### Added
+
+- `words` on transcript segments: each word's `startMs`, `endMs` and `text`. Present only
+  when the transcriber timed each word. Recordings transcribed before this don't have it.
+
 ## [0.5.2] — 2027-01-02
 
 Creators can choose a look for their public pages. A patch bump: one additive

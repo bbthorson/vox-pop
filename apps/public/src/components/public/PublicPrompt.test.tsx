@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { PublicPrompt } from './PublicPrompt';
 import type { ProfileView, PromptView } from 'shared/types/views';
@@ -181,13 +181,12 @@ vi.mock('@vox-pop/brand-ui', () => ({
   // Typography components — wrap in a span so `screen.getByText` can match.
   // (Fragments are transparent; a bare text node has no parent element
   // for the text-matcher to bind to.)
-  EditorialDisplay: ({ children }: { children?: React.ReactNode }) => <span>{children}</span>,
-  heroSizeFor: () => 'hero',
-  // Keeps `as` and passes props through: the caption slot renders the lede as
-  // a <div> with a test id.
-  EditorialLede: ({ as: As = 'span', children, ...rest }: { as?: React.ElementType; children?: React.ReactNode }) => (
+  // Keeps `as` and passes props through: the title's role and fade are asserted.
+  EditorialDisplay: ({ as: As = 'span', size: _size, children, ...rest }: { as?: React.ElementType; size?: string; children?: React.ReactNode }) => (
     <As {...rest}>{children}</As>
   ),
+  heroSizeFor: () => 'hero',
+  EditorialLede: ({ children }: { children?: React.ReactNode }) => <span>{children}</span>,
   EditorialMeta: ({ children }: { children?: React.ReactNode }) => <span>{children}</span>,
   EditorialTitle: ({ children }: { children?: React.ReactNode }) => <span>{children}</span>,
 }));
@@ -263,41 +262,67 @@ describe('PublicPrompt', () => {
         capture.onProgress?.(0, playing, ms);
       });
 
-    it('shows the description until the prompt plays, then the cue for the playhead', () => {
+    const caption = () => screen.getByTestId('prompt-caption').textContent;
+    const headline = () => screen.getByRole('heading', { level: 1, name: 'Test Prompt' });
+
+    it('shows the title until the prompt plays, then the cue for the playhead', () => {
       render(<PublicPrompt user={mockUser} prompt={captioned} />);
-      expect(screen.getByText('Test Description')).toBeDefined();
-      expect(screen.queryByTestId('prompt-caption')).toBeNull();
+      expect(headline()).not.toHaveClass('opacity-0');
+      expect(caption()).toBe('');
 
       play(2000);
-      expect(screen.getByTestId('prompt-caption').textContent).toBe('What should we cover next?');
-      expect(screen.queryByText('Test Description')).toBeNull();
+      expect(caption()).toBe('What should we cover next?');
+      // Out of sight, but still the page's heading.
+      expect(headline()).toHaveClass('opacity-0');
     });
 
-    it('keeps the cue on pause and goes back to the description at the end', () => {
+    it('keeps the cue on pause and goes back to the title at the end', () => {
       render(<PublicPrompt user={mockUser} prompt={captioned} />);
       play(500);
       play(500, false);
-      expect(screen.getByTestId('prompt-caption').textContent).toBe('Hi, it’s the show.');
+      expect(caption()).toBe('Hi, it’s the show.');
 
       act(() => capture.onEnded?.());
-      expect(screen.queryByTestId('prompt-caption')).toBeNull();
-      expect(screen.getByText('Test Description')).toBeDefined();
+      expect(caption()).toBe('');
+      expect(headline()).not.toHaveClass('opacity-0');
     });
 
-    it('hides the moving cue from screen readers and gives them the whole transcript once', () => {
+    it('hides the moving cue from screen readers', () => {
       render(<PublicPrompt user={mockUser} prompt={captioned} />);
       play(500);
-      expect(screen.getByTestId('prompt-caption').getAttribute('aria-hidden')).toBe('true');
-      expect(screen.getByTestId('prompt-transcript').textContent).toBe(
-        'Transcript: Hi, it’s the show. What should we cover next?',
-      );
+      expect(screen.getByTestId('prompt-caption').closest('[aria-hidden="true"]')).not.toBeNull();
+    });
+
+    it('opens the whole transcript from "Read it", in place of the description', () => {
+      render(<PublicPrompt user={mockUser} prompt={captioned} />);
+      expect(screen.queryByText('Test Description')).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Read it' }));
+      expect(screen.getByRole('dialog')).toHaveTextContent('Hi, it’s the show. What should we cover next?');
+    });
+
+    it('sets louder words with more force, once the player knows the length', () => {
+      const words = [
+        { startMs: 0, endMs: 500, text: 'so' },
+        { startMs: 500, endMs: 1000, text: 'loud' },
+      ];
+      const prompt: PromptView = {
+        ...mockPrompt,
+        record: { ...mockPrompt.record, waveformPeaks: [0.1, 0.9] },
+        transcriptSegments: [{ startMs: 0, endMs: 1000, text: 'so loud', words }],
+      };
+      render(<PublicPrompt user={mockUser} prompt={prompt} />);
+      act(() => capture.onProgress?.(0.5, true, 500));
+      act(() => capture.onProgress?.(0.6, true, 600));
+      const caption = screen.getByTestId('prompt-caption');
+      expect(caption.textContent).toBe('so loud');
+      expect([...caption.querySelectorAll<HTMLElement>('.voiced')].map((el) => el.style.getPropertyValue('--force'))).toEqual(['0.00', '1.00']);
     });
 
     it('renders exactly the old description for a prompt with no transcript', () => {
       render(<PublicPrompt user={mockUser} prompt={mockPrompt} />);
       play(500);
-      expect(screen.queryByTestId('prompt-caption-slot')).toBeNull();
-      expect(screen.queryByTestId('prompt-transcript')).toBeNull();
+      expect(screen.queryByTestId('prompt-caption')).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Read it' })).toBeNull();
       expect(screen.getByText('Test Description')).toBeDefined();
     });
   });

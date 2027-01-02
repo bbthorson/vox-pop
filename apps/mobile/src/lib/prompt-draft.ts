@@ -38,7 +38,6 @@ export const PromptDraftSchema = z.object({
     uri: z.string().min(1),
     durationMs: z.number().int().min(0),
     title: z.string().default(''),
-    description: z.string().default(''),
     /** Minted once per draft; reused across retries and across restores. */
     idempotencyKey: z.string().min(1),
     /** Epoch ms, for the TTL above. */

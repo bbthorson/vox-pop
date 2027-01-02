@@ -310,7 +310,6 @@ export const ReplyDetailPanel = memo(function ReplyDetailPanel({ reply, onBack, 
                             <AudioDot
                                 className={DOT_SIZE.panel}
                                 audioUrl={playbackAudioUrl}
-                                peaks={reply.record.waveformPeaks}
                                 subject="this reply"
                                 onPlaybackError={handlePlaybackError}
                                 mediaSession={{

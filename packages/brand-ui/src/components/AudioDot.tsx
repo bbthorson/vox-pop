@@ -10,8 +10,6 @@ export interface AudioDotProps {
      * a text-only prompt still needs its circle.
      */
     audioUrl?: string | null;
-    /** Pre-computed waveform peaks; drives the HairlineRipple during playback. */
-    peaks?: number[];
     /** Known clip duration in ms; fallback when browser reports non-finite duration (e.g. recorded WebM blobs). */
     durationMs?: number;
     /** Lockscreen / media-key metadata. Omit on public pages. */
@@ -58,7 +56,6 @@ export interface AudioDotProps {
  */
 export function AudioDot({
     audioUrl,
-    peaks,
     durationMs,
     mediaSession,
     subject,
@@ -104,7 +101,6 @@ export function AudioDot({
                 {audioUrl ? (
                     <ListenDot
                         audioUrl={audioUrl}
-                        peaks={peaks}
                         durationMs={durationMs}
                         mediaSession={mediaSession}
                         subject={subject}

@@ -22,7 +22,8 @@
 
 /**
  * Fonts a skin may name. Each app loads the files for the ones it offers.
- * `headingVariation` drives width on a variable face; `card` names the static
+ * `headingVariation` drives width on a variable face; `voice` is the weight and
+ * width of the quietest and loudest caption words; `card` names the static
  * files the share card needs, in apps/public's `public/fonts`.
  */
 export const SKIN_FONTS = {
@@ -30,6 +31,7 @@ export const SKIN_FONTS = {
         label: 'Archivo',
         family: "'Archivo Variable', system-ui, sans-serif",
         headingVariation: "'wdth' 75",
+        voice: { weight: [300, 800], width: [75, 112] },
         card: { name: 'Archivo', heading: '/fonts/Archivo-CondensedBold.ttf', body: '/fonts/Archivo-Regular.ttf' },
     },
 };
@@ -216,6 +218,12 @@ function shapeVars(skin) {
         'font-arvo': heading.family,
         'font-rubik': body.family,
         'heading-variation': heading.headingVariation ?? 'normal',
+        ...(body.voice && {
+            'voice-weight-quiet': body.voice.weight[0],
+            'voice-weight-loud': body.voice.weight[1],
+            'voice-width-quiet': body.voice.width[0],
+            'voice-width-loud': body.voice.width[1],
+        }),
         ...(corner && { radius: corner, 'radius-plate': corner, 'radius-control': corner, 'radius-card': corner }),
         // The header's logo (apps/public SiteHeader) wears the skin too.
         'logo-tile': 'hsl(var(--primary))',

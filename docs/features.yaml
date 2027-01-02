@@ -37,11 +37,12 @@
 
 - id: capture.prompt-captions
   name: Prompt captions
-  description: The public prompt page captions the creator's question while it plays, and gives screen readers the full transcript.
+  description: The public prompt page captions the creator's question while it plays, in the title's place, and offers the full transcript to read.
   layer: client
   surfaces:
     - apps/public/src/components/public/PromptCaption.tsx
     - packages/shared/utils/captions.ts
+    - packages/shared/utils/voice.ts
     - apps/vox-pop-api/src/adapters/inbound/rest/prompts.ts
     - apps/mobile/app/prompts/[id].tsx
   status: shipped
@@ -51,10 +52,13 @@
     The words are Antiphony's transcript (`embed.transcript.segments`), which
     `POST /prompts` requests for every prompt. Cue timing and splitting live in
     `packages/shared/utils/captions.ts`, shared with the share video so the two
-    caption a prompt identically. Prompts created before 2026-11-07 were never
+    cut a prompt the same way. Prompts created before 2026-11-07 were never
     transcribed and show no captions, until their author asks for one with
     `POST /api/v1/prompts/{postId}/transcribe`: the share video dialog's "Add
     captions" on web, and the Captions section of the prompt screen on mobile.
+    Louder words are set heavier, and wider in a skin whose font allows it. That
+    needs the prompt's waveform; a word at a time needs word timings, which
+    Antiphony records from 2027-01-01, and earlier prompts go by the sentence.
 
 - id: capture.embed-widget
   name: Website widget embed

@@ -1,16 +1,15 @@
 'use client';
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { m, AnimatePresence, useReducedMotion } from 'framer-motion';
+import { m, AnimatePresence } from 'framer-motion';
 import { Play, Pause } from 'lucide-react';
-import { HairlineRipple } from './HairlineRipple';
 import { useContainerSize } from '../hooks/use-container-size';
 import { buttonScalePrimary, iconSwap } from '../motion';
 import { playbackIconSize, playGlyphOffset } from '../dot-metrics';
 import { setAudioSessionType, claimPlayback, releasePlayback } from '../utils/audio-session';
 
-const PROGRESS_RING_RADIUS = 47;
-const PROGRESS_RING_CIRCUMFERENCE = 2 * Math.PI * PROGRESS_RING_RADIUS;
+/** Two bars read heavier than a triangle of the same size. */
+const PAUSE_ICON_SCALE = 0.7;
 
 /**
  * Lockscreen / hardware-media-key metadata. Optional — pass it (e.g. from the
@@ -26,7 +25,6 @@ export interface ListenDotMediaSession {
 
 interface ListenDotProps {
   audioUrl: string;
-  peaks?: number[];
   /** Known clip duration in ms; fallback when browser reports Infinity (e.g. recorded WebM blobs). */
   durationMs?: number;
   mediaSession?: ListenDotMediaSession;
@@ -120,17 +118,13 @@ function clearGlobalMediaSession() {
 /**
  * ListenDot — Audio playback UI designed for the circular dot container.
  *
- * The listen dot should feel "full" — content exists here. Uses:
- * - HairlineRipple extending beyond the dot edge (from pre-computed peaks)
- * - A progress sweep that illuminates as audio plays
- * - A centered play/pause icon
- *
- * The ripple visualization replaces the old horizontal waveform bars,
- * creating concentric hairline rings that emanate from the circle.
+ * Two marks, so the words beside it can be read: a play or pause glyph, and the
+ * dot's own outline filling in clockwise as the audio plays. `data-progress`
+ * tells the surrounding `DotMark` to quieten that outline, drop its shadow and
+ * hide its label until the clip ends.
  */
 export function ListenDot({
   audioUrl,
-  peaks,
   durationMs,
   mediaSession,
   subject = 'prompt audio',
@@ -149,7 +143,6 @@ export function ListenDot({
   const durationMsRef = useRef(durationMs);
   durationMsRef.current = durationMs;
   const { containerRef, size: dotSize } = useContainerSize();
-  const reducedMotion = useReducedMotion() ?? false;
 
   const getEffectiveDuration = useCallback((audio: HTMLAudioElement): number => {
     if (Number.isFinite(audio.duration) && audio.duration > 0) {
@@ -402,7 +395,6 @@ export function ListenDot({
     }
   };
 
-  const hasPeaks = peaks && peaks.length > 0;
   // Glyph scales with the measured dot so this component can render in a
   // preview-sized circle (ReplyDot's review phase) without overflowing it.
   const iconSize = playbackIconSize(dotSize);
@@ -410,63 +402,25 @@ export function ListenDot({
 
   return (
     <div ref={containerRef} className="relative flex items-center justify-center w-full h-full">
-      {/* HairlineRipple — only shown during active playback */}
-      {hasPeaks && dotSize > 0 && isPlaying && (
-        <HairlineRipple
-          peaks={peaks}
-          progress={clampedProgress}
-          dotSize={dotSize}
-          reach={20}
-          active
-          reducedMotion={reducedMotion}
+      {/* Progress, drawn over the dot's own outline from 12 o'clock. */}
+      {clampedProgress > 0 && (
+        <div
+          aria-hidden="true"
+          data-progress=""
+          className="pointer-events-none absolute -inset-(--dot-border) rounded-full border-(length:--dot-progress) border-primary-ink"
+          style={{
+            maskImage: `conic-gradient(black ${clampedProgress * 360}deg, transparent 0)`,
+            WebkitMaskImage: `conic-gradient(black ${clampedProgress * 360}deg, transparent 0)`,
+          }}
         />
       )}
-
-      {/* Progress fill — sweeps clockwise as a conic gradient (inside the dot) */}
-      <div
-        className="absolute inset-2 rounded-full transition-all duration-100 pointer-events-none"
-        style={{
-          background: clampedProgress > 0
-            ? `conic-gradient(hsl(var(--primary-ink) / 0.12) ${clampedProgress * 360}deg, transparent ${clampedProgress * 360}deg)`
-            : undefined,
-        }}
-      />
-
-      {/* Circular progress arc — sweeps clockwise from 12 o'clock (matches mobile AudioDot) */}
-      {clampedProgress > 0 && (
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 100 100"
-          className="absolute inset-1 w-[calc(100%-0.5rem)] h-[calc(100%-0.5rem)] pointer-events-none"
-        >
-          <circle
-            cx="50"
-            cy="50"
-            r={PROGRESS_RING_RADIUS}
-            fill="none"
-            stroke="hsl(var(--primary-ink) / 0.16)"
-            strokeWidth="2.5"
-          />
-          <circle
-            cx="50"
-            cy="50"
-            r={PROGRESS_RING_RADIUS}
-            fill="none"
-            stroke="hsl(var(--primary-ink))"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-            strokeDasharray={PROGRESS_RING_CIRCUMFERENCE}
-            strokeDashoffset={PROGRESS_RING_CIRCUMFERENCE * (1 - clampedProgress)}
-            transform="rotate(-90 50 50)"
-          />
-        </svg>
-      )}
-
 
       {/* Play/Pause button — centered */}
       <button
         onClick={() => void togglePlayback()}
         className="relative z-10 flex items-center justify-center cursor-pointer group"
+        // The glyph is the touch target, so a smaller pause glyph keeps its room.
+        style={{ minWidth: iconSize, minHeight: iconSize }}
         aria-label={
           isPlaying
             ? `Pause ${subject}`
@@ -488,7 +442,7 @@ export function ListenDot({
                     cap-18rem desktop dot; that's now the ceiling, not a
                     constant). */}
                 <Pause
-                  size={iconSize}
+                  size={Math.round(iconSize * PAUSE_ICON_SCALE)}
                   className="text-primary-ink fill-primary-ink drop-shadow-dot-glyph"
                 />
               </m.div>

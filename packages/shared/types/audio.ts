@@ -70,6 +70,8 @@ export {
     type ReplyRef,
     AudioEmbedSchema,
     type AudioEmbed,
+    TranscriptWordSchema,
+    type TranscriptWord,
     TranscriptSegmentSchema,
     type TranscriptSegment,
     TimedTranscriptSchema,

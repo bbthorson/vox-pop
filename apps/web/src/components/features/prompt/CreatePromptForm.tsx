@@ -10,7 +10,6 @@ import { FeatureUpsell } from "@/components/features/billing/FeatureUpsell";
 import { Button } from "@vox-pop/ui/components/ui/button";
 import { Input } from "@vox-pop/ui/components/ui/input";
 import { CharacterCount, Field } from "@vox-pop/ui/components/ui/field";
-import { Textarea } from "@vox-pop/ui/components/ui/textarea";
 import { Alert, AlertDescription, AlertTitle } from "@vox-pop/ui/components/ui/alert";
 import {
     EditorialDisplay,
@@ -89,7 +88,6 @@ export default function CreatePromptForm({
     audioBlob,
     isLoading,
     title,
-    description,
     error,
     promptSubmitted,
     denoise,
@@ -100,7 +98,6 @@ export default function CreatePromptForm({
   const {
     setAudioBlob,
     setTitle,
-    setDescription,
     setDenoise,
     setListed,
     setOrgId,
@@ -137,9 +134,8 @@ export default function CreatePromptForm({
     const savedDraft = sessionStorage.getItem("createPromptDraft");
     if (savedDraft) {
       try {
-        const { title: savedTitle, description: savedDescription } = JSON.parse(savedDraft);
+        const { title: savedTitle } = JSON.parse(savedDraft);
         if (savedTitle) setTitle(savedTitle);
-        if (savedDescription) setDescription(savedDescription);
       } catch (e) {
         console.error("Failed to parse draft:", e);
       }
@@ -150,14 +146,14 @@ export default function CreatePromptForm({
         setAudioBlob(savedAudio);
       }
     });
-  }, [setTitle, setDescription, setAudioBlob]);
+  }, [setTitle, setAudioBlob]);
 
   React.useEffect(() => {
     const timer = setTimeout(() => {
-      sessionStorage.setItem("createPromptDraft", JSON.stringify({ title, description }));
+      sessionStorage.setItem("createPromptDraft", JSON.stringify({ title }));
     }, TIMING.NOTES_DEBOUNCE);
     return () => clearTimeout(timer);
-  }, [title, description]);
+  }, [title]);
 
   React.useEffect(() => {
     if (audioBlob) {
@@ -175,14 +171,14 @@ export default function CreatePromptForm({
       // (router.push during upload) since `router.push` only runs after
       // PROMPT_SUBMITTED flips this branch to `return`. See PR #514 / #515.
       if (promptSubmitted) return;
-      if (audioBlob || title || description) {
+      if (audioBlob || title) {
         e.preventDefault();
         e.returnValue = "";
       }
     };
     window.addEventListener("beforeunload", handleBeforeUnload);
     return () => window.removeEventListener("beforeunload", handleBeforeUnload);
-  }, [audioBlob, title, description, promptSubmitted]);
+  }, [audioBlob, title, promptSubmitted]);
 
   const [isRecording, setIsRecording] = React.useState(false);
   const [recordPhase, setRecordPhase] = React.useState<RecordPhase>('idle');
@@ -211,12 +207,9 @@ export default function CreatePromptForm({
   // new take replaces a title that is still the previous suggestion, but never
   // one the creator typed or changed.
   //
-  // The transcript itself is NOT written anywhere. It used to replace the
-  // description, which conflated two things — the description is the creator's
-  // own framing, the transcript is a fact about the audio — and overflowed the
-  // 200-character field for any take longer than ~25 seconds, forcing an edit
-  // in a flow that has none. The real transcript is Antiphony's: the BFF opts
-  // every prompt into transcription (`POST /api/v1/prompts`).
+  // The transcript itself is NOT written anywhere. The real one is Antiphony's:
+  // the BFF opts every prompt into transcription (`POST /api/v1/prompts`), and
+  // the public page shows it, which is why this form asks for no description.
   // Latest title for the async suggestion callback to compare against.
   const titleRef = React.useRef(title);
   React.useEffect(() => {
@@ -258,7 +251,7 @@ export default function CreatePromptForm({
   // Form reveals only after the user explicitly taps Accept in the dot, or if a
   // draft with both audio and text is restored (the text fields were already
   // filled, so the user gets straight back to the publish step).
-  const showDetails = formVisible || (!!audioBlob && ((title?.length ?? 0) > 0 || (description?.length ?? 0) > 0));
+  const showDetails = formVisible || (!!audioBlob && (title?.length ?? 0) > 0);
 
   return (
     <form
@@ -471,24 +464,6 @@ export default function CreatePromptForm({
                   title.length > 0 && title.trim().length < 3 && "border-destructive focus-visible:ring-destructive"
                 )}
                 aria-invalid={title.length > 0 && title.trim().length < 3}
-              />
-            </Field>
-
-            {/* Description */}
-            <Field
-              label="Description"
-              htmlFor="description"
-              optional
-              help={<CharacterCount value={description} max={200} />}
-            >
-              <Textarea
-                id="description"
-                data-testid="prompt-description-input"
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Add context…"
-                maxLength={200}
-                className="min-h-[80px] resize-none"
               />
             </Field>
 

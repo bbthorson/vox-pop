@@ -132,8 +132,6 @@ function EmbedView({ user, prompt }: { user: ProfileView; prompt: PromptView }) 
             description={prompt.record.title ? prompt.record.text : undefined}
             // `embed.url` is already a signed, playable URL — no proxy hop.
             audioUrl={prompt.embed?.url}
-            // Antiphony peaks are 0–100; brand-ui's ripple wants 0–1.
-            waveformPeaks={prompt.embed?.waveform?.map((n) => n / 100)}
             handle={user.handle || undefined}
             displayName={user.displayName || undefined}
             organizationName={prompt.organization?.name}
