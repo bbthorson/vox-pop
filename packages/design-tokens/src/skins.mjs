@@ -21,18 +21,42 @@
  */
 
 /**
- * Fonts a skin may name. Each app loads the files for the ones it offers.
- * `headingVariation` drives width on a variable face; `voice` is the weight and
- * width of the quietest and loudest caption words; `card` names the static
- * files the share card needs, in apps/public's `public/fonts`.
+ * Fonts a skin may name, by what they can do: Arvo has no light weights for body
+ * text and Rubik's headings would need a bold file we don't ship. Each app loads
+ * the files for the ones it offers. `variation` drives width on a variable face;
+ * `voice` is the weight and width of the quietest and loudest caption words (the
+ * house ones when absent); `card` is the static file the share card draws with,
+ * from apps/public's `public/fonts`.
+ *
+ * The Rubik family has two names because apps/public loads the variable face and
+ * apps/embed the static one.
  */
 export const SKIN_FONTS = {
-    archivo: {
-        label: 'Archivo',
-        family: "'Archivo Variable', system-ui, sans-serif",
-        headingVariation: "'wdth' 75",
-        voice: { weight: [300, 800], width: [75, 112] },
-        card: { name: 'Archivo', heading: '/fonts/Archivo-CondensedBold.ttf', body: '/fonts/Archivo-Regular.ttf' },
+    heading: {
+        archivo: {
+            label: 'Archivo Condensed',
+            family: "'Archivo Variable', system-ui, sans-serif",
+            variation: "'wdth' 75",
+            card: { name: 'Archivo', path: '/fonts/Archivo-CondensedBold.ttf' },
+        },
+        arvo: {
+            label: 'Arvo',
+            family: "'Arvo', Georgia, serif",
+            card: { name: 'Arvo', path: '/fonts/Arvo-Bold.ttf' },
+        },
+    },
+    body: {
+        archivo: {
+            label: 'Archivo',
+            family: "'Archivo Variable', system-ui, sans-serif",
+            voice: { weight: [300, 800], width: [75, 112] },
+            card: { name: 'Archivo', path: '/fonts/Archivo-Regular.ttf' },
+        },
+        rubik: {
+            label: 'Rubik',
+            family: "'Rubik Variable', 'Rubik', system-ui, sans-serif",
+            card: { name: 'Rubik', path: '/fonts/Rubik-Regular.ttf' },
+        },
     },
 };
 
@@ -212,12 +236,12 @@ function shapeVars(skin) {
     const corner = pick(CORNERS, skin.corners, 'corners');
     const line = pick(LINES, skin.lines, 'lines');
     const depth = pick(DEPTHS, skin.depth, 'depth');
-    const heading = pick(SKIN_FONTS, skin.fonts?.heading, 'heading font');
-    const body = pick(SKIN_FONTS, skin.fonts?.body, 'body font');
+    const heading = pick(SKIN_FONTS.heading, skin.fonts?.heading, 'heading font');
+    const body = pick(SKIN_FONTS.body, skin.fonts?.body, 'body font');
     return {
         'font-arvo': heading.family,
         'font-rubik': body.family,
-        'heading-variation': heading.headingVariation ?? 'normal',
+        'heading-variation': heading.variation ?? 'normal',
         ...(body.voice && {
             'voice-weight-quiet': body.voice.weight[0],
             'voice-weight-loud': body.voice.weight[1],
@@ -265,12 +289,46 @@ function shapeVars(skin) {
  * Each rule names `.theme-editorial` as well as the root, because the register
  * sets the same variables on a nested element and would win there. A skin with no
  * `dark` looks the same in both schemes.
+ *
+ * `within` dresses one element instead of the page, for the skin maker's preview.
+ * It goes into the stylesheet as it is, so it must be a selector from our own code,
+ * specific enough to beat the register's classes, such as an id.
  */
-export function skinCss(skin) {
-    const scope = (root) => `${root},${root} .theme-editorial`;
-    const light = block(scope('html[data-skin]'), { ...colorVars(skin.light, skin.lines), ...shapeVars(skin) });
+export function skinCss(skin, within) {
+    const scope = (root) => (within ? `${root} ${within}` : `${root}[data-skin],${root}[data-skin] .theme-editorial`);
+    const light = block(scope('html'), { ...colorVars(skin.light, skin.lines), ...shapeVars(skin) });
     if (!skin.dark) return light;
-    return light + block(scope('html.dark[data-skin]'), colorVars(skin.dark, skin.lines));
+    return light + block(scope('html.dark'), colorVars(skin.dark, skin.lines));
+}
+
+export const SKIN_NAME_MAX = 40;
+
+/**
+ * A skin from outside (a file, a link, someone's repo), or null if it isn't one.
+ * Returns a new object holding only the fields we know, so nothing extra rides
+ * along. It can still be hard to read: check `skinProblems` before offering it.
+ */
+export function parseSkin(value) {
+    if (typeof value !== 'object' || value === null) return null;
+    const palette = (from) => {
+        const { paper, surface, ink, accent } = from;
+        return { paper, surface, ink, accent };
+    };
+    try {
+        const skin = {
+            name: (typeof value.name === 'string' && value.name.trim().slice(0, SKIN_NAME_MAX)) || 'Untitled',
+            light: palette(value.light),
+            ...(value.dark && { dark: palette(value.dark) }),
+            fonts: { heading: value.fonts.heading, body: value.fonts.body },
+            corners: value.corners,
+            lines: value.lines,
+            depth: value.depth,
+        };
+        skinCss(skin);
+        return skin;
+    } catch {
+        return null;
+    }
 }
 
 /** What is wrong with a skin's colours that can't be worked around, in words. Empty when it's fine. */

@@ -41,7 +41,7 @@ function houseLook(tokens: TokenSet): PreviewLook {
 
 function skinLook(skin: Skin, palette: SkinPalette): PreviewLook {
   const colors = skinColors(palette, skin.lines);
-  const font = SKIN_FONTS[skin.fonts.heading];
+  const font = SKIN_FONTS.heading[skin.fonts.heading];
   return {
     paper: colors.background,
     surface: colors.card,
@@ -51,7 +51,7 @@ function skinLook(skin: Skin, palette: SkinPalette): PreviewLook {
     accentInk: colors['primary-ink'],
     border: `2px solid ${colors['primary-ink']}`,
     shadow: skin.depth === 'offset' ? `3px 3px 0 ${colors['primary-ink']}` : undefined,
-    heading: { fontFamily: font.family, fontVariationSettings: font.headingVariation },
+    heading: { fontFamily: font.family, fontVariationSettings: font.variation },
   };
 }
 

@@ -321,8 +321,8 @@ variable out of the react-native-css store.
   under `<html data-skin>`; no skin means no attribute and no stylesheet.
   - It derives readable text colours rather than trusting the skin, and
     `packages/design-tokens/skins.test.mjs` checks AA for every shipped skin in
-    both schemes. `skinProblems` lists what it can't fix; a skin editor should
-    show it and refuse to save.
+    both schemes. `skinProblems` lists what it can't fix; the skin maker shows
+    it and won't hand the skin over.
   - It throws on anything that isn't a `#rrggbb` or a listed name, so a stored
     skin can't inject CSS. Keep it that way when adding options.
   - A creator has one skin, picked in settings (Web & embed) and saved as
@@ -333,9 +333,14 @@ variable out of the react-native-css store.
     `?skin=house` previews none.
   - Adding a skin: add it to `SKINS` and to `PageSkinIdSchema` in
     `packages/shared/types/settings.ts`.
-  - Adding a font: add it to `SKIN_FONTS`, import its `@font-face` rules in
+  - **The skin maker** (`apps/public/src/pages/skins.astro`, `/skins`) is a tool
+    beside the app: no sign-in, no API. A skin leaves as JSON, in a file or in the
+    link's fragment (`apps/public/src/lib/skin-link.ts`). Its preview is built from
+    the prompt page's own components. Read any skin that comes from outside with
+    `parseSkin`. No page can wear a made skin yet.
+  - Adding a font: add it to `SKIN_FONTS` (headings, body, or both), import its `@font-face` rules in
     `apps/public/src/pages/[handle]/[promptId].astro`,
-    `apps/public/src/pages/[handle]/index.astro`, `apps/embed/src/lib/skin.ts`
+    `apps/public/src/pages/[handle]/index.astro`, `apps/public/src/pages/skins.astro`, `apps/embed/src/lib/skin.ts`
     and `apps/web/src/components/features/user/settings/PageSkinPicker.tsx`, and put static files for the share card in
     `apps/public/public/fonts`.
   - The logo takes the skin's colours and heading font, in the header and on

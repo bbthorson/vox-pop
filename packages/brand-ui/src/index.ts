@@ -97,6 +97,7 @@ export { useContainerSize } from './hooks/use-container-size';
 // canonical dot diameters. Exported so consumers stop re-typing `w-40 h-40`
 // and the `size-[clamp(...)]` expressions.
 export {
+    DOT_CONTROL_CLASS,
     DOT_SIZE,
     DOT_PRIMARY_CONTROL,
     DOT_PRIMARY_ICON,

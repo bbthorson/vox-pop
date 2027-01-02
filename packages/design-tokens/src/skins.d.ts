@@ -11,16 +11,14 @@ export interface SkinPalette {
     accent: string;
 }
 
-export type SkinFontId = 'archivo';
+export type SkinHeadingFontId = 'archivo' | 'arvo';
+export type SkinBodyFontId = 'archivo' | 'rubik';
 
 export interface SkinFont {
     label: string;
     family: string;
-    headingVariation?: string;
-    /** Weight and width of the quietest and loudest caption words. */
-    voice?: { weight: [number, number]; width: [number, number] };
-    /** Static files for the share card, which can't read a variable font. */
-    card: { name: string; heading: string; body: string };
+    /** Static file for the share card, which can't read a variable font. */
+    card: { name: string; path: string };
 }
 
 export interface Skin {
@@ -28,13 +26,17 @@ export interface Skin {
     light: SkinPalette;
     /** Omit for a skin that looks the same in both schemes. */
     dark?: SkinPalette;
-    fonts: { heading: SkinFontId; body: SkinFontId };
+    fonts: { heading: SkinHeadingFontId; body: SkinBodyFontId };
     corners: 'rounded' | 'tight' | 'square';
     lines: 'soft' | 'ink';
     depth: 'soft' | 'flat' | 'offset';
 }
 
-export declare const SKIN_FONTS: Record<SkinFontId, SkinFont>;
+export declare const SKIN_FONTS: {
+    heading: Record<SkinHeadingFontId, SkinFont & { variation?: string }>;
+    /** `voice`: weight and width of the quietest and loudest caption words. */
+    body: Record<SkinBodyFontId, SkinFont & { voice?: { weight: [number, number]; width: [number, number] } }>;
+};
 export declare const SKINS: Record<'field', Skin>;
 export declare const STATUS: Record<'light' | 'dark', Record<'destructive' | 'success' | 'warning' | 'info', string>>;
 
@@ -46,7 +48,10 @@ export declare function pickSkin(saved: string | null | undefined, preview?: str
 export declare function contrast(a: string, b: string): number;
 /** Every colour a skin's page uses, as `#rrggbb`, keyed by token name. */
 export declare function skinColors(palette: SkinPalette, lines?: Skin['lines']): Record<string, string>;
-/** The stylesheet for a skin. Throws on a value a skin may not hold. */
-export declare function skinCss(skin: Skin): string;
+/** The stylesheet for a skin, for the page or for one element `within` it (our own selector only). Throws on a value a skin may not hold. */
+export declare function skinCss(skin: Skin, within?: string): string;
+export declare const SKIN_NAME_MAX: number;
+/** A skin from outside, holding only known fields, or null if it isn't one. */
+export declare function parseSkin(value: unknown): Skin | null;
 /** What is wrong with a skin's colours, in words. Empty when it's fine. */
 export declare function skinProblems(skin: Skin): string[];

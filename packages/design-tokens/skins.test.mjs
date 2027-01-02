@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { lightTokens, darkTokens } from './dist/tokens.js';
-import { SKINS, STATUS, contrast, findSkin, pickSkin, skinColors, skinCss, skinProblems } from './src/skins.mjs';
+import { SKINS, SKIN_FONTS, STATUS, contrast, findSkin, parseSkin, pickSkin, skinColors, skinCss, skinProblems } from './src/skins.mjs';
 
 const read = (file) => readFileSync(fileURLToPath(new URL(file, import.meta.url)), 'utf8');
 
@@ -72,6 +72,29 @@ test('a skin cannot carry CSS', () => {
     }
     assert.equal(findSkin('constructor'), null);
     assert.equal(findSkin(null), null);
+});
+
+test('a skin from outside keeps only what a skin holds', () => {
+    const { field } = SKINS;
+    assert.deepEqual(parseSkin(JSON.parse(JSON.stringify(field))), field);
+    const extra = parseSkin({ ...field, css: 'x', light: { ...field.light, css: 'x' }, name: `  ${'n'.repeat(99)}` });
+    assert.deepEqual(extra, { ...field, name: 'n'.repeat(40) });
+    assert.equal(parseSkin({ ...field, name: 3 }).name, 'Untitled');
+    assert.equal('dark' in parseSkin({ ...field, dark: undefined }), false);
+    for (const bad of [null, 'field', [], {}, { ...field, light: null }, { ...field, dark: {} }, { ...field, corners: 'x' }, { ...field, fonts: { heading: 'rubik', body: 'rubik' } }]) {
+        assert.equal(parseSkin(bad), null);
+    }
+});
+
+test('a skin can dress one element, leaving the page alone', () => {
+    const selectors = [...skinCss(SKINS.field, '#box').matchAll(/([^{}]+)\{/g)].map(([, s]) => s);
+    assert.deepEqual(selectors, ['html #box', 'html.dark #box']);
+});
+
+test('every font has its share card file', () => {
+    for (const font of [...Object.values(SKIN_FONTS.heading), ...Object.values(SKIN_FONTS.body)]) {
+        assert.ok(existsSync(fileURLToPath(new URL(`../../apps/public/public${font.card.path}`, import.meta.url))), font.card.path);
+    }
 });
 
 test('a preview beats the saved skin, and unknown ids are ignored', () => {
