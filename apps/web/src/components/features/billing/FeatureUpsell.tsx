@@ -57,7 +57,7 @@ export function FeatureUpsell({ feature, variant = 'card', className }: FeatureU
                 <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />
                 <span>
                     {copy.title} is part of{' '}
-                    <a href={PRICING_URL} className="font-medium text-primary hover:underline">
+                    <a href={PRICING_URL} className="font-medium text-primary-ink hover:underline">
                         Creator Pro
                     </a>{' '}
                     (coming soon).
@@ -83,7 +83,7 @@ export function FeatureUpsell({ feature, variant = 'card', className }: FeatureU
                 Creator Pro isn’t on sale yet.{' '}
                 <a
                     href={PRICING_URL}
-                    className="font-medium text-primary hover:underline"
+                    className="font-medium text-primary-ink hover:underline"
                 >
                     See what’s included →
                 </a>

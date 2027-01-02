@@ -202,7 +202,7 @@ const groups = [
       <div class="space-y-6 mb-16">
         <p class="text-muted-foreground leading-relaxed">
           These are the companies that handle personal data for {APP_CONFIG.NAME}: podcasters' accounts, and the replies listeners send them. For each one you'll find what it receives, why we use it, where it processes the data, and a link to its own data protection terms. Our{' '}
-          <a href="/privacy" class="text-primary underline">Privacy Policy</a> covers what we collect and what you can ask us to do with it.
+          <a href="/privacy" class="text-primary-ink underline">Privacy Policy</a> covers what we collect and what you can ask us to do with it.
         </p>
         <p class="text-muted-foreground leading-relaxed">
           We don't use any analytics or advertising services. The only thing we count is how many times each prompt page is viewed, and we count that ourselves, without recording who viewed it.
@@ -233,7 +233,7 @@ const groups = [
                   <dd class="md:col-span-3 text-sm text-muted-foreground leading-relaxed">{provider.where}</dd>
                   <MetaLabel as="dt" size="2xs" className="text-ink-subtle md:pt-1">Their terms</MetaLabel>
                   <dd class="md:col-span-3 text-sm">
-                    <a href={provider.terms.href} target="_blank" rel="noopener noreferrer" class="text-primary underline">
+                    <a href={provider.terms.href} target="_blank" rel="noopener noreferrer" class="text-primary-ink underline">
                       {provider.terms.label}
                     </a>
                   </dd>
@@ -264,7 +264,7 @@ const groups = [
           </p>
           <p class="text-muted-foreground leading-relaxed">
             Questions about any of this go to{' '}
-            <a href={`mailto:${APP_CONFIG.SUPPORT_EMAIL}`} class="text-primary underline">{APP_CONFIG.SUPPORT_EMAIL}</a>.
+            <a href={`mailto:${APP_CONFIG.SUPPORT_EMAIL}`} class="text-primary-ink underline">{APP_CONFIG.SUPPORT_EMAIL}</a>.
           </p>
         </section>
       </div>

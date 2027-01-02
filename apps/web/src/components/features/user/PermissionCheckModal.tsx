@@ -121,7 +121,7 @@ export function PermissionCheckModal() {
             <DialogContent className="sm:max-w-md">
                 <DialogHeader>
                     <div className="mx-auto bg-primary/10 w-12 h-12 rounded-full flex items-center justify-center mb-4">
-                        <Bell className="h-6 w-6 text-primary" />
+                        <Bell className="h-6 w-6 text-primary-ink" />
                     </div>
                     <DialogTitle className="text-center">Don&apos;t miss a beat</DialogTitle>
                     <DialogDescription className="text-center">

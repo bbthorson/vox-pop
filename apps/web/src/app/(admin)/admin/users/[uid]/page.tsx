@@ -59,7 +59,7 @@ export default async function AdminUserDetailPage(props: { params: Promise<{ uid
     return (
         <div className="space-y-8">
             <div>
-                <Link href="/admin/users" className="text-sm text-primary hover:underline">
+                <Link href="/admin/users" className="text-sm text-primary-ink hover:underline">
                     ← Users
                 </Link>
                 <h1 className="mt-2 font-heading text-xl">
@@ -104,7 +104,7 @@ export default async function AdminUserDetailPage(props: { params: Promise<{ uid
                                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                                     <Link
                                         href={`/admin/content/${encodeURIComponent(p.postId)}`}
-                                        className="font-medium text-primary hover:underline"
+                                        className="font-medium text-primary-ink hover:underline"
                                     >
                                         {p.title || p.text || 'Untitled'}
                                     </Link>

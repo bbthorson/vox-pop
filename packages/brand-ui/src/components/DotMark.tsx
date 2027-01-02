@@ -70,7 +70,7 @@ export function DotMark({
     const toneBorderClass =
         variant === 'filled'
             ? tone === 'primary'
-                ? 'border-primary/30'
+                ? 'border-primary-ink/30'
                 : tone === 'accent-warm'
                   ? 'border-accent-warm/40'
                   : 'border-rule'
@@ -81,7 +81,7 @@ export function DotMark({
                 // 1.9-2.6:1 in the light registers. The muted ring takes the
                 // control-boundary token, not `--rule` (1.6:1).
                 tone === 'primary'
-                  ? 'border-primary'
+                  ? 'border-primary-ink'
                   : tone === 'accent-warm'
                     ? 'border-accent-warm'
                     : 'border-input'

@@ -27,10 +27,10 @@ export default function NotFound() {
         <div className="flex min-h-[50vh] flex-col items-center justify-center p-4 text-center">
             <div className="mb-8 flex items-center gap-6" aria-hidden="true">
                 <div className="h-12 w-12 rounded-full bg-primary" />
-                <div className="h-10 w-10 rounded-full border-[3px] border-primary" />
+                <div className="h-10 w-10 rounded-full border-[3px] border-primary-ink" />
             </div>
             <h1 className="font-heading text-2xl font-bold">Page Not Found</h1>
-            <p className="mt-1 font-heading text-base text-primary">404</p>
+            <p className="mt-1 font-heading text-base text-primary-ink">404</p>
             <p className="mt-5 max-w-sm text-muted-foreground">
                 We couldn&apos;t find that page. It might have been moved or doesn&apos;t exist.
             </p>

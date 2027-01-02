@@ -427,7 +427,7 @@ export function ListenDot({
         className="absolute inset-2 rounded-full transition-all duration-100 pointer-events-none"
         style={{
           background: clampedProgress > 0
-            ? `conic-gradient(hsl(var(--primary) / 0.12) ${clampedProgress * 360}deg, transparent ${clampedProgress * 360}deg)`
+            ? `conic-gradient(hsl(var(--primary-ink) / 0.12) ${clampedProgress * 360}deg, transparent ${clampedProgress * 360}deg)`
             : undefined,
         }}
       />
@@ -444,7 +444,7 @@ export function ListenDot({
             cy="50"
             r={PROGRESS_RING_RADIUS}
             fill="none"
-            stroke="hsl(var(--primary) / 0.16)"
+            stroke="hsl(var(--primary-ink) / 0.16)"
             strokeWidth="2.5"
           />
           <circle
@@ -452,7 +452,7 @@ export function ListenDot({
             cy="50"
             r={PROGRESS_RING_RADIUS}
             fill="none"
-            stroke="hsl(var(--primary))"
+            stroke="hsl(var(--primary-ink))"
             strokeWidth="2.5"
             strokeLinecap="round"
             strokeDasharray={PROGRESS_RING_CIRCUMFERENCE}
@@ -489,7 +489,7 @@ export function ListenDot({
                     constant). */}
                 <Pause
                   size={iconSize}
-                  className="text-primary fill-primary drop-shadow-md"
+                  className="text-primary-ink fill-primary-ink drop-shadow-md"
                 />
               </m.div>
             ) : (
@@ -501,7 +501,7 @@ export function ListenDot({
                 <Play
                   size={iconSize}
                   style={{ marginLeft: playGlyphOffset(iconSize) }}
-                  className="drop-shadow-md text-primary fill-primary"
+                  className="drop-shadow-md text-primary-ink fill-primary-ink"
                 />
               </m.div>
             )}

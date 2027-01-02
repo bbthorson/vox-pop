@@ -18,7 +18,7 @@ import { helpArticles, helpIntro } from '@/copy/helpCopy';
 <MarketingLayout title="Help | Vox Pop" description={helpIntro.subtitle}>
   <Section className="pt-12 md:pt-20 pb-16 md:pb-24">
     <Container size="lg">
-      <p class="mb-4 font-mono text-2xs uppercase tracking-[0.16em] text-primary">Help</p>
+      <p class="mb-4 font-mono text-2xs uppercase tracking-[0.16em] text-primary-ink">Help</p>
       <h1 class="font-heading text-3xl font-bold tracking-editorial text-foreground md:text-4xl">{helpIntro.title}</h1>
       <div class="mt-6 border-t-2 border-ink-strong pt-5">
         <p class="max-w-prose text-base leading-relaxed text-muted-foreground md:text-lg">
@@ -32,7 +32,7 @@ import { helpArticles, helpIntro } from '@/copy/helpCopy';
             href={`/help/${article.slug}`}
             class="group grid grid-cols-[auto_minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-1 border-b border-border p-4 transition-colors last:border-b-0 hover:bg-surface-sunken/60 md:px-5"
           >
-            <span class="font-mono text-2xs text-primary">{String(i + 1).padStart(2, '0')}</span>
+            <span class="font-mono text-2xs text-primary-ink">{String(i + 1).padStart(2, '0')}</span>
             <span class="font-heading font-bold text-foreground">{article.title}</span>
             <span class="hidden font-mono text-2xs uppercase tracking-meta text-ink-subtle transition-colors group-hover:text-foreground sm:inline">Read →</span>
             <span class="col-start-2 text-sm leading-relaxed text-muted-foreground">{article.summary}</span>
@@ -42,18 +42,18 @@ import { helpArticles, helpIntro } from '@/copy/helpCopy';
 
       <p class="mt-10 max-w-prose text-sm text-muted-foreground">
         Building on Vox Pop? The API, the embed widget and oEmbed are documented under{' '}
-        <a href="/developers" class="text-primary underline">Developers</a>, and the self-hosting
+        <a href="/developers" class="text-primary-ink underline">Developers</a>, and the self-hosting
         guide is on the{' '}
         <a
           href={APP_CONFIG.DOCS_URL}
           target="_blank"
           rel="noopener noreferrer"
-          class="text-primary underline"
+          class="text-primary-ink underline"
         >
           open-source docs site
         </a>
         . Still stuck? Email{' '}
-        <a href={`mailto:${APP_CONFIG.SUPPORT_EMAIL}`} class="text-primary underline">
+        <a href={`mailto:${APP_CONFIG.SUPPORT_EMAIL}`} class="text-primary-ink underline">
           {APP_CONFIG.SUPPORT_EMAIL}
         </a>
         .

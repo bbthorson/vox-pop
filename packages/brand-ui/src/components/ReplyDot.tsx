@@ -569,8 +569,8 @@ export function ReplyDot({
                                     className="flex flex-col items-center gap-2"
                                     {...phaseTransition}
                                 >
-                                    <div className="w-12 h-12 rounded-full border-2 border-primary/30 flex items-center justify-center">
-                                        <Mic className="h-5 w-5 text-primary/60" />
+                                    <div className="w-12 h-12 rounded-full border-2 border-primary-ink/30 flex items-center justify-center">
+                                        <Mic className="h-5 w-5 text-primary-ink/60" />
                                     </div>
                                     <span className="text-xs text-muted-foreground">Recording saved</span>
                                 </m.div>
@@ -583,7 +583,7 @@ export function ReplyDot({
                                     className="flex items-center justify-center"
                                     {...phaseTransition}
                                 >
-                                    <Loader2 className="h-10 w-10 text-primary animate-spin" />
+                                    <Loader2 className="h-10 w-10 text-primary-ink animate-spin" />
                                 </m.div>
                             )}
 

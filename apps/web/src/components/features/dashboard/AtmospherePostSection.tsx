@@ -257,7 +257,7 @@ export function AtmospherePostSection({ prompt, renderedVideo }: AtmospherePostS
                             }
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 text-primary underline underline-offset-4"
+                            className="inline-flex items-center gap-1 text-primary-ink underline underline-offset-4"
                             data-testid="atmosphere-post-link"
                         >
                             View on Bluesky

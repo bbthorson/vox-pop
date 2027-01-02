@@ -181,7 +181,7 @@ export default async function AdminOverviewPage() {
                 <PipelineBand overview={overview} />
                 <p className="text-xs text-muted-foreground">
                     {pipelineGatedNote(overview)}{' '}
-                    <Link href="/admin/ops" className="text-primary hover:underline">
+                    <Link href="/admin/ops" className="text-primary-ink hover:underline">
                         See the replies behind these numbers on Ops.
                     </Link>
                 </p>

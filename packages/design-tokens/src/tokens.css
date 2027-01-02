@@ -44,6 +44,11 @@
        (4.85) and editorial paper (4.66). */
     --primary: 12 86% 44%;
     --primary-foreground: 0 0% 100%;
+    /* The brand colour drawn ON the page: text, icons, strokes, rings. `--primary`
+       is the FILL, and `--primary-foreground` is what sits on that fill. Equal to
+       `--primary` in every register today, because this coral clears AA both ways;
+       separate because a lighter brand colour (a yellow, say) cannot. */
+    --primary-ink: 12 86% 44%;
     --secondary: 30 25% 96%;
     --secondary-foreground: 20 20% 14%;
     --muted: 30 25% 96%;
@@ -117,6 +122,7 @@
     /* Slightly lighter coral for dark mode visibility */
     --primary: 14 88% 62%;
     --primary-foreground: 0 0% 10%;
+    --primary-ink: 14 88% 62%;
     --secondary: 24 14% 14%;
     --secondary-foreground: 32 28% 92%;
     --muted: 24 14% 14%;
@@ -166,6 +172,7 @@
     --popover-foreground: 20 20% 14%;
     --primary: 12 86% 44%;
     --primary-foreground: 0 0% 100%;
+    --primary-ink: 12 86% 44%;
     --secondary: 30 30% 94%;
     --secondary-foreground: 20 20% 14%;
     --muted: 30 25% 94%;
@@ -205,6 +212,7 @@
     --popover-foreground: 32 28% 92%;
     --primary: 14 88% 62%;
     --primary-foreground: 0 0% 10%;
+    --primary-ink: 14 88% 62%;
     --secondary: 24 14% 14%;
     --secondary-foreground: 32 28% 92%;
     --muted: 24 14% 14%;

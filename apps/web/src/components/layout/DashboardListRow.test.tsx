@@ -24,7 +24,7 @@ describe('DashboardListRow', () => {
             <DashboardListRow isSelected onSelect={() => {}} title="Selected row" />,
         );
         const row = container.firstChild as HTMLElement;
-        expect(row.className).toContain('border-l-primary');
+        expect(row.className).toContain('border-l-primary-ink');
         // A *tint*, never the raw token. Filling the row with `--accent` (the
         // brand golden orange) drops `text-muted-foreground` metadata to
         // 2.16:1. `toContain('bg-accent')` would match the tint too, so assert

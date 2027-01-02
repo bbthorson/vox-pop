@@ -126,7 +126,7 @@ export default async function AdminContentPage(props: {
                                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                                     <Link
                                         href={`/admin/content/${encodeURIComponent(item.postId)}`}
-                                        className="font-medium text-primary hover:underline"
+                                        className="font-medium text-primary-ink hover:underline"
                                     >
                                         <code>{item.postId}</code>
                                     </Link>

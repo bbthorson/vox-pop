@@ -212,7 +212,7 @@ function MembershipList({ organizations }: { organizations: OrgOption[] }) {
       <div className="pt-1">
         <Link
           href="/orgs/new"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-primary-ink hover:underline"
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
           New organization

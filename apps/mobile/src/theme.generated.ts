@@ -21,6 +21,7 @@ export interface ThemeColors {
     popoverForeground: string;
     primary: string;
     primaryForeground: string;
+    primaryInk: string;
     secondary: string;
     secondaryForeground: string;
     muted: string;
@@ -58,6 +59,7 @@ export const lightColors: ThemeColors = {
     popoverForeground: '#2b211d',
     primary: '#d13610',
     primaryForeground: '#ffffff',
+    primaryInk: '#d13610',
     secondary: '#f7f5f2',
     secondaryForeground: '#2b211d',
     muted: '#f7f5f2',
@@ -95,6 +97,7 @@ export const darkColors: ThemeColors = {
     popoverForeground: '#f0ebe5',
     primary: '#f37149',
     primaryForeground: '#1a1a1a',
+    primaryInk: '#f37149',
     secondary: '#29231f',
     secondaryForeground: '#f0ebe5',
     muted: '#29231f',

@@ -418,7 +418,7 @@ export default function CreatePromptForm({
               data-testid="prompt-recording-clock"
               className={cn(
                 "font-mono text-sm tabular-nums",
-                secondsLeft <= WARN_SECONDS ? "text-primary" : "text-muted-foreground"
+                secondsLeft <= WARN_SECONDS ? "text-primary-ink" : "text-muted-foreground"
               )}
             >
               {formatClock(recordingSeconds)} / {formatClock(LIMIT_SECONDS)}

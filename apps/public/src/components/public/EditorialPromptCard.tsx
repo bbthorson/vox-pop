@@ -34,7 +34,7 @@ export function EditorialPromptCard({
             // costs every click a redirect.
             href={`/@${handle}/${record.id}`}
             className={cn(
-                'group block rounded-2xl border border-rule/60 bg-surface-raised transition-all duration-200 hover:border-primary/40 hover:shadow-editorial',
+                'group block rounded-2xl border border-rule/60 bg-surface-raised transition-all duration-200 hover:border-primary-ink/40 hover:shadow-editorial',
                 isFeatured ? 'p-6 md:p-8' : 'p-5',
                 className
             )}
@@ -45,7 +45,7 @@ export function EditorialPromptCard({
                         {(isFeatured || showAuthor) && (
                             <div className="mb-2 flex items-center gap-3">
                                 {isFeatured && (
-                                    <EditorialMeta className="text-primary">
+                                    <EditorialMeta className="text-primary-ink">
                                         Featured
                                     </EditorialMeta>
                                 )}
@@ -59,7 +59,7 @@ export function EditorialPromptCard({
 
                         <h3
                             className={cn(
-                                'font-heading font-bold text-ink-strong leading-editorial group-hover:text-primary transition-colors',
+                                'font-heading font-bold text-ink-strong leading-editorial group-hover:text-primary-ink transition-colors',
                                 isFeatured
                                     ? 'text-2xl md:text-3xl'
                                     : 'text-lg md:text-xl'

@@ -94,14 +94,14 @@ export default async function AdminAuditPage(props: {
 
             <div className="flex gap-4 text-sm">
                 {cursor && (
-                    <Link href="/admin/audit" className="text-primary hover:underline">
+                    <Link href="/admin/audit" className="text-primary-ink hover:underline">
                         Newest
                     </Link>
                 )}
                 {page.nextCursor && (
                     <Link
                         href={`/admin/audit?cursor=${encodeURIComponent(page.nextCursor)}`}
-                        className="text-primary hover:underline"
+                        className="text-primary-ink hover:underline"
                     >
                         Older
                     </Link>

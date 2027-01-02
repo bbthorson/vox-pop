@@ -302,7 +302,7 @@ export function PersonDetailPanel({ person, onBack, onSeeAllPrompts = noop, onOp
                                 alt=""
                             />
                         )}
-                        <AvatarFallback className="text-2xl font-semibold bg-primary/10 text-primary">
+                        <AvatarFallback className="text-2xl font-semibold bg-primary/10 text-primary-ink">
                             {initials}
                         </AvatarFallback>
                     </Avatar>
@@ -571,7 +571,7 @@ function ActivityTimelineItem({ reply, promptTitle }: { reply: ReplyView; prompt
                 <p className="text-sm text-muted-foreground line-clamp-2">{reply.transcription}</p>
             )}
             {!reply.isRead && (
-                <span className="inline-block mt-1 w-2 h-2 rounded-full bg-primary" title="Unread" />
+                <span className="inline-block mt-1 w-2 h-2 rounded-full bg-primary-ink" title="Unread" />
             )}
         </DashboardLink>
     );

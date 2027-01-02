@@ -23,7 +23,7 @@ export default async function AdminContentDetailPage(props: { params: Promise<{ 
     return (
         <div className="space-y-8">
             <div>
-                <Link href="/admin/content" className="text-sm text-primary hover:underline">
+                <Link href="/admin/content" className="text-sm text-primary-ink hover:underline">
                     ← Content
                 </Link>
                 <h1 className="mt-2 font-heading text-xl">
@@ -43,7 +43,7 @@ export default async function AdminContentDetailPage(props: { params: Promise<{ 
                 <dd>
                     <Link
                         href={`/admin/users/${encodeURIComponent(item.authorId)}`}
-                        className="text-primary hover:underline"
+                        className="text-primary-ink hover:underline"
                     >
                         {item.authorHandle ? `@${item.authorHandle}` : item.authorId}
                     </Link>

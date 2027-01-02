@@ -102,7 +102,7 @@ export function PersonPromptsSection({
             <DashboardListRow
                 testId="person-prompts-see-all"
                 onSelect={onSeeAll}
-                title={<span className="text-sm text-primary">See all</span>}
+                title={<span className="text-sm text-primary-ink">See all</span>}
                 rightSlot={<ChevronRight className="h-4 w-4 text-muted-foreground" />}
             />
         </section>
@@ -137,7 +137,7 @@ function PersonIdentity({ person }: { person: EnrichedReplier }) {
         <div className="flex items-center gap-3 min-w-0" data-testid="person-identity">
             <Avatar className="h-9 w-9 shrink-0">
                 {profile.avatarUrl && <AvatarImage src={profile.avatarUrl} alt="" />}
-                <AvatarFallback className="text-sm font-semibold bg-primary/10 text-primary">
+                <AvatarFallback className="text-sm font-semibold bg-primary/10 text-primary-ink">
                     {getInitials(label)}
                 </AvatarFallback>
             </Avatar>

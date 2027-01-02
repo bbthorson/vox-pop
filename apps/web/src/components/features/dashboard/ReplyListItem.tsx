@@ -179,8 +179,8 @@ export const ReplyListItem = memo(function ReplyListItem({
         <div className={cn(
             'h-9 w-9 rounded flex items-center justify-center border-2 transition-colors',
             isChecked
-                ? 'bg-primary border-primary text-primary-foreground'
-                : 'border-muted-foreground/40 text-transparent hover:border-primary/60',
+                ? 'bg-primary border-primary-ink text-primary-foreground'
+                : 'border-muted-foreground/40 text-transparent hover:border-primary-ink/60',
         )}>
             <CheckSquare className="h-4 w-4" />
         </div>

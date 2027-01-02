@@ -41,7 +41,7 @@ interface DashboardListRowProps {
  * no avatar, chevrons vs action menus, etc.).
  *
  * Selection always reserves a 2px left rail (`border-l-2 border-l-transparent`
- * baseline → `border-l-primary` selected) so the row doesn't shift when its
+ * baseline → `border-l-primary-ink` selected) so the row doesn't shift when its
  * state flips.
  */
 export function DashboardListRow({
@@ -118,10 +118,10 @@ export function DashboardListRow({
                 // Measured on --surface-raised; specs/design-system.md §7 has
                 // the full table.
                 //
-                // Selection stays legible because the 2px `border-l-primary`
+                // Selection stays legible because the 2px `border-l-primary-ink`
                 // rail — not the fill — is what actually signals it.
                 isSelected
-                    ? 'bg-accent/15 border-l-primary'
+                    ? 'bg-accent/15 border-l-primary-ink'
                     : [
                         emphasis === 'unread' && 'bg-muted/50',
                         onSelect && 'hover:bg-accent/10',

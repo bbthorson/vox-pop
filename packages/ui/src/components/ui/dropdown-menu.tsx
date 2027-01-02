@@ -22,7 +22,7 @@ import { cn } from "../../lib/utils"
  * `:focus-visible`) got only the faint tint. So the ring is switched off here.
  */
 const ITEM_HIGHLIGHT =
-  "rounded-l-none rounded-r-sm border-l-2 border-l-transparent focus:border-l-primary focus:bg-accent/15 focus:text-foreground focus-visible:ring-0 focus-visible:ring-offset-0"
+  "rounded-l-none rounded-r-sm border-l-2 border-l-transparent focus:border-l-primary-ink focus:bg-accent/15 focus:text-foreground focus-visible:ring-0 focus-visible:ring-offset-0"
 
 const DropdownMenu = DropdownMenuPrimitive.Root
 
@@ -45,7 +45,7 @@ const DropdownMenuSubTrigger = React.forwardRef<
   <DropdownMenuPrimitive.SubTrigger
     ref={ref}
     className={cn(
-      "flex cursor-default select-none items-center px-2 py-1.5 text-sm outline-hidden data-[state=open]:border-l-primary data-[state=open]:bg-accent/15",
+      "flex cursor-default select-none items-center px-2 py-1.5 text-sm outline-hidden data-[state=open]:border-l-primary-ink data-[state=open]:bg-accent/15",
       ITEM_HIGHLIGHT,
       inset && "pl-8",
       className

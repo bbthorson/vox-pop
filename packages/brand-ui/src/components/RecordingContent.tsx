@@ -395,9 +395,9 @@ export function RecordingContent({
                                     aria-label={isPlayingBack ? 'Pause preview' : 'Play preview'}
                                 >
                                     {isPlayingBack ? (
-                                        <Pause className="h-7 w-7 text-primary" />
+                                        <Pause className="h-7 w-7 text-primary-ink" />
                                     ) : (
-                                        <Play className="h-7 w-7 text-primary ml-0.5" />
+                                        <Play className="h-7 w-7 text-primary-ink ml-0.5" />
                                     )}
                                 </m.button>
                             )}

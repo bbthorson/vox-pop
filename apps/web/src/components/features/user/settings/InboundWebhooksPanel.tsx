@@ -203,7 +203,7 @@ export default function InboundWebhooksPanel({ item }: { item: SettingsItemDescr
       {revealed && (
         <div
           role="status"
-          className="space-y-3 rounded-lg border border-primary/40 bg-primary/5 p-4 text-sm"
+          className="space-y-3 rounded-lg border border-primary-ink/40 bg-primary/5 p-4 text-sm"
         >
           <div className="flex items-start justify-between gap-2">
             <div>

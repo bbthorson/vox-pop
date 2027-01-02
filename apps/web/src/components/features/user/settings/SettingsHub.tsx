@@ -178,7 +178,7 @@ function IdentityHeader({
     <div data-testid="settings-identity" className="flex items-center gap-3 px-1">
       <Avatar className="h-12 w-12 shrink-0">
         {avatarUrl && <AvatarImage src={avatarUrl} alt="" />}
-        <AvatarFallback className="bg-primary/10 text-base font-semibold text-primary">{initial}</AvatarFallback>
+        <AvatarFallback className="bg-primary/10 text-base font-semibold text-primary-ink">{initial}</AvatarFallback>
       </Avatar>
       <div className="min-w-0 flex-1">
         <p className="truncate font-semibold text-foreground">{name}</p>

@@ -53,7 +53,8 @@ Defined in `packages/design-tokens/src/tokens.css` under `.theme-editorial` and 
 | Ink ramp          | `--ink-{strong,muted,subtle}` | `text-ink-strong` / `-muted` / `-subtle` |
 | Raised surface    | `--surface-raised`    | `bg-surface-raised`                          |
 | Sunken surface    | `--surface-sunken`    | `bg-surface-sunken`                          |
-| Editorial coral   | `--primary`           | `text-primary` / `bg-primary` / `border-primary` |
+| Coral fill        | `--primary`           | `bg-primary`                                 |
+| Coral ink         | `--primary-ink`       | `text-primary-ink` / `border-primary-ink`    |
 | Terracotta accent | `--accent-warm`       | `text-accent-warm` / `bg-accent-warm` / `border-accent-warm` |
 | Hairline rule     | `--rule`              | `border-rule` / `bg-rule`                    |
 | Editorial shadow  | `--shadow-editorial`  | `shadow-editorial`                           |
@@ -91,7 +92,7 @@ The single circular visual primitive (`packages/brand-ui/src/components/DotMark.
 
 Every **audio-state indicator** is a `DotMark` — not a bare `<div className="rounded-full">` or a bespoke SVG. The rule is about meaning, not geometry: a circle that says "someone spoke" or "your turn" is a dot, and drawing it any other way is how the two states drift apart. Circles that carry no audio state — the dashboard's unread pip, the decorative pair on `not-found.tsx` — may stay plain elements. The legacy `components/ui/Dot.tsx` has been deleted.
 
-The `ring` variant's stroke is full-strength in every tone (`border-primary`, `border-accent-warm`, and `border-input` for `muted`), never an alpha: a ring means "your turn", so it carries meaning and must clear WCAG 1.4.11's 3:1 on every ground.
+The `ring` variant's stroke is full-strength in every tone (`border-primary-ink`, `border-accent-warm`, and `border-input` for `muted`), never an alpha: a ring means "your turn", so it carries meaning and must clear WCAG 1.4.11's 3:1 on every ground.
 
 ### HairlineRipple
 

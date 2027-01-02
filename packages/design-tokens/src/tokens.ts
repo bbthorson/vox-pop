@@ -32,6 +32,12 @@ export interface TokenSet {
     popoverForeground: string;
     primary: string;
     primaryForeground: string;
+    /**
+     * The brand colour drawn ON a ground (text, icons, strokes, rings), where
+     * `primary` is the fill. Must clear AA as text on every ground. Equal to
+     * `primary` today; see § 6 of specs/design-system.md for which to use.
+     */
+    primaryInk: string;
     secondary: string;
     secondaryForeground: string;
     muted: string;
@@ -131,6 +137,7 @@ export const lightTokens: TokenSet = {
     // those were 3.57 / 3.50 / 3.36 — every one of them short.
     primary: '12 86% 44%',
     primaryForeground: '0 0% 100%',
+    primaryInk: '12 86% 44%',
     secondary: '30 25% 96%',
     secondaryForeground: '20 20% 14%',
     muted: '30 25% 96%',
@@ -196,6 +203,7 @@ export const darkTokens: TokenSet = {
     popoverForeground: '32 28% 92%',
     primary: '14 88% 62%',
     primaryForeground: '0 0% 10%',
+    primaryInk: '14 88% 62%',
     secondary: '24 14% 14%',
     secondaryForeground: '32 28% 92%',
     muted: '24 14% 14%',
@@ -252,6 +260,7 @@ export const editorialTokens: TokenSet = {
     popoverForeground: '20 20% 14%',
     primary: '12 86% 44%',
     primaryForeground: '0 0% 100%',
+    primaryInk: '12 86% 44%',
     secondary: '30 30% 94%',
     secondaryForeground: '20 20% 14%',
     muted: '30 25% 94%',
@@ -317,6 +326,7 @@ export const darkEditorialTokens: TokenSet = {
     popoverForeground: '32 28% 92%',
     primary: '14 88% 62%',
     primaryForeground: '0 0% 10%',
+    primaryInk: '14 88% 62%',
     secondary: '24 14% 14%',
     secondaryForeground: '32 28% 92%',
     muted: '24 14% 14%',

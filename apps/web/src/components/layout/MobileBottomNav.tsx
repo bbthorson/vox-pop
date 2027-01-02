@@ -64,7 +64,7 @@ export function MobileBottomNav() {
             data-testid={`mobile-nav-link-${item.label.toLowerCase()}`}
             className={cn(
               "relative flex flex-col items-center justify-center gap-1 min-w-[64px] h-full transition-colors",
-              isActive ? "text-primary" : "text-muted-foreground hover:text-foreground"
+              isActive ? "text-primary-ink" : "text-muted-foreground hover:text-foreground"
             )}
           >
             {/* Sliding active indicator — shared `layoutId` animates it between
@@ -73,7 +73,7 @@ export function MobileBottomNav() {
               <motion.span
                 layoutId="bottomNavIndicator"
                 aria-hidden="true"
-                className="absolute top-0 h-0.5 w-8 rounded-full bg-primary"
+                className="absolute top-0 h-0.5 w-8 rounded-full bg-primary-ink"
                 transition={
                   reduceMotion
                     ? { duration: 0 }

@@ -114,6 +114,7 @@ export default [
         rules: {
             "vox-pop/no-hardcoded-colors": "error",
             "vox-pop/no-arbitrary-font-size": "error",
+            "vox-pop/no-primary-fill-as-ink": "error",
         },
     },
     {

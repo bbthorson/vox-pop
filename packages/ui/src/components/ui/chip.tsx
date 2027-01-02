@@ -27,7 +27,7 @@ const BASE =
 
 const TONE: Record<ChipTone, string> = {
     neutral: 'bg-muted text-muted-foreground',
-    primary: 'bg-primary/10 text-primary',
+    primary: 'bg-primary/10 text-primary-ink',
 };
 
 const INTERACTIVE =
@@ -87,7 +87,7 @@ export function Chip(props: ChipProps) {
                 className={cn(
                     BASE,
                     INTERACTIVE,
-                    pressed ? 'bg-primary/15 text-primary hover:bg-primary/20' : cn(TONE[tone], HOVER[tone]),
+                    pressed ? 'bg-primary/15 text-primary-ink hover:bg-primary/20' : cn(TONE[tone], HOVER[tone]),
                     className,
                 )}
                 {...rest}
