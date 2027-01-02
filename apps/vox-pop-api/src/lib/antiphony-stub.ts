@@ -296,7 +296,7 @@ export function resetAntiphonyStub(): void {
 
 /**
  * A timed transcript for a stub post: the same three lines spread across the
- * post's duration (6 s when it has none), so local dev has segments to caption
+ * post's duration (6 s when it has none), each word timed, so local dev has segments to caption
  * the public prompt page and the share video from. Real segments come from
  * Antiphony's transcription; these only have to be well-formed and sorted.
  */
@@ -312,9 +312,23 @@ function stubTranscript(p: { postId: string; durationMs?: number }) {
         startMs: i * step,
         endMs: i === lines.length - 1 ? span : (i + 1) * step,
         text,
-    }));
+    })).map((segment) => {
+        const words = segment.text.split(' ');
+        const each = (segment.endMs - segment.startMs) / words.length;
+        return {
+            ...segment,
+            words: words.map((word, i) => ({
+                startMs: Math.round(segment.startMs + i * each),
+                endMs: Math.round(segment.startMs + (i + 1) * each),
+                text: word,
+            })),
+        };
+    });
     return { text: lines.join(' '), segments };
 }
+
+/** Made-up levels, uneven enough to show captions set by loudness. */
+const STUB_WAVEFORM = Array.from({ length: 200 }, (_, i) => Math.round(50 + 45 * Math.sin(i / 5) * Math.sin(i / 23)));
 
 /**
  * Build the flat `AntiphonyPostView` wire shape (see `antiphony-post-view.ts`)
@@ -361,6 +375,7 @@ function toPostView(p: StubPost, actingActor?: string): unknown {
                           ? {
                                 processing: { transcribe: p.transcribe },
                                 transcript: stubTranscript(p),
+                                waveform: STUB_WAVEFORM,
                             }
                           : {}),
                   },

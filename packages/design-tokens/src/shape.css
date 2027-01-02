@@ -64,6 +64,14 @@
     /* The string between two dots. */
     --dot-string: 2px;
 
+    /* Captions set the way they were said (`packages/shared/utils/voice.ts`): the
+       quietest and loudest words' weight and width. Width needs a font that has
+       it, and Rubik doesn't, so the house look varies weight alone. */
+    --voice-weight-quiet: 300;
+    --voice-weight-loud: 750;
+    --voice-width-quiet: 100;
+    --voice-width-loud: 100;
+
     /* How far a button or interactive card rises on hover, and how far a button
        sinks below its resting place when pressed. */
     --hover-lift: 0.125rem;

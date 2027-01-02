@@ -88,6 +88,14 @@
   }
 }
 
+@layer components {
+  /* A caption word, set as loudly as it was said. `--force` is 0 to 1. */
+  .voiced {
+    font-weight: calc(var(--voice-weight-quiet) + var(--force) * (var(--voice-weight-loud) - var(--voice-weight-quiet)));
+    font-variation-settings: 'wdth' calc(var(--voice-width-quiet) + var(--force) * (var(--voice-width-loud) - var(--voice-width-quiet)));
+  }
+}
+
 @layer utilities {
   @media (prefers-reduced-motion: reduce) {
     *,

@@ -17,6 +17,8 @@ export interface SkinFont {
     label: string;
     family: string;
     headingVariation?: string;
+    /** Weight and width of the quietest and loudest caption words. */
+    voice?: { weight: [number, number]; width: [number, number] };
     /** Static files for the share card, which can't read a variable font. */
     card: { name: string; heading: string; body: string };
 }

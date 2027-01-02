@@ -181,7 +181,7 @@ function EditorialPublicPrompt({ user, prompt }: { user: ProfileViewBasic; promp
     const isMerged = mergeState !== null;
     // Captions from Antiphony's transcript, shown in the description's slot
     // while the prompt plays (`./PromptCaption.tsx`).
-    const captions = usePromptCaptions(prompt.transcriptSegments);
+    const captions = usePromptCaptions(prompt.transcriptSegments, prompt.record.waveformPeaks);
 
     // Adapters for ReplyDot's port interfaces (see `./ports.ts`).
     // ReplyDot used to import these dependencies directly; making them

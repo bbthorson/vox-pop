@@ -293,6 +293,24 @@ describe('PublicPrompt', () => {
       );
     });
 
+    it('sets louder words with more force, once the player knows the length', () => {
+      const words = [
+        { startMs: 0, endMs: 500, text: 'so' },
+        { startMs: 500, endMs: 1000, text: 'loud' },
+      ];
+      const prompt: PromptView = {
+        ...mockPrompt,
+        record: { ...mockPrompt.record, waveformPeaks: [0.1, 0.9] },
+        transcriptSegments: [{ startMs: 0, endMs: 1000, text: 'so loud', words }],
+      };
+      render(<PublicPrompt user={mockUser} prompt={prompt} />);
+      act(() => capture.onProgress?.(0.5, true, 500));
+      act(() => capture.onProgress?.(0.6, true, 600));
+      const caption = screen.getByTestId('prompt-caption');
+      expect(caption.textContent).toBe('so loud');
+      expect([...caption.querySelectorAll<HTMLElement>('.voiced')].map((el) => el.style.getPropertyValue('--force'))).toEqual(['0.00', '1.00']);
+    });
+
     it('renders exactly the old description for a prompt with no transcript', () => {
       render(<PublicPrompt user={mockUser} prompt={mockPrompt} />);
       play(500);

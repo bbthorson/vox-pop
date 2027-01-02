@@ -1,4 +1,5 @@
 import type { TranscriptSegment } from '../types/audio';
+import { timedWords, type VoicedSegment } from './voice';
 
 /**
  * Caption timing and text layout for Antiphony's time-coded transcripts
@@ -28,6 +29,11 @@ export const CAPTION_HOLD_MS = 600;
  * recomputed here.
  */
 export function captionAt(segments: readonly TranscriptSegment[], tMs: number): string | null {
+    return cueAt(segments, tMs)?.text.trim() ?? null;
+}
+
+/** `captionAt`, but the whole cue: the same object every time while it is showing. */
+export function cueAt<T extends TranscriptSegment>(segments: readonly T[], tMs: number): T | null {
     let lo = 0;
     let hi = segments.length - 1;
     let last = -1;
@@ -43,11 +49,8 @@ export function captionAt(segments: readonly TranscriptSegment[], tMs: number): 
     }
     if (last < 0) return null;
     const seg = segments[last];
-    const text = seg.text.trim();
-    if (!text) return null;
-    if (tMs < seg.endMs) return text;
-    if (tMs < seg.endMs + CAPTION_HOLD_MS) return text;
-    return null;
+    if (!seg.text.trim()) return null;
+    return tMs < seg.endMs + CAPTION_HOLD_MS ? seg : null;
 }
 
 /**
@@ -60,7 +63,8 @@ export function captionAt(segments: readonly TranscriptSegment[], tMs: number): 
  * at most `maxLines` lines each, choosing the cut points (`cueBreaks`) so the
  * cues are of similar length and end at punctuation where they can.
  *
- * Each cue gets a share of the segment's time proportional to its length in
+ * Where the transcriber timed each word, a cue starts when its first word does.
+ * Otherwise it gets a share of the segment's time proportional to its length in
  * characters, which tracks speaking time closely enough for captions. The cues
  * tile the segment exactly — the first starts at its `startMs`, the last ends
  * at its `endMs`, with no gaps between — so `captionAt` works on the result
@@ -68,13 +72,13 @@ export function captionAt(segments: readonly TranscriptSegment[], tMs: number): 
  *
  * Run once per render, after fonts load, with the caption font's measure.
  */
-export function chunkCaptions(
-    segments: readonly TranscriptSegment[],
+export function chunkCaptions<T extends VoicedSegment>(
+    segments: readonly T[],
     maxWidth: number,
     maxLines: number,
     measure: MeasureText,
-): TranscriptSegment[] {
-    const out: TranscriptSegment[] = [];
+): T[] {
+    const out: T[] = [];
     for (const seg of segments) {
         if (wrapLines(seg.text, maxWidth, measure).length <= maxLines) {
             out.push(seg);
@@ -84,14 +88,27 @@ export function chunkCaptions(
         const breaks = cueBreaks(words, (text) => wrapLines(text, maxWidth, measure).length <= maxLines);
         const cues = breaks.map((end, i) => words.slice(i === 0 ? 0 : breaks[i - 1], end).join(' '));
         const total = cues.reduce((n, c) => n + c.length, 0);
+        const timed = timedWords(seg);
         const span = seg.endMs - seg.startMs;
         let done = 0;
         let start = seg.startMs;
         cues.forEach((text, i) => {
             done += text.length;
+            const from = i === 0 ? 0 : breaks[i - 1];
             const end =
-                i === cues.length - 1 ? seg.endMs : Math.round(seg.startMs + (span * done) / total);
-            out.push({ ...seg, startMs: start, endMs: end, text });
+                i === cues.length - 1
+                    ? seg.endMs
+                    : timed
+                      ? Math.min(Math.max(start, timed[breaks[i]].startMs), seg.endMs)
+                      : Math.round(seg.startMs + (span * done) / total);
+            out.push({
+                ...seg,
+                startMs: start,
+                endMs: end,
+                text,
+                words: timed?.slice(from, breaks[i]),
+                wordForces: timed && seg.wordForces?.slice(from, breaks[i]),
+            });
             start = end;
         });
     }
