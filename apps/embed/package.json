@@ -19,6 +19,7 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@fontsource-variable/archivo": "^6.0.3",
     "@fontsource/arvo": "^5.3.1",
     "@fontsource/rubik": "^5.3.1",
     "@vox-pop/brand-ui": "*",

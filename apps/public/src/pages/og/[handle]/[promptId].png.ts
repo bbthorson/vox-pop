@@ -4,6 +4,8 @@ import { serverProxy } from '@vox-pop/bff-client/server-proxy';
 import { rateLimit, RATE_LIMITS } from '@vox-pop/bff-client/rate-limit';
 import { reportError } from 'shared/observability/report-error';
 import { promptCard, fallbackCard } from '@/lib/og/cards';
+import { cardLook, type CardLook } from '@/lib/og/look';
+import { findSkin } from '@vox-pop/design-tokens/skins';
 import { assetFetcherFor, renderOrFallback } from '@/lib/og/render-card';
 import { normalizeHandle } from '@/lib/og/handle';
 import { inlineAvatar } from '@/lib/og/avatar';
@@ -27,7 +29,10 @@ export const GET: APIRoute = async ({ params, url, request }) => {
     const promptId = params.promptId || '';
     const fetchAsset = assetFetcherFor(url.origin, env);
 
-    const node = await buildCard(handle, promptId).catch((err) => {
+    // The page's `?skin=`, which it repeats on its `og:image`.
+    const look = cardLook(findSkin(url.searchParams.get('skin')));
+
+    const node = await buildCard(handle, promptId, look).catch((err) => {
         reportError(err instanceof Error ? err : new Error(String(err)), {
             source: 'og-prompt-card',
             path: url.pathname,
@@ -40,10 +45,10 @@ export const GET: APIRoute = async ({ params, url, request }) => {
             source: 'og-prompt-render',
             path: url.pathname,
         });
-    });
+    }, look.fonts);
 };
 
-async function buildCard(handle: string, promptId: string) {
+async function buildCard(handle: string, promptId: string, look: CardLook) {
     if (!isPlausibleHandle(handle) || !isPlausiblePromptId(promptId)) return fallbackCard();
 
     const [prompt, resolution] = await Promise.all([
@@ -77,5 +82,6 @@ async function buildCard(handle: string, promptId: string) {
         // Both ride on the prompt read above; neither costs a request.
         durationMs: prompt.durationMs ?? null,
         replyCount: prompt.replyCount,
+        look,
     });
 }

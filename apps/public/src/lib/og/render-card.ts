@@ -3,6 +3,7 @@ import layoutWasm from 'satori/layout.wasm';
 import { initWasm, Resvg } from '@resvg/resvg-wasm';
 import resvgWasm from '@resvg/resvg-wasm/index_bg.wasm';
 import { BRAND_FONTS } from '@vox-pop/ui/config/brand';
+import type { CardFont } from '@/lib/og/look';
 
 /**
  * OG card rendering on Cloudflare Workers.
@@ -32,6 +33,11 @@ import { BRAND_FONTS } from '@vox-pop/ui/config/brand';
  * `WebAssembly.instantiate` with nothing to compile. Satori ships the matching
  * `satori/layout.wasm` for exactly this. resvg was never the problem:
  * `initWasm` already takes a module.
+ *
+ * Satori 0.64.3 broke that: it also carried a HarfBuzz binary inside its JS, so
+ * on workerd every card fell back to the app icon while the tests, which run on
+ * Node, passed. `cards.test.ts` now rejects a satori with a binary in its JS;
+ * `docs/local-dev.md` says how to check a card in the built Worker.
  *
  * Both loads are memoized per isolate (`initWasm` throws outright if called
  * twice) and nulled on failure, so a transient error doesn't poison the isolate
@@ -86,30 +92,40 @@ function ensureYoga(): Promise<void> {
     return yogaReady;
 }
 
-let fontsReady: Promise<SatoriOptions['fonts']> | null = null;
+const HOUSE_FONTS: CardFont[] = [
+    { name: BRAND_FONTS.heading, path: BRAND_FONTS.files.heading, weight: 700 },
+    { name: BRAND_FONTS.body, path: BRAND_FONTS.files.body, weight: 400 },
+];
 
-async function fetchFont(fetchAsset: AssetFetcher, path: string): Promise<ArrayBuffer> {
-    const res = await fetchAsset(path);
-    if (!res.ok) throw new Error(`Font ${path} responded ${res.status}`);
-    return res.arrayBuffer();
+/** One load per file per isolate. Dropped on failure, so the next card retries. */
+const fontFiles = new Map<string, Promise<ArrayBuffer>>();
+
+function fetchFont(fetchAsset: AssetFetcher, path: string): Promise<ArrayBuffer> {
+    let file = fontFiles.get(path);
+    if (!file) {
+        file = fetchAsset(path).then((res) => {
+            if (!res.ok) throw new Error(`Font ${path} responded ${res.status}`);
+            return res.arrayBuffer();
+        });
+        file.catch(() => fontFiles.delete(path));
+        fontFiles.set(path, file);
+    }
+    return file;
 }
 
-function loadFonts(fetchAsset: AssetFetcher): Promise<SatoriOptions['fonts']> {
-    if (!fontsReady) {
-        fontsReady = Promise.all([
-            fetchFont(fetchAsset, BRAND_FONTS.files.heading),
-            fetchFont(fetchAsset, BRAND_FONTS.files.body),
-        ])
-            .then(([heading, body]) => [
-                { name: BRAND_FONTS.heading, data: heading, style: 'normal' as const, weight: 700 as const },
-                { name: BRAND_FONTS.body, data: body, style: 'normal' as const, weight: 400 as const },
-            ])
-            .catch((err) => {
-                fontsReady = null;
-                throw err;
-            });
-    }
-    return fontsReady;
+/**
+ * The house faces always load, even for a skinned card: satori falls back to
+ * them for any script the skin's own faces don't cover.
+ */
+function loadFonts(fetchAsset: AssetFetcher, extra: CardFont[]): Promise<SatoriOptions['fonts']> {
+    return Promise.all(
+        [...extra, ...HOUSE_FONTS].map(async ({ name, path, weight }) => ({
+            name,
+            data: await fetchFont(fetchAsset, path),
+            style: 'normal' as const,
+            weight,
+        })),
+    );
 }
 
 /**
@@ -121,10 +137,11 @@ function loadFonts(fetchAsset: AssetFetcher): Promise<SatoriOptions['fonts']> {
 export async function renderCard(
     node: Parameters<typeof satori>[0],
     fetchAsset: AssetFetcher,
+    fonts: CardFont[] = [],
 ): Promise<Uint8Array> {
-    const [fonts] = await Promise.all([loadFonts(fetchAsset), ensureYoga(), ensureResvg()]);
+    const [loaded] = await Promise.all([loadFonts(fetchAsset, fonts), ensureYoga(), ensureResvg()]);
 
-    const svg = await satori(node, { ...CARD_SIZE, fonts });
+    const svg = await satori(node, { ...CARD_SIZE, fonts: loaded });
 
     // `fitTo` width rather than the default: satori emits the SVG at the
     // requested size already, but pinning it here means a future card that
@@ -151,9 +168,10 @@ export async function renderOrFallback(
     fetchAsset: AssetFetcher,
     origin: string,
     onError: (err: unknown) => void,
+    fonts: CardFont[] = [],
 ): Promise<Response> {
     try {
-        return pngResponse(await renderCard(node, fetchAsset));
+        return pngResponse(await renderCard(node, fetchAsset, fonts));
     } catch (err) {
         onError(err);
         return fallbackImageResponse(origin);

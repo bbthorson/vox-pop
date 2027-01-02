@@ -311,6 +311,25 @@ variable out of the react-native-css store.
   its name to `shape-names.mjs` too, or `cn` can't tell that a caller's
   `shadow-none` replaces it. Other primitives (inputs, dialogs, chips)
   still use fixed classes.
+- **Skins** (`packages/design-tokens/src/skins.mjs`): a second look for the prompt
+  page, the embed and the prompt's share card. A skin is JSON-shaped data: four
+  colours per scheme, two fonts, and named choices for corners, lines and depth.
+  `skinCss` works out every other token and returns a stylesheet that applies
+  under `<html data-skin>`; no skin means no attribute and no stylesheet.
+  - It derives readable text colours rather than trusting the skin, and
+    `packages/design-tokens/skins.test.mjs` checks AA for every shipped skin in
+    both schemes. `skinProblems` lists what it can't fix; a skin editor should
+    show it and refuse to save.
+  - It throws on anything that isn't a `#rrggbb` or a listed name, so a stored
+    skin can't inject CSS. Keep it that way when adding options.
+  - `?skin=<id>` previews a shipped skin on a prompt page (`?skin=field`) or an
+    embed URL. Nothing stores a choice yet. People will be able to pick a skin,
+    and later make one; that is `capture.embed-branding`.
+  - Adding a font: add it to `SKIN_FONTS`, import its `@font-face` rules in
+    `apps/public/src/pages/[handle]/[promptId].astro` and
+    `apps/embed/src/lib/skin.ts`, and put static files for the share card in
+    `apps/public/public/fonts`.
+  - The brand tile stays coral and the dots stay circles in every skin.
 - **`--border` vs `--input`**: these are two different jobs and hold two
   different values. Do not use one for the other.
   - `border-border` — **decoration**: card edges, panel chrome, the

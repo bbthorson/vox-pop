@@ -1,8 +1,11 @@
 // @vitest-environment node
+import { createRequire } from 'node:module';
 import { describe, it, expect } from 'vitest';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { renderCard, CARD_SIZE, type AssetFetcher } from './render-card';
+import { findSkin } from '@vox-pop/design-tokens/skins';
+import { cardLook } from './look';
 import { promptCard, profileCard, fallbackCard, formatDuration, promptMetaLine } from './cards';
 
 /**
@@ -35,8 +38,10 @@ const fetchAsset: AssetFetcher = async (assetPath) => {
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 
 async function expectCard(name: string, node: Parameters<typeof renderCard>[0]) {
-    const png = await renderCard(node, fetchAsset);
+    return expectPng(name, await renderCard(node, fetchAsset));
+}
 
+async function expectPng(name: string, png: Uint8Array) {
     expect(Array.from(png.slice(0, 8))).toEqual(PNG_SIGNATURE);
 
     // IHDR is the first chunk: width and height are big-endian u32 at 16..24.
@@ -54,6 +59,23 @@ async function expectCard(name: string, node: Parameters<typeof renderCard>[0]) 
 }
 
 describe('OG cards', () => {
+    it('uses a satori with no WebAssembly inside its JS, which workerd refuses to compile', async () => {
+        const require = createRequire(import.meta.url);
+        const source = await readFile(require.resolve('satori/standalone'), 'utf8');
+        // Base64 of the `\0asm` header every WebAssembly binary starts with.
+        expect(source.includes('AGFzbQ')).toBe(false);
+    });
+
+    it('renders a prompt card in a skin, with its own faces', async () => {
+        const look = cardLook(findSkin('field'));
+        const png = await renderCard(
+            promptCard({ title: 'What was the moment you knew you had to leave?', handle: 'bradthorson', durationMs: 12_000, look }),
+            fetchAsset,
+            look.fonts,
+        );
+        await expectPng('prompt-field', png);
+    }, 30_000);
+
     it('renders a prompt card', async () => {
         await expectCard(
             'prompt',

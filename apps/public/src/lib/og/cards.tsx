@@ -1,6 +1,7 @@
 import React from 'react';
 import { BRAND_COLORS, BRAND_FONTS } from '@vox-pop/ui/config/brand';
 import { APP_CONFIG } from '@vox-pop/bff-client/config/app';
+import { HOUSE_LOOK, type CardLook } from '@/lib/og/look';
 
 /**
  * The OG card layouts. The profile and fallback cards are ported from the two
@@ -30,6 +31,9 @@ import { APP_CONFIG } from '@vox-pop/bff-client/config/app';
  * coral — because every card unfurls a public page drawn in it, and the share
  * video (`apps/web/src/lib/share-video/draw.ts`) uses the same palette, so the
  * unfurl, the video and the page read as one surface.
+ *
+ * The prompt card is the exception: its page can wear a skin, so it takes a
+ * `look` and matches. The brand tile keeps the brand coral in every look.
  */
 
 /** Host printed as the card's CTA — the product's front door. */
@@ -97,7 +101,7 @@ function SpeakingIcon({ size, color }: { size: number; color: string }) {
  * satori needs no image fetch) beside the Arvo wordmark, as the site header
  * sets them. `size` is the tile's side; the wordmark is sized from it.
  */
-function Lockup({ size }: { size: number }) {
+function Lockup({ size, look }: { size: number; look: CardLook }) {
     const u = size / 64;
     return (
         <div style={{ display: 'flex', alignItems: 'center' }}>
@@ -136,8 +140,8 @@ function Lockup({ size }: { size: number }) {
                     marginLeft: `${size * 0.28}px`,
                     fontSize: `${size * 0.72}px`,
                     fontWeight: 700,
-                    color: BRAND_COLORS.ink,
-                    fontFamily: BRAND_FONTS.heading,
+                    color: look.ink,
+                    fontFamily: look.headingFont,
                 }}
             >
                 {APP_CONFIG.NAME}
@@ -152,7 +156,7 @@ function Lockup({ size }: { size: number }) {
  * absolute child in a flex row's gap arithmetic anyway, which pushed the
  * prompt card's reply column off the edge.
  */
-function SignedCard({ children }: { children: React.ReactNode }) {
+function SignedCard({ children, look = HOUSE_LOOK }: { children: React.ReactNode; look?: CardLook }) {
     return (
         <div
             style={{
@@ -160,13 +164,13 @@ function SignedCard({ children }: { children: React.ReactNode }) {
                 height: '100%',
                 display: 'flex',
                 flexDirection: 'column',
-                backgroundColor: BRAND_COLORS.bgPaper,
-                fontFamily: BRAND_FONTS.body,
+                backgroundColor: look.paper,
+                fontFamily: look.bodyFont,
             }}
         >
             {children}
             <div style={{ display: 'flex', justifyContent: 'flex-end', padding: '0 40px 30px' }}>
-                <Lockup size={36} />
+                <Lockup size={36} look={look} />
             </div>
         </div>
     );
@@ -235,6 +239,8 @@ interface PromptCardInput {
     durationMs?: number | null;
     /** Replies so far, from the prompt read the route already makes. */
     replyCount?: number | null;
+    /** The page's skin, as a card look. The house look when omitted. */
+    look?: CardLook;
 }
 
 /** `12000` → `"0:12"`. Null for anything that wouldn't read as a length. */
@@ -292,7 +298,7 @@ function MicIcon({ size, color }: { size: number; color: string }) {
  * creator (a filled brand-red dot carrying their avatar), what they asked, and
  * an empty ring with a mic — the reply that's waiting for you.
  *
- * Every accent is `BRAND_COLORS.primary`, the canonical brand red: the card is
+ * In the house look every accent is `BRAND_COLORS.primary`, the canonical brand red: the card is
  * artwork the product owner specified in the brand red, and on warm paper it
  * clears AA as text too. The lockup sits in the bottom-right corner, under the
  * reply column, so the card names the product without competing with the
@@ -304,6 +310,7 @@ export function promptCard({
     avatarDataUri,
     durationMs,
     replyCount,
+    look = HOUSE_LOOK,
 }: PromptCardInput) {
     // Two layers of overflow protection. The word-boundary cut is sized so a
     // typical title fits the column's four lines (~18 characters each at
@@ -316,7 +323,7 @@ export function promptCard({
     const meta = promptMetaLine({ durationMs, replyCount });
 
     return (
-        <SignedCard>
+        <SignedCard look={look}>
             <div
                 style={{
                     width: '100%',
@@ -336,7 +343,9 @@ export function promptCard({
                         height: '220px',
                         flexShrink: 0,
                         borderRadius: '50%',
-                        backgroundColor: BRAND_COLORS.primary,
+                        backgroundColor: look.fill,
+                        ...(look.outline && { border: `4px solid ${look.outline}` }),
+                        ...(look.shadow && { boxShadow: look.shadow }),
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -356,7 +365,7 @@ export function promptCard({
                             }}
                         />
                     ) : (
-                        <SpeakingIcon size={104} color={BRAND_COLORS.textLight} />
+                        <SpeakingIcon size={104} color={look.onFill} />
                     )}
                 </div>
 
@@ -382,7 +391,7 @@ export function promptCard({
                             display: 'flex',
                             fontSize: '26px',
                             fontWeight: 600,
-                            color: BRAND_COLORS.primary,
+                            color: look.accentInk,
                             marginBottom: '18px',
                         }}
                     >
@@ -400,8 +409,8 @@ export function promptCard({
                             fontSize: '46px',
                             fontWeight: 700,
                             lineHeight: 1.16,
-                            color: BRAND_COLORS.ink,
-                            fontFamily: BRAND_FONTS.heading,
+                            color: look.ink,
+                            fontFamily: look.headingFont,
                         }}
                     >
                         {shownTitle}
@@ -411,7 +420,7 @@ export function promptCard({
                         <div
                             style={{
                                 fontSize: '22px',
-                                color: BRAND_COLORS.inkMuted,
+                                color: look.inkMuted,
                                 marginTop: '22px',
                             }}
                         >
@@ -435,20 +444,20 @@ export function promptCard({
                             width: '210px',
                             height: '210px',
                             borderRadius: '50%',
-                            border: `14px solid ${BRAND_COLORS.primary}`,
+                            border: `14px solid ${look.accentInk}`,
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
                         }}
                     >
-                        <MicIcon size={86} color={BRAND_COLORS.primary} />
+                        <MicIcon size={86} color={look.accentInk} />
                     </div>
                     <div
                         style={{
                             marginTop: '22px',
                             fontSize: '22px',
                             fontWeight: 600,
-                            color: BRAND_COLORS.primary,
+                            color: look.accentInk,
                             textAlign: 'center',
                         }}
                     >

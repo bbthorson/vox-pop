@@ -1,0 +1,265 @@
+/**
+ * Skins: whole looks for the prompt page, the embed and the share card.
+ *
+ * A skin is plain data: four colours per scheme, two fonts and three named
+ * choices of shape. Everything else is worked out here, so a skin is small
+ * enough for a person to make and can be stored as JSON. It can't carry CSS:
+ * colours must be `#rrggbb`, and every other value has to name an entry in one of
+ * the lists below. `skinCss` throws on anything else, so a skin that came from a
+ * user is safe to put in a page.
+ *
+ * Contrast is handled, not trusted. Text that isn't the skin's own ink is moved
+ * towards that ink until it clears 4.5:1, and an accent too pale to read as text
+ * (a yellow on paper) stays a fill while the ink takes over links and outlines.
+ * What can't be fixed that way, an ink that doesn't read on its own ground, is
+ * reported by `skinProblems`.
+ *
+ * The house look is not a skin. No skin means no `data-skin` and no extra CSS.
+ *
+ * Build-free `.mjs`, for the reason given in `classes.mjs`; the embed's Vite dev
+ * server also serves it straight to the browser.
+ */
+
+/**
+ * Fonts a skin may name. Each app loads the files for the ones it offers.
+ * `headingVariation` drives width on a variable face; `card` names the static
+ * files the share card needs, in apps/public's `public/fonts`.
+ */
+export const SKIN_FONTS = {
+    archivo: {
+        label: 'Archivo',
+        family: "'Archivo Variable', system-ui, sans-serif",
+        headingVariation: "'wdth' 75",
+        card: { name: 'Archivo', heading: '/fonts/Archivo-CondensedBold.ttf', body: '/fonts/Archivo-Regular.ttf' },
+    },
+};
+
+const CORNERS = { rounded: null, tight: '10px', square: '0px' };
+
+/** `soft` keeps the house shadows, `offset` is a hard drop in ink. */
+const DEPTHS = {
+    soft: null,
+    flat: () => 'none',
+    offset: (px, color = 'ink-strong') => `${px}px ${px}px 0 hsl(var(--${color}))`,
+};
+
+/** `soft` keeps the house hairlines, `ink` outlines everything in the ink. */
+const LINES = { soft: null, ink: '1.5px' };
+
+/** The skins we ship. */
+export const SKINS = {
+    field: {
+        name: 'Field Deck',
+        light: { paper: '#fffdf3', surface: '#fffdf3', ink: '#12110d', accent: '#e8ff00' },
+        dark: { paper: '#12110d', surface: '#1d1b15', ink: '#fffdf3', accent: '#e8ff00' },
+        fonts: { heading: 'archivo', body: 'archivo' },
+        corners: 'tight',
+        lines: 'ink',
+        depth: 'offset',
+    },
+};
+
+/** The shipped skin with this id, or null. Safe on any string, such as a query parameter. */
+export function findSkin(id) {
+    return typeof id === 'string' && Object.hasOwn(SKINS, id) ? SKINS[id] : null;
+}
+
+/* ── Colour ─────────────────────────────────────────────────────────────── */
+
+function rgb(hex) {
+    if (typeof hex !== 'string' || !/^#[0-9a-f]{6}$/i.test(hex)) throw new Error('Skin colours must be #rrggbb');
+    return [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+}
+
+const toHex = (channels) => `#${channels.map((c) => Math.round(c).toString(16).padStart(2, '0')).join('')}`;
+
+/** `amount` of `b` mixed into `a`, 0 to 1. */
+function mix(a, b, amount) {
+    const to = rgb(b);
+    return toHex(rgb(a).map((c, i) => c + (to[i] - c) * amount));
+}
+
+function luminance(hex) {
+    const [r, g, b] = rgb(hex).map((c) => {
+        const s = c / 255;
+        return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** WCAG contrast ratio between two `#rrggbb` colours. */
+export function contrast(a, b) {
+    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+}
+
+const worst = (color, grounds) => Math.min(...grounds.map((ground) => contrast(color, ground)));
+
+/** Move `color` towards `ink` in small steps until it reads at `ratio` on every ground. */
+function readable(color, ink, grounds, ratio) {
+    for (let amount = 0; amount < 1; amount += 0.04) {
+        const candidate = mix(color, ink, amount);
+        if (worst(candidate, grounds) >= ratio) return candidate;
+    }
+    return ink;
+}
+
+/** Whichever candidate reads best on `fill`; black or white if none clears 4.5:1. */
+function textOn(fill, candidates) {
+    const best = (list) => list.reduce((a, b) => (contrast(b, fill) > contrast(a, fill) ? b : a));
+    const own = best(candidates);
+    return contrast(own, fill) >= 4.5 ? own : best([own, '#000000', '#ffffff']);
+}
+
+/**
+ * The house status colours, as hex. Red must still mean "wrong" in every skin, so
+ * these are ours, moved towards the skin's ink only as far as its ground needs.
+ * `skins.test.mjs` asserts they match `tokens.ts`.
+ */
+export const STATUS = {
+    light: { destructive: '#b81e1e', success: '#0c6e64', warning: '#9a5404', info: '#0e69aa' },
+    dark: { destructive: '#f36868', success: '#41c8b1', warning: '#f6aa28', info: '#2bb3f3' },
+};
+
+/** Every colour a skin's page uses, as `#rrggbb`, worked out from its four. */
+export function skinColors(palette, lines = 'soft') {
+    const { paper, surface, ink, accent } = palette;
+    const sunken = mix(paper, ink, 0.07);
+    const grounds = [paper, surface, sunken];
+    const accentInk = worst(accent, grounds) >= 4.5 ? accent : ink;
+    const status = STATUS[luminance(paper) > 0.18 ? 'light' : 'dark'];
+    const rule = lines === 'ink' ? ink : mix(paper, ink, 0.22);
+    const colors = {
+        background: paper,
+        foreground: ink,
+        card: surface,
+        'card-foreground': ink,
+        popover: surface,
+        'popover-foreground': ink,
+        primary: accent,
+        'primary-foreground': textOn(accent, [ink, paper]),
+        'primary-ink': accentInk,
+        secondary: sunken,
+        'secondary-foreground': ink,
+        muted: sunken,
+        'muted-foreground': readable(mix(ink, paper, 0.3), ink, grounds, 4.5),
+        accent,
+        'accent-foreground': textOn(accent, [ink, paper]),
+        border: lines === 'ink' ? ink : mix(paper, ink, 0.14),
+        input: lines === 'ink' ? ink : readable(mix(paper, ink, 0.4), ink, grounds, 3),
+        ring: accentInk,
+        'surface-raised': surface,
+        'surface-sunken': sunken,
+        'ink-strong': ink,
+        'ink-muted': readable(mix(ink, paper, 0.25), ink, grounds, 4.5),
+        'ink-subtle': readable(mix(ink, paper, 0.42), ink, grounds, 4.5),
+        'accent-warm': accentInk,
+        rule,
+    };
+    for (const [name, value] of Object.entries(status)) {
+        colors[name] = readable(value, ink, grounds, 4.5);
+        colors[`${name}-foreground`] = textOn(colors[name], [paper, ink]);
+    }
+    return colors;
+}
+
+/** `#rrggbb` as the bare `H S% L%` the tokens hold. */
+function hslFragment(hex) {
+    const [r, g, b] = rgb(hex).map((c) => c / 255);
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    const d = max - min;
+    const l = (max + min) / 2;
+    const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+    let h = 0;
+    if (d !== 0) {
+        if (max === r) h = ((g - b) / d + 6) % 6;
+        else if (max === g) h = (b - r) / d + 2;
+        else h = (r - g) / d + 4;
+    }
+    const n = (v) => Number(v.toFixed(2));
+    return `${n(h * 60)} ${n(s * 100)}% ${n(l * 100)}%`;
+}
+
+/* ── CSS ────────────────────────────────────────────────────────────────── */
+
+function pick(list, key, what) {
+    if (typeof key !== 'string' || !Object.hasOwn(list, key)) throw new Error(`Unknown skin ${what}`);
+    return list[key];
+}
+
+const block = (selector, vars) =>
+    `${selector}{${Object.entries(vars).map(([name, value]) => `--${name}:${value}`).join(';')}}`;
+
+const colorVars = (palette, lines) =>
+    Object.fromEntries(Object.entries(skinColors(palette, lines)).map(([name, hex]) => [name, hslFragment(hex)]));
+
+function shapeVars(skin) {
+    const corner = pick(CORNERS, skin.corners, 'corners');
+    const line = pick(LINES, skin.lines, 'lines');
+    const depth = pick(DEPTHS, skin.depth, 'depth');
+    const heading = pick(SKIN_FONTS, skin.fonts?.heading, 'heading font');
+    const body = pick(SKIN_FONTS, skin.fonts?.body, 'body font');
+    return {
+        'font-arvo': heading.family,
+        'font-rubik': body.family,
+        'heading-variation': heading.headingVariation ?? 'normal',
+        ...(corner && { radius: corner, 'radius-plate': corner, 'radius-control': corner, 'radius-card': corner }),
+        ...(line && {
+            'control-fill-border': line,
+            'control-outline-border': line,
+            'card-border': line,
+            'plate-border': line,
+            'plate-border-strong': line,
+            'dot-border': '2.5px',
+            'dot-filled-edge': '100%',
+            'dot-string': '2.5px',
+        }),
+        ...(depth && {
+            'shadow-control': depth(3),
+            'shadow-control-hover': depth(4),
+            'shadow-control-active': depth(1),
+            'shadow-control-danger': depth(3),
+            'shadow-control-danger-hover': depth(4),
+            'shadow-control-quiet': 'none',
+            'shadow-card': depth(4),
+            'shadow-card-hover': depth(5),
+            'shadow-editorial': depth(4),
+            'shadow-plate': depth(4),
+            'shadow-plate-raised': depth(6),
+            // The dots are outlined in the accent's ink, so their shadow is too.
+            'shadow-dot': depth(5, 'primary-ink'),
+            'shadow-dot-control': 'none',
+            'drop-shadow-dot-glyph': '0 0 0 #0000',
+        }),
+    };
+}
+
+/**
+ * The stylesheet for a skin. Put it in the page and set `data-skin` on `<html>`.
+ *
+ * Each rule names `.theme-editorial` as well as the root, because the register
+ * sets the same variables on a nested element and would win there. A skin with no
+ * `dark` looks the same in both schemes.
+ */
+export function skinCss(skin) {
+    const scope = (root) => `${root},${root} .theme-editorial`;
+    const light = block(scope('html[data-skin]'), { ...colorVars(skin.light, skin.lines), ...shapeVars(skin) });
+    if (!skin.dark) return light;
+    return light + block(scope('html.dark[data-skin]'), colorVars(skin.dark, skin.lines));
+}
+
+/** What is wrong with a skin's colours that can't be worked around, in words. Empty when it's fine. */
+export function skinProblems(skin) {
+    const problems = [];
+    for (const scheme of ['light', 'dark']) {
+        const palette = skin[scheme];
+        if (!palette) continue;
+        const c = skinColors(palette, skin.lines);
+        for (const [what, ground] of [['the page', c.background], ['a card', c.card], ['a shaded area', c.muted]]) {
+            // 7, not 4.5: softer text is made by mixing the ink with the page, and needs the room.
+            if (contrast(palette.ink, ground) < 7) problems.push(`${scheme}: the ink is too close to ${what}`);
+        }
+    }
+    return problems;
+}
