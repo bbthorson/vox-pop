@@ -1,4 +1,5 @@
 import { baseConfig } from "../../eslint-config/base.mjs";
+import astro from "eslint-plugin-astro";
 import voxPop from "../../eslint-rules/index.mjs";
 
 const config = [
@@ -6,6 +7,18 @@ const config = [
         ignores: ["dist/", ".astro/", "node_modules/", ".next/", "e2e/", "playwright.config.ts", "playwright-report/", "test-results/"],
     },
     ...baseConfig,
+    // Teaches ESLint to parse `.astro` files (frontmatter, markup, `class:list`),
+    // so the baseline and the design-token rules below cover the pages too.
+    // After baseConfig, whose TypeScript parser would otherwise claim them.
+    // Pinned to 1.x: 2.x and up need ESLint 10.
+    ...astro.configs["flat/base"],
+    {
+        // `is:inline` scripts ship to the browser exactly as written, and one of
+        // them is the error reporter, so they stay in plain old syntax. The plugin
+        // lints each script as a virtual file under its page.
+        files: ["src/**/*.astro/*.{js,ts}"],
+        rules: { "no-var": "off" },
+    },
     {
         // Build-time config files run in plain Node, not in the browser or the
         // Workers runtime — `process` is legitimately available there.
@@ -19,7 +32,7 @@ const config = [
     // overlay's ink/rule/surface ramp — same rule, different token names.
     // See the apps/web config for the token gaps these waited on.
     {
-        files: ["src/**/*.{ts,tsx}"],
+        files: ["src/**/*.{ts,tsx,astro}"],
         // Tests name class strings as fixtures; exempt them.
         ignores: ["src/**/*.test.{ts,tsx}"],
         plugins: { "vox-pop": voxPop },

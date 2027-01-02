@@ -297,9 +297,9 @@ variable out of the react-native-css store.
   Both hold the same coral in every register, because that coral passes both
   ways. They are separate so a skin can use a light fill (a yellow) with dark
   ink. Matching values hide mistakes, so `vox-pop/no-primary-fill-as-ink` is a
-  lint error in apps/web, apps/public, packages/ui and packages/brand-ui. ESLint
-  does not read `.astro` files: check those by eye. apps/mobile has the token but
-  its components still use `primary` for both.
+  lint error in apps/web, apps/public (`.astro` pages included), packages/ui and
+  packages/brand-ui. apps/mobile has the token but its components still use
+  `primary` for both.
 - **`--border` vs `--input`**: these are two different jobs and hold two
   different values. Do not use one for the other.
   - `border-border` — **decoration**: card edges, panel chrome, the

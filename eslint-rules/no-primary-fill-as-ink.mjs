@@ -17,8 +17,8 @@
  * `accent-primary` (the filled box of a native checkbox).
  *
  * Detection is on string literals and template chunks anywhere in the file,
- * like `no-hardcoded-colors`. ESLint does not read `.astro` files here, so
- * those are a review concern. apps/mobile has not adopted the split yet.
+ * like `no-hardcoded-colors`. apps/public's `.astro` pages are covered too.
+ * apps/mobile has not adopted the split yet.
  */
 
 /** `text-primary`, `hover:border-l-primary/50`; not `text-primary-foreground`. */
